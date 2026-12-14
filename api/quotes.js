@@ -67,6 +67,10 @@ function createHandler(dependencies={}) {
       const params = new URL(req.url,'https://local.invalid').searchParams;
       if (req.method === 'GET') {
         const actor = await members.current(req);
+        if (params.get('updates') === '1') {
+          if (!actor) reject('로그인 후 이용해 주세요.',401);
+          return send(res,await board.updates(actor));
+        }
         if (params.get('session')==='1') return send(res,{member:publicMember(actor)});
         if (!params.has('id')) {
           const result = await board.list(actor,params);
@@ -83,9 +87,10 @@ function createHandler(dependencies={}) {
       if (action === 'logout') return session(res,await members.logout(req));
       const actor = await members.current(req);
       if (!actor) reject('로그인 후 이용해 주세요.',401);
+      if (action === 'seen') return send(res,await board.seen(actor,data));
       if (action === 'withdraw') return session(res,await members.withdraw(req,actor,data,board.index(actor.id)));
       if (action === 'upload') {
-        keys(data,['action','key','name','size','index','data'],'첨부파일');
+        keys(data,['action','kind','key','name','size','index','data'],'첨부파일');
         await members.rate('upload:'+actor.id,120);
         return send(res,await files.upload(actor.id,data));
       }
