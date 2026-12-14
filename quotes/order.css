@@ -1,0 +1,59 @@
+/* Payment and manufacturing details are only present in private post views. */
+.badge.s3,.badge.s4{background:#ededed;color:#292929}
+.badge.s6{background:#fff1d6;color:#704100}
+.badge.s7{background:#e0f3ec;color:#0e5941}
+.badge.s5{background:#121212;color:#fff}
+.badge:is(.s6,.s7){font-size:.83rem;padding-inline:8px}
+#estimatePanel{display:grid;gap:19px}
+#orderZone{scroll-margin-top:24px}
+.orderBox{margin:20px 0 32px;border:1px solid #cecece;border-radius:13px;padding:25px 28px;overflow-wrap:anywhere;word-break:keep-all}
+.orderHead,.bankTop,.orderNext{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.orderHead h2{font-weight:610;margin:0 0 3px;font-size:1rem}
+.orderHead strong{font-size:1.7rem;letter-spacing:-.04em;line-height:1.3}
+.orderHead .btn,.orderNext .btn{min-height:48px;min-width:140px}
+.orderSummary{margin:8px 0 22px;color:#555}
+.orderSummary b{color:#111}
+.orderBox .orderHint{font-size:.9rem;color:#595959;margin:8px 0 0}
+.orderBox fieldset{margin:23px 0 0;padding-top:20px}
+.orderBox .methodChoices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.orderBox .methodChoices label{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+.methodChoices label:has(:checked){background:#f5f5f5;box-shadow:inset 0 0 0 1px #191919;border-color:#222}
+.methodChoices label:focus-within{outline:2px solid #555;outline-offset:3px}
+.methodChoices input{accent-color:#111;width:17px;height:17px;margin:0}
+.orderBox input[type=file]{display:block;margin-top:10px;width:100%;font:inherit;font-weight:480;border:1px dashed #bbb;border-radius:9px;padding:12px;cursor:pointer}
+.orderBox input[type=file]::file-selector-button{color:#191919;background:#f4f4f4;font:inherit;font-weight:610;margin-right:10px;border:0;padding:10px 14px;border-radius:6px;cursor:pointer}
+.orderBox input[readonly]{color:#222;background:#f4f4f4!important;font-weight:700}
+#cardInfo .pair{margin-top:20px}
+#transferInfo,.payNotice,.bankPanel{margin:18px 0 0;padding:18px 20px;background:#f5f5f5;border-radius:9px}
+.payNotice p{margin-top:5px}
+.bankHours{border-top:1px solid #ddd;margin-top:15px;padding-top:14px;font-size:.925rem}
+.bankHours p{margin-top:3px;color:#434343}
+.bankTop strong{display:block;font-size:1.33rem;letter-spacing:.005em;font-variant-numeric:tabular-nums;user-select:all}
+.orderNext{margin:20px 0}
+.orderNext strong{flex:1 1 260px;font-weight:620}
+.orderBox .noCancel{margin:20px 0 0;font-weight:650;font-size:.96rem}
+.orderBox .consent{margin-top:13px}
+.orderBox .check{align-items:flex-start;min-height:0}
+.orderBox .check input{flex:none;margin-top:3px}
+.orderError{margin-top:18px;color:#a12113}
+@media(max-width:660px){
+  .orderBox{padding:18px 15px}
+  .orderBox .pair{grid-template-columns:minmax(0,1fr);gap:15px;margin-bottom:15px}
+  .orderBox .btn{flex:1 1 auto;min-height:46px}
+  .orderHead strong{font-size:1.47rem}
+  .orderHead .btn,.orderNext .btn{width:100%}
+  .orderBox .methodChoices{gap:7px}
+  .orderBox .methodChoices label{gap:6px;font-size:.94rem}
+  .orderBox .file{padding:11px 10px}
+  .orderBox .rows>div{grid-template-columns:85px minmax(0,1fr)}
+  .orderBox input[type=file]{padding:8px;font-size:.94rem}
+  #transferInfo,.payNotice,.bankPanel{padding:15px 13px}
+  .bankTop strong{font-size:1.19rem}
+  .bankTop .btn{width:100%}
+  .orderBox .actions{margin-top:20px}
+  .orderBox .actions button:last-child{flex-grow:3}
+}
+@media(max-width:360px){
+  .orderBox .methodChoices label{flex-direction:column;padding-block:10px}
+}
+@media print{#orderZone{display:none!important}}

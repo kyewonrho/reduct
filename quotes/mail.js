@@ -74,12 +74,13 @@ async function showMail(page=1) {
     return configured?`<details class="mail-edit"><summary>발신 계정 변경 ${icon('ChevronDown',16)}</summary>${form}</details>`:form
   }
 
+  const jobTitles = {request:'견적 요청',reply:'견적 답변',order:'발주 접수',transfer:'이체 완료 알림'}
   function job(item,index) {
     const state = item.active ? '발송 중' : !configured ? '연결 필요' : item.next===null ? '직접 재시도'
       : !item.attempt ? '대기 중' : item.next>Date.now() ? '자동 재시도 예정' : '자동 재시도 대기'
     const when = configured && !item.active && item.next>Date.now() ? ' · '+timeLabel(item.next)+' 이후' : ''
     const label = item.type==='contact' ? '홈페이지 문의' :
-      `<a href="#view/${Number(item.id)}">${item.type==='reply'?'견적 답변':'견적 요청'} · No. ${html(num(item.id))}</a>`
+      `<a href="#view/${Number(item.id)}">${html(jobTitles[item.type])} · No. ${html(num(item.id))}</a>`
     const error=Object.hasOwn(reasons,item.error)?reasons[item.error]:'발송 상태를 확인해 주세요.'
     return `<div class="mail-job">
       <div><strong>${label}</strong><time>${timeLabel(item.at)}</time></div>
@@ -118,7 +119,7 @@ async function showMail(page=1) {
   }
 
   const moveToContacts=location.hash.startsWith('#mail/') && !$('.mail-admin')
-  shell('문의·메일 관리','홈페이지 문의 내역과 견적 알림 발송 상태를 확인합니다.',`
+  shell('문의·메일 관리','홈페이지 문의 내역과 견적·발주·이체 알림 발송 상태를 확인합니다.',`
     <div class="mail-heading">
       <h2>발신 계정 <span class="badge ${configured?'s2':'s0'}">${configured?'연결됨':'연결 필요'}</span></h2>
       <button class="btn" id="mailRefresh">새로고침</button>
@@ -133,7 +134,7 @@ async function showMail(page=1) {
       <div><b>오늘 SMTP 접수</b><strong>${Number(sentToday).toLocaleString('ko-KR')}건</strong>
         <small>한국 시간 기준 · 테스트 포함</small></div>
       <dl>
-        <div><dt>견적 요청 · 홈페이지 문의</dt><dd>${recipient}</dd></div>
+        <div><dt>견적 요청 · 발주 접수 · 이체 완료 알림 · 홈페이지 문의</dt><dd>${recipient}</dd></div>
         <div><dt>담당자 답변 알림</dt><dd>의뢰인 이메일</dd></div>
       </dl>
     </div>

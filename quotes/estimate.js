@@ -58,7 +58,7 @@ function bindEstimate(form){
     rule.textContent='환산 기준을 불러오는 중입니다.'
     try{
       const next=await api('?pricing=1')
-      if(!form.isConnected)return
+      if(!area.isConnected)return
       if(!/^\d+\.\d{2}$/.test(next.multiplier)||!/^\d+$/.test(next.exchange))throw new Error()
       rate=next
       rule.textContent='달러 총액 × '+Number(rate.multiplier)+' × '+money(rate.exchange)+' · 원 단위 반올림'
@@ -67,7 +67,7 @@ function bindEstimate(form){
       rule.textContent='환산 기준을 불러오지 못했습니다. 다시 시도하거나 원화로 직접 입력해 주세요.'
     }finally{
       loading=false
-      if(form.isConnected)sync()
+      if(area.isConnected)sync()
     }
   }
   function sync(){

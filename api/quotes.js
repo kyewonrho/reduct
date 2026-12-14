@@ -8,6 +8,7 @@ const {Board} = require('../lib/quotes/board');
 const {Files} = require('../lib/quotes/files');
 const {failureCode} = require('../lib/quotes/outbox');
 const {Pricing} = require('../lib/quotes/pricing');
+const {Bank} = require('../lib/quotes/bank');
 
 const BODY_LIMIT = 1500000;
 function reject(message,status=400) {throw new HubError('bad_request',message,status);}
@@ -92,6 +93,10 @@ function createHandler(dependencies={}) {
       const params = new URL(req.url,'https://local.invalid').searchParams;
       if (req.method === 'GET') {
         const actor = await members.current(req);
+        if (params.get('bank')==='1') {
+          if (!actor?.admin || !actor.operator) reject('운영자 로그인이 필요합니다.',403);
+          return send(res,await new Bank(config,redis).read());
+        }
         if (params.get('pricing') === '1') return send(res,await new Pricing(config,redis).read(actor));
         if (params.get('updates') === '1') {
           if (!actor) reject('로그인 후 이용해 주세요.',401);
@@ -103,7 +108,11 @@ function createHandler(dependencies={}) {
           return send(res,{member:publicMember(actor),...result});
         }
         if (!actor) reject('로그인 후 이용해 주세요.',401);
-        return send(res,await board.read(actor,params));
+        const record = await board.read(actor,params);
+        // Only the owner and staff can read a post. Reveal bank details only
+        // for its submitted bank-transfer order, never on list or file routes.
+        if (record.order?.payment==='transfer') record.order.bank=await new Bank(config,redis).read();
+        return send(res,record);
       }
       if (req.method !== 'POST') reject('지원하지 않는 요청 방식입니다.',405);
       Security.checkOrigin(req);
@@ -114,6 +123,7 @@ function createHandler(dependencies={}) {
       if (action === 'logout') return session(res,await members.logout(req));
       const actor = await members.current(req);
       if (!actor) reject('로그인 후 이용해 주세요.',401);
+      if (action === 'bankSetup') return send(res,await new Bank(config,redis).setup(actor,data),201);
       if (action === 'pricingSetup') return send(res,await new Pricing(config,redis).setup(actor,data),201);
       if (action === 'operatorPassword') return session(res,await members.operatorPassword(req,actor,data));
       if (action === 'seen') return send(res,await board.seen(actor,data));
@@ -129,9 +139,13 @@ function createHandler(dependencies={}) {
         if (mailKey) await deliver(config,redis,dependencies,mailKey);
         return send(res,{id},201);
       }
-      if (['reply','review','delete'].includes(action)) {
+      if (['reply','review','delete','order','confirmOrder','startProduction','confirmPayment','reportTransfer'].includes(action)) {
         await members.rate('update:'+actor.id,actor.admin ? 300 : 60);
+        if (action === 'order' && data.payment === 'transfer' && !await new Bank(config,redis).read()) {
+          reject('계좌이체를 준비 중입니다. 리덕트 담당자에게 문의해 주세요.',503);
+        }
         const {ok,mailKey} = await board.update(actor,data);
+        if (['order','reportTransfer'].includes(action) && mailKey) await deliver(config,redis,dependencies,mailKey);
         if (action === 'reply' && actor.admin) {
           const mail = await deliver(config,redis,dependencies,mailKey);
           return send(res,{ok,mail});

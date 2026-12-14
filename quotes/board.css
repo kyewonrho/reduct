@@ -35,12 +35,13 @@ main{min-height:calc(100vh - 290px)}
 h1{font-size:2.28rem;line-height:1.22;letter-spacing:-.042em;font-weight:750}
 .hero h1{font-size:clamp(2.85rem,3.75vw,3.7rem);margin:13px 0 15px;font-weight:740;letter-spacing:-.052em}
 .description{font-size:1.13rem;font-weight:420;color:#eaeaea;line-height:1.56;letter-spacing:-.018em}
-.services{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-top:32px}
+.services{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:32px}
 .service{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;border:1px solid #dedede;border-radius:15px;padding:16px 5px;background:linear-gradient(145deg,#fff,#f7f7f7);transition:box-shadow .2s,border-color .2s}
 .part{width:min(56%,112px);aspect-ratio:1;background:url(/quotes/parts.webp) no-repeat;background-size:300% 100%;transition:transform .25s;pointer-events:none}
 .part.print{background-position:0 50%}
 .part.cnc{background-position:50%}
 .part.mold{background-position:100% 50%}
+.part.tooling{background:url(/quotes/tooling.svg) center/contain no-repeat}
 .part.design{background:url(/quotes/design.webp) center/100% no-repeat}
 .part.pcb{background:url(/quotes/pcb.webp) center/contain no-repeat}
 .service:hover{border-color:#383838;box-shadow:0 6px 20px #0000000d}
@@ -68,7 +69,7 @@ h2,legend{font-size:1.4rem;font-weight:720;line-height:1.38;letter-spacing:-.036
 input::placeholder,textarea::placeholder{color:#909090}
 #search button{position:absolute;right:0;top:0;width:46px;height:100%;color:#555555}
 .tabs{margin-top:15px;gap:8px;border-bottom:1px solid #d2d2d2}
-.tablist{gap:32px}
+.tablist{gap:clamp(14px,2.2vw,32px)}
 .tablist button{position:relative;font-weight:560;letter-spacing:-.02em;display:block;height:56px;color:var(--muted);white-space:nowrap}
 .tablist button[aria-pressed=true],.tablist button:hover,.textbtn,.policy a,.consent a,.guides a{color:var(--accent)}
 .tablist button[aria-pressed=true]{font-weight:700}
@@ -154,7 +155,7 @@ fieldset{margin:0 0 30px;border-top:1px solid var(--line);padding-top:23px}
 fieldset legend{float:left;width:100%;margin:0 0 17px}
 fieldset legend+*{clear:both}
 .actions{gap:12px;justify-content:flex-end;margin-top:30px}
-.radios{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:19px}
+.radios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:19px}
 .fields .radios label{display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid var(--line);border-radius:10px;padding:16px 0;cursor:pointer}
 .radios label:has(:checked){border-color:var(--accent);background:#f7f7f7;color:var(--accent)}
 .info{gap:13px;padding:16px 19px;border-radius:9px;color:#474747;background:#f6f6f6;margin:14px 0 22px;line-height:1.65}
@@ -217,8 +218,6 @@ dialog p{margin-top:12px;color:var(--muted);white-space:pre-line}
  .kicker{font-size:.75rem;gap:9px;letter-spacing:.125em}.kicker:before{width:23px}.description{font-size:1rem}
  .services{grid-template-columns:repeat(6,1fr);gap:10px;margin-top:18px}
  .service{grid-column:span 2;gap:6px;border-radius:10px;padding:12px 0}
- .service:nth-child(n+4){grid-column:span 3;flex-direction:row;gap:10px}
- .service:nth-child(n+4) .part{width:31%}
  .part{width:60%;max-width:86px}.service strong{font-size:1.05rem}.cta{font-size:.875rem;gap:3px;margin-top:4px}.cta .ico{width:14px}
  .radios{display:flex;flex-wrap:wrap;gap:8px}.fields .radios label{flex:1 0 28%}
  .listings{margin-top:34px;padding-bottom:65px}.sectiontop{display:block;position:relative}
@@ -293,11 +292,9 @@ dialog p{margin-top:12px;color:var(--muted);white-space:pre-line}
  #newMessage{left:4%;right:4%;padding:14px;gap:9px;font-size:.93rem;justify-content:space-between}
  #updates a{font-size:.92rem;padding:13px 10px}
  .timeline span{font-size:.91rem}
- .service:nth-child(n+4){gap:5px}.service:nth-child(n+4) .part{width:28%}
  .service strong{font-size:.99rem}
 }
 @media(max-width:500px){
- .service:nth-child(n+4){flex-direction:column;gap:6px}.service:nth-child(n+4) .part{width:39%}
  .serviceText .sub{font-size:.825rem}
  .service strong{font-size:.96rem}
  .tabs .tablist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid #ddd;border-radius:8px;gap:0;margin:5px 0 14px;overflow:hidden}
@@ -310,7 +307,7 @@ dialog p{margin-top:12px;color:var(--muted);white-space:pre-line}
 @media(max-width:365px){.service strong,.tabs .tablist button{font-size:.8rem}.serviceText .sub{font-size:.75rem}.header nav{gap:18px}}
 @media print{#newMessage,#updates{display:none!important}}
 .service .sub{text-align:center;line-height:1.42}.service .sub span{white-space:nowrap}
-@media(max-width:980px){.service .sub span{display:block;font-weight:580;color:#333}}
+@media(max-width:1170px){.service .sub span{display:block;font-weight:580;color:#333}}
 
 .paymentNote{display:flex;align-items:center;gap:10px;font-weight:570;font-size:.975rem;letter-spacing:-.02em;color:#292929}
 .payment .paymentNote{justify-content:center;margin-top:20px}
