@@ -1,0 +1,12 @@
+MossFormer2_SS_16K
+Original speech separation model © Speech Lab, Alibaba Group and ClearerVoice-Studio contributors.
+https://huggingface.co/alibabasglab/MossFormer2_SS_16K
+
+ONNX conversion and metadata by iazShadow.
+https://huggingface.co/iazShadow/mossformer2-ss-16k-onnx/tree/291614c7539242b840e9662f18f8b2d551255461
+File mossformer2_ss_16k.onnx (228294331 bytes).
+SHA-256 4eee2e8b4bbff1f2af598755a9743b177f5852743abf3b7c0e807948df59e7ff
+The ONNX weights are unmodified. The integration adds windowing, level handling and output permutation matching.
+
+Both distributions identify the model as Apache License 2.0. See LICENSE.txt.
+The software authors and model publishers do not endorse this integration.

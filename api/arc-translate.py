@@ -112,8 +112,12 @@ def load(token):
 
 
 def _valid(body):
-    if (not isinstance(body, dict) or set(body) != {'messages','memories','target'}
+    if (not isinstance(body, dict) or set(body) - {'context'} != {'messages','memories','target'}
             or body['target'] not in ('ko', 'en') or body['memories'] != []):
+        return False
+    ctx=body.get('context',[])
+    if (type(ctx) is not list or len(ctx)>4 or any(type(x) is not str or not 1<=len(x)<=180 or
+        re.search(r'[\x00-\x1f\ud800-\udfff]', x) for x in ctx)):
         return False
     msgs = body['messages']
     if not isinstance(msgs, list) or len(msgs) != 1 or not isinstance(msgs[0], dict):
@@ -126,7 +130,7 @@ def _valid(body):
             and not re.search(r'[\ud800-\udfff]', text))
 
 
-def _prompt(model, source, target):
+def _prompt(model, source, target, context=()):
     # The pinned metadata supplies a Jinja template. Verify the exact branch
     # used by a single user message against the downloaded file when present.
     template = (getattr(model, 'metadata', None) or {}).get('tokenizer.chat_template') or CHAT_TEMPLATE
@@ -142,6 +146,12 @@ def _prompt(model, source, target):
         return None
     instruction = ('Translate the following text into ' + TARGETS[target] +
                    '. Note that you should only output the translated result without any additional explanation:\n')
+    if context:
+        background = '\n'.join(context)
+        instruction = ('[Background Information]\n'+background+
+                       '\n\nPlease translate the following text into ' + TARGETS[target] +
+                       ', taking the provided background information into consideration. '
+                       'Only output the translation of the current utterance without any additional explanation:\n')
     # Only template markers are tokenized with special=True. The source stays
     # literal, including any apparent control-token text in a quoted passage.
     prefix = tokens(BOS + USER, True)
@@ -161,14 +171,14 @@ def generate(body,token=''):
         return None
     model=_llm or load(token)
     _stage = 'prompt'
-    prompt = _prompt(model, source, body['target'])
-    if prompt is None:
+    prompt = _prompt(model, source, body['target'],body.get('context',[]))
+    if prompt is None or len(prompt) > 2400:
         return None
     _stage = 'generate'
     try:
         model.reset()
         model._ctx.kv_cache_clear()
-        result = model.create_completion(prompt=prompt, max_tokens=600, temperature=0.0,
+        result = model.create_completion(prompt=prompt, max_tokens=180 if 'context' in body else 600, temperature=0.0,
                                          repeat_penalty=1.0, stop=STOP, echo=False)['choices'][0]
         text = result['text'].strip()
         if not text:

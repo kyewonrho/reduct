@@ -70,8 +70,141 @@ def fetch(url,path,sha,size):
 
 
 
+# Two-voice separation, standalone or embedded in the ASR handler.
+# MossFormer2_SS_16K, Alibaba Speech Lab / ClearerVoice-Studio (Apache-2.0).
+# ONNX conversion by iazShadow (Apache-2.0); no modifications to model weights.
+# https://huggingface.co/iazShadow/mossformer2-ss-16k-onnx
+import hashlib
+import os
+import tempfile
+import threading
+import urllib.request
+from pathlib import Path
+import numpy as np
+
+_SEP_REV = "291614c7539242b840e9662f18f8b2d551255461"
+_SEP_SHA = "4eee2e8b4bbff1f2af598755a9743b177f5852743abf3b7c0e807948df59e7ff"
+_SEP_SIZE = 228294331
+_SEP_URL = ("https://huggingface.co/iazShadow/mossformer2-ss-16k-onnx/resolve/"
+            + _SEP_REV + "/mossformer2_ss_16k.onnx?download=true")
+_SEP_LOCK = threading.Lock()
+_SEP_SESSION = None
+
+
+def _sep_cache():
+    directory = Path("/tmp") if os.name == "posix" else Path(os.environ["TEMP"])
+    path = directory / ("moss-" + _SEP_SHA[:16] + ".onnx")
+    if path.is_file():
+        if path.stat().st_size == _SEP_SIZE:
+            digest = hashlib.sha256()
+            with path.open("rb") as f:
+                for buf in iter(lambda: f.read(1024 * 1024), b""):
+                    digest.update(buf)
+            if digest.hexdigest() == _SEP_SHA:
+                return path
+        path.unlink()
+    temp = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=directory, prefix=".arc-sep-", delete=False) as f:
+            temp = Path(f.name)
+            digest = hashlib.sha256()
+            count = 0
+            req = urllib.request.Request(_SEP_URL, headers={"Accept-Encoding": "identity"})
+            with urllib.request.urlopen(req, timeout=45) as r:
+                if r.status != 200:
+                    raise OSError("separation model response")
+                while chunk := r.read(1024 * 1024):
+                    count += len(chunk)
+                    if count > _SEP_SIZE:
+                        raise OSError("separation model size")
+                    digest.update(chunk)
+                    f.write(chunk)
+        if count != _SEP_SIZE or digest.hexdigest() != _SEP_SHA:
+            raise OSError("separation model integrity")
+        os.replace(temp, path)
+        return path
+    finally:
+        if temp is not None:
+            temp.unlink(missing_ok=True)
+
+
+def _sep_session():
+    global _SEP_SESSION
+    if _SEP_SESSION is None:
+        import onnxruntime as ort
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = 1
+        opts.inter_op_num_threads = 1
+        opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
+        opts.log_severity_level = 3
+        _SEP_SESSION = ort.InferenceSession(str(_sep_cache()), sess_options=opts,
+                                           providers=["CPUExecutionProvider"])
+    return _SEP_SESSION
+
+
+def _sep_chunk(session, x):
+    n = len(x)
+    # This export requires T = 2048*k + 8. Limit each inference to ~4.1 s.
+    padded = max(8, (n - 8 + 2047) // 2048) * 2048 + 8
+    batch = np.zeros((1, padded), dtype=np.float32)
+    batch[0, :n] = x
+    y = session.run(["sources"], {"mix": batch})[0]
+    if y.shape != (1, 2, padded) or not np.isfinite(y).all():
+        raise ValueError("separation output")
+    return y[0, :, :n]
+
+
+def _sep_score(a, b):
+    scale = float(np.linalg.norm(a)) * float(np.linalg.norm(b))
+    return float(a @ b) / scale if scale > 1e-8 else 0.0
+
+
+def split_audio(samples):
+    """Return two 16 kHz mono float32 tracks in arbitrary order. No speaker identity."""
+    x = np.asarray(samples, dtype=np.float32)
+    if x.ndim != 1 or not np.isfinite(x).all():
+        raise ValueError("expected finite mono PCM")
+    n = len(x)
+    if not n or np.max(np.abs(x)) < 1e-6:
+        return [np.zeros(n, dtype=np.float32), np.zeros(n, dtype=np.float32)]
+    scale = max(1.0, float(np.max(np.abs(x))))
+    x = np.ascontiguousarray(x / scale, dtype=np.float32)
+    tracks = np.zeros((2, n), dtype=np.float32)
+    window, overlap = 65544, 20480
+    with _SEP_LOCK:
+        session = _sep_session()
+        start = 0
+        while start < n:
+            end = min(n, start + window)
+            y = _sep_chunk(session, x[start:end])
+            if start:
+                before = tracks[:, start:start+overlap]
+                after = y[:, :overlap]
+                same = _sep_score(before[0], after[0]) + _sep_score(before[1], after[1])
+                swapped = _sep_score(before[0], after[1]) + _sep_score(before[1], after[0])
+                if swapped > same:
+                    y = y[::-1]
+                fade = np.linspace(0, 1, overlap, dtype=np.float32)
+                before *= 1 - fade
+                before += y[:, :overlap] * fade
+                tracks[:, start+overlap:end] = y[:, overlap:]
+            else:
+                tracks[:, :end] = y
+            if end == n:
+                break
+            start = end - overlap
+    peak = float(np.max(np.abs(tracks)))
+    if peak > 1:
+        tracks /= peak
+    return [tracks[0], tracks[1]]
+
+
 @lru_cache(maxsize=1)
 def recognizer(language):
+    """Empty language enables Whisper detection. Cache one CPU decoder at a time."""
     import sherpa_onnx
     MODEL.mkdir(exist_ok=True,mode=0o700)
     for name,(size,digest) in FILES.items():
@@ -86,8 +219,118 @@ def recognizer(language):
         provider="cpu",debug=False,decoding_method="greedy_search",
     )
 
+
+def _asr_language(detected, text):
+    """Keep only Korean or English, with a compatible script and a clear majority."""
+    code = str(detected or "").strip().lower()
+    if code.startswith("<|") and code.endswith("|>"):
+        code = code[2:-2]
+    # Many other languages use Latin script. Never override Whisper's language.
+    if code not in ("ko", "en"):
+        return None
+    letters = [c for c in unicodedata.normalize("NFKC", text) if c.isalpha()]
+    if not letters:
+        return None
+    hangul = sum("가" <= c <= "힣" or "\u1100" <= c <= "\u11ff" for c in letters)
+    latin = sum(c.isascii() for c in letters)
+    if hangul + latin != len(letters):
+        return None
+    matches = hangul if code == "ko" else latin
+    # Tolerate a small abbreviation but reject bilingual passages.
+    if matches * 100 < 85 * len(letters) or len(letters) - matches > 2:
+        return None
+    return code
+
+
+def _asr_level(x):
+    import numpy as np
+    if x.ndim != 1 or not SR * .25 <= x.size <= SR * 25 or not np.isfinite(x).all():
+        return 0.0
+    level = float(np.sqrt(np.mean(x*x)))
+    if level <= .0015 or np.count_nonzero(np.abs(x) > .008) <= SR * .03:
+        return 0.0
+    return level
+
+
+def _asr_decode(model, samples, automatic):
+    stream = model.create_stream()
+    stream.accept_waveform(SR,samples)
+    model.decode_stream(stream)
+    result = stream.result
+    text = " ".join(unicodedata.normalize("NFC",result.text or "").split())
+    if not text or not any(c.isalnum() for c in text):
+        return None
+    if not automatic:
+        return text
+    lang = _asr_language(getattr(result,"lang",None), text)
+    if not lang or re.fullmatch(r"[\[(【].*[\])】]",text):
+        return None
+    return {"lang":lang, "text":text}
+
+
+def _asr_same(a,b):
+    """Discard near-identical recognition of a single voice leaking into both tracks."""
+    from difflib import SequenceMatcher
+    if a["lang"] != b["lang"]:
+        return False
+    x,y = ("".join(c for c in s["text"].casefold() if c.isalnum()) for s in (a,b))
+    if x == y:
+        return True
+    return min(len(x),len(y)) >= 8 and SequenceMatcher(None,x[:500],y[:500],autojunk=False).ratio() >= .89
+
+
+def _asr_mixed(model, samples):
+    """Use the clean original when separation indicates only one audible source."""
+    import numpy as np
+    source = samples.copy()
+    tracks = []
+    try:
+        split = split_audio(source)
+        if split is not None:
+            for part in split:
+                if part is None:
+                    continue
+                x = np.asarray(part, dtype=np.float32)
+                if x.ndim != 1 or not x.size or x.size > SR*25 or not np.isfinite(x).all():
+                    continue
+                x = np.ascontiguousarray(x - x.mean(), dtype=np.float32)
+                level = _asr_level(x)
+                if level:
+                    tracks.append((level,x))
+                else:
+                    x.fill(0)
+                if len(tracks) == 2:
+                    break
+        mono = len(tracks) < 2
+        if not mono:
+            (la,a),(lb,b) = tracks
+            mono = min(la,lb) < .065 * max(la,lb)
+            if not mono and a.size == b.size:
+                corr = abs(float(np.dot(a,b))) / (a.size * la * lb)
+                mono = corr >= .90
+        if mono:
+            item = _asr_decode(model,samples,True)
+            return [item] if item else []
+        items = []
+        for _,track in tracks:
+            item = _asr_decode(model,track,True)
+            if item is not None:
+                if items and _asr_same(items[0],item):
+                    # A single utterance often appears in both estimated tracks.
+                    original = _asr_decode(model,samples,True)
+                    return [original] if original else items
+                items.append(item)
+        return items
+    finally:
+        source.fill(0)
+        for _,track in tracks:
+            track.fill(0)
+
+
 def render(req):
     import numpy as np
+    language = req.get("language","ko")
+    require(language in ("ko","en","auto","mix","only-ko","only-en","mix-ko","mix-en"),"지원하는 음성 언어를 선택해 주세요.")
     encoded = req.get("wav")
     require(type(encoded) is str and 0<len(encoded)<=1100000,"녹음을 1~25초로 맞춰 주세요.")
     try:
@@ -105,20 +348,30 @@ def render(req):
     samples = np.frombuffer(frames,dtype="<i2").astype(np.float32)/32768
     try:
         samples -= samples.mean()
-        require(np.sqrt(np.mean(samples*samples))>.0015 and np.count_nonzero(np.abs(samples)>.008)>SR*.03,
-                "음성이 너무 작거나 무음입니다. 마이크 가까이에서 다시 말해 주세요.")
-        language=req.get("language","ko")
-        require(language in ("ko","en"),"한국어나 영어를 선택해 주세요.")
-        model = recognizer(language)
-        stream = model.create_stream()
-        stream.accept_waveform(SR,samples)
-        model.decode_stream(stream)
-        text = unicodedata.normalize("NFC",stream.result.text).strip()
-        text = " ".join(text.split())
-        require(text and any(c.isalnum() for c in text),"질문을 알아듣지 못했습니다. 다시 말해 주세요.")
-        return {"ok":True,"text":text}
+        require(_asr_level(samples)>0, "음성이 너무 작거나 무음입니다. 마이크 가까이에서 다시 말해 주세요.")
+        if language in ("ko","en"):
+            text = _asr_decode(recognizer(language),samples,False)
+            require(text,"질문을 알아듣지 못했습니다. 다시 말해 주세요.")
+            return {"ok":True,"text":text}
+        model = recognizer("")
+        if language in ("mix","mix-en","mix-ko"):
+            require(len(samples)<=SR*9,"겹친 음성은 9초 안으로 나누어 주세요.")
+            segments = _asr_mixed(model,samples)
+        else:
+            item = _asr_decode(model,samples,True)
+            segments = [item] if item else []
+        require(segments,"한국어나 영어 음성을 구분하지 못했습니다. 한 문장씩 또렷하게 말해 주세요.")
+        if language.startswith(("only-","mix-")):
+            target = language.split("-")[1]
+            segments = [s for s in segments if s["lang"]==target]
+            require(segments,"선택한 언어와 다릅니다. " + ("한국어" if target=="ko" else "영어") + "로 말해 주세요.")
+        return {"ok":True, "segments":segments}
     finally:
         samples.fill(0)
+
+
+
+
 
 def authorized(header):
     if not re.fullmatch("[0-9a-fA-F]{64}",AUTH_HASH):
