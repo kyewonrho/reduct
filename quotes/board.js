@@ -31,7 +31,10 @@ const notices=[
   {title:'제작 방식별 3D 데이터 및 PCB 거버 파일 업로드 안내',kind:'',text:`<p>${formatGuide}</p><p>게시글당 최대 6개, 합계 20MB까지 첨부할 수 있습니다. 용량이 더 크면 <a href="mailto:contact@reduct.co.kr">contact@reduct.co.kr</a>로 전달 방법을 문의해 주세요.</p>`},
   {title:'금형 제작 기준 및 국내 이관 안내',kind:'mold',text:`<p>${moldText}</p><p>금형 이관이 필요하면 글 작성 시 ‘금형 이관 필요’를 선택해 주세요. 이관할 업체와 지역, 사용 예정 사출기 사양이 정해졌다면 요청 사항에 적어 주세요.</p><p>부식(에칭)을 원하시면 적용 부위와 패턴 번호를 적어 주세요.</p>`}
 ]
+const paymentNote='모두의창업 및 기타 정부과제 카드 결제 가능'
+const paymentInfo='<div class="paymentNote">'+icon('CreditCard',21)+'<span>'+paymentNote+'</span></div>'
 const questions=[
+  {title:'정부과제 비용을 카드로 결제할 수 있나요?',text:'모두의창업 및 기타 정부과제는 카드 결제가 가능합니다. 결제 관련 요청 사항은 견적 글에 남겨 주세요.'},
   {title:'제작 방식별 평균 납기는 얼마인가요?',text:kinds.map(k=>choices[k].name+'　'+leadLabel(k)).join('\n')+'\n\n실제 납기는 도면과 제작 조건을 검토한 뒤 견적 답변에서 안내합니다.'},
   {title:'사출 최적화 설계는 어떤 서비스인가요?',text:designText},
   {title:'PCB 제작용 거버 파일은 어떻게 준비하나요?',text:pcbText},
@@ -177,7 +180,7 @@ const cards=`<section class="wrap services" aria-label="제작 방식별 견적 
 
 function board(mine){
   document.title=(mine?'내 견적':'제조 견적 게시판')+' | 리덕트 REDUCT'
-  main.innerHTML=`${mine?'':hero+cards}<section class="wrap listings ${mine?'mine':''}" id="list">
+  main.innerHTML=`${mine?'':hero+cards+'<div class="wrap payment">'+paymentInfo+'</div>'}<section class="wrap listings ${mine?'mine':''}" id="list">
     <div id="updates" hidden></div><div class="sectiontop"><h2>${mine?'내 견적':member?.admin?'견적 관리':'견적 요청 내역'}</h2>
     <div class="tools"><form id="search" role="search"><input type="search" maxlength="80" aria-label="접수번호 또는 내 글 제목 검색" placeholder="${member?.admin?'접수번호 또는 제목 검색':'접수번호 또는 내 글 검색'}" value="${html(filters.term)}"><button aria-label="검색">${icon('Search',19)}</button></form>
     <a class="btn primary writeLink" href="#write">${icon('SquarePen',18)}견적 글쓰기</a></div></div>
@@ -361,6 +364,7 @@ function write(start){
       <label>연락처 <small>선택</small><input name="phone" type="tel" maxlength="40" placeholder="010-0000-0000" autocomplete="tel"></label></div>
       <label>요청 사항 <small>선택</small><textarea name="note" rows="5" maxlength="3000" placeholder="제품 용도, 주요 치수와 공차, 색상 등 검토에 필요한 내용을 남겨 주세요."></textarea></label>
     </fieldset>
+    ${paymentInfo}
     <div class="author">${icon('UserRound',18)}${html(member.name)} <span>${html(member.email)}</span></div>
     ${consent}${errorSlot}
     <div class="actions"><a href="#board" class="btn">취소</a><button type="submit" class="btn primary">${icon('LockKeyhole',17)}비공개 글 등록</button></div>

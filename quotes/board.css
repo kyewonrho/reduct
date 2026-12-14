@@ -311,3 +311,8 @@ dialog p{margin-top:12px;color:var(--muted);white-space:pre-line}
 @media print{#newMessage,#updates{display:none!important}}
 .service .sub{text-align:center;line-height:1.42}.service .sub span{white-space:nowrap}
 @media(max-width:980px){.service .sub span{display:block;font-weight:580;color:#333}}
+
+.paymentNote{display:flex;align-items:center;gap:10px;font-weight:570;font-size:.975rem;letter-spacing:-.02em;color:#292929}
+.payment .paymentNote{justify-content:center;margin-top:20px}
+#write .paymentNote{margin:0 0 24px;padding:16px 18px;background:#f6f6f6;border-radius:9px}
+@media(max-width:550px){.paymentNote{gap:7px;font-size:.88rem}.payment .paymentNote{margin-top:16px}.paymentNote .ico{width:19px}}
