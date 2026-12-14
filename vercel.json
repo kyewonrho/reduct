@@ -328,6 +328,8 @@
     "api/mail.js": {
       "maxDuration": 30
     },
+    "api/arc-chat.py": { "maxDuration": 300 },
+    "api/arc-voice.py": { "maxDuration": 300 },
     "api/quotes.js": {
       "maxDuration": 30
     },
