@@ -24,7 +24,7 @@ const leadLabel=kind=>'영업일 기준 '+leadTimes[kind]
 const kinds = Object.keys(choices)
 const statuses=['접수 완료','검토 중','견적 완료']
 const badge = state=>`<span class="badge s${state}">${statuses[state]}</span>`
-const moldText='금형은 리덕트가 직접 설계하고 중국에서 제작합니다. 견적은 중국 제작 기준으로 산정하며, 베이스 몰드를 포함한 금형을 한국으로 들여와 공급합니다.'
+const moldText='금형은 리덕트가 직접 설계하고 중국에서 제작합니다. 베이스 몰드를 포함한 금형을 한국으로 들여와 공급합니다.'
 const designText='사출 양산에 맞춰 제품의 두께와 구배, 리브, 언더컷을 검토합니다. 개선하려는 부위와 현재 문제를 요청 사항에 적어 주세요.'
 const pcbText='PCB 제작용 거버(Gerber) 파일과 드릴 데이터를 보드별로 하나의 ZIP 파일로 압축해 주세요. 부품 실장이 필요한 경우 요청 사항에 적어 주세요.'
 const notices=[
