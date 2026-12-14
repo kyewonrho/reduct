@@ -359,7 +359,7 @@
     "api/mail.js": {
       "maxDuration": 30
     },
-    "api/arc-live.js": { "maxDuration": 300 },
+    "api/arc-live.js": { "maxDuration": 300, "regions": ["icn1"] },
     "api/arc-listen.py": { "maxDuration": 300 },
     "api/arc-translate.py": { "maxDuration": 300 },
     "api/arc-chat.py": { "maxDuration": 300, "includeFiles": "reductai-lang35.bin" },
