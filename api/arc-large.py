@@ -80,9 +80,9 @@ def generate(body,token=''):
 BASE_URL = 'https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf?download=true'
 BASE_SIZE = 1280835840
 BASE_SHA = 'aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223'
-ADAPTER_SIZE = 0
-ADAPTER_SHA = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
-SCALE = 0.0
+ADAPTER_SIZE = 1854400
+ADAPTER_SHA = '84173839fce42ab6c7f6cdeacad6e0416aea94a35ce57cdcad9a27ebcc35f058'
+SCALE = 1.0
 
 def _stream_model(fp):
     global _stage
