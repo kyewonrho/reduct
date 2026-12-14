@@ -129,6 +129,32 @@ def _sep_cache():
         if temp is not None:
             temp.unlink(missing_ok=True)
 
+def _sep_model(ort, opts):
+    global _SEP_STATE
+    if os.name != "posix":
+        path=_sep_cache()
+        _SEP_STATE="session"
+        return ort.InferenceSession(str(path),sess_options=opts,providers=["CPUExecutionProvider"])
+    # Disk space is shared with the recognizer. Load from verified anonymous
+    # memory, then close the file as soon as ORT owns the model.
+    with os.fdopen(os.memfd_create("arc-sep",os.MFD_CLOEXEC),"w+b") as f:
+        digest=hashlib.sha256()
+        total=0
+        req=urllib.request.Request(_SEP_URL,headers={"Accept-Encoding":"identity","User-Agent":"REDUCT-ARC-AI/1.0"})
+        with urllib.request.urlopen(req,timeout=60) as r:
+            if r.status!=200 or not r.geturl().startswith("https://"):
+                raise OSError("separation model unavailable")
+            while chunk:=r.read(1048576):
+                total+=len(chunk)
+                if total>_SEP_SIZE:raise OSError("separation model size")
+                f.write(chunk)
+                digest.update(chunk)
+        if total!=_SEP_SIZE or digest.hexdigest()!=_SEP_SHA:
+            raise OSError("separation model integrity")
+        f.flush()
+        _SEP_STATE="session"
+        return ort.InferenceSession("/proc/self/fd/"+str(f.fileno()),sess_options=opts,providers=["CPUExecutionProvider"])
+
 
 def _sep_session():
     global _SEP_SESSION, _SEP_STATE
@@ -144,11 +170,8 @@ def _sep_session():
         opts.enable_cpu_mem_arena = False
         opts.enable_mem_pattern = False
         opts.log_severity_level = 3
-        _SEP_STATE = "cache"
-        path=_sep_cache()
-        _SEP_STATE = "session"
-        _SEP_SESSION = ort.InferenceSession(str(path), sess_options=opts,
-                                           providers=["CPUExecutionProvider"])
+        _SEP_STATE="cache"
+        _SEP_SESSION = _sep_model(ort,opts)
     return _SEP_SESSION
 
 
