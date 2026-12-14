@@ -48,7 +48,7 @@ function bindEstimate(form){
   function update(){
     const text=dollars(usd.value),amount=toWon(text,rate)
     const error=usd.value&&!amount?'0보다 큰 달러 총액을 소수점 둘째 자리까지 입력해 주세요.':''
-    usd.setCustomValidity(error)
+    usd.setCustomValidity(window.redText(error))
     display.textContent=amount?money(amount):'—'
   }
   async function loadRate(){

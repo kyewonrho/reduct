@@ -8,6 +8,7 @@ const {Board} = require('../lib/quotes/board');
 const {Files} = require('../lib/quotes/files');
 const {failureCode} = require('../lib/quotes/outbox');
 const {Pricing} = require('../lib/quotes/pricing');
+const {Portfolio} = require('../lib/quotes/portfolio');
 const {Bank} = require('../lib/quotes/bank');
 
 const BODY_LIMIT = 1500000;
@@ -32,7 +33,7 @@ async function body(req) {
     if (Buffer.isBuffer(data)) data = data.toString('utf8');
     if (typeof data === 'string') data = JSON.parse(data);
     if (!data || typeof data !== 'object' || Array.isArray(data)) reject('요청 형식을 확인해 주세요.');
-    if (Buffer.byteLength(JSON.stringify(data)) > (data.action === 'upload' ? BODY_LIMIT : 50000)) {
+    if (Buffer.byteLength(JSON.stringify(data)) > (['upload','caseUpload'].includes(data.action) ? BODY_LIMIT : 50000)) {
       reject('요청 크기를 줄여 주세요.',413);
     }
     return data;
@@ -92,7 +93,19 @@ function createHandler(dependencies={}) {
       const board = new Board(config,redis,files);
       const params = new URL(req.url,'https://local.invalid').searchParams;
       if (req.method === 'GET') {
+        if (params.has('caseImage')) {
+          const {type,data} = await new Portfolio(config,redis).image(params.get('caseImage'),params.get('size') === 'thumb');
+          res.statusCode = 200;
+          res.setHeader('Content-Type',type);
+          res.setHeader('X-Content-Type-Options','nosniff');
+          res.setHeader('Cache-Control','public, max-age=0, must-revalidate');
+          res.setHeader('Content-Length',String(data.length));
+          return res.end(data);
+        }
         const actor = await members.current(req);
+        if (params.get('cases') === '1') {
+          return send(res,{member:publicMember(actor),...await new Portfolio(config,redis).list()});
+        }
         if (params.get('bank')==='1') {
           if (!actor?.admin || !actor.operator) reject('운영자 로그인이 필요합니다.',403);
           return send(res,await new Bank(config,redis).read());
@@ -123,6 +136,11 @@ function createHandler(dependencies={}) {
       if (action === 'logout') return session(res,await members.logout(req));
       const actor = await members.current(req);
       if (!actor) reject('로그인 후 이용해 주세요.',401);
+      if (['caseUpload','caseSave','caseDelete'].includes(action)) {
+        if (!actor.admin || !actor.operator) reject('운영자 로그인이 필요합니다.',403);
+        await members.rate('portfolio:'+actor.id,300);
+        return send(res,await new Portfolio(config,redis).write(actor,data));
+      }
       if (action === 'bankSetup') return send(res,await new Bank(config,redis).setup(actor,data),201);
       if (action === 'pricingSetup') return send(res,await new Pricing(config,redis).setup(actor,data),201);
       if (action === 'operatorPassword') return session(res,await members.operatorPassword(req,actor,data));

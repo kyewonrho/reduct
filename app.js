@@ -28,34 +28,6 @@ const REDUCT_PAGE_STARTED_AT = Date.now();
   }catch(e){console.warn('Career draft cleanup skipped',e)}
 })();
 
-const header = document.getElementById('siteHeader');
-const toggle = document.getElementById('menuToggle');
-const mobileMenu = document.getElementById('mobileMenu');
-const mobileLinks = mobileMenu.querySelectorAll('a');
-
-function setHeader(){
-  header.classList.toggle('scrolled', window.scrollY > 18);
-}
-setHeader();
-window.addEventListener('scroll', setHeader, {passive:true});
-
-function closeMenu(){
-  toggle.classList.remove('active');
-  toggle.setAttribute('aria-expanded','false');
-  mobileMenu.classList.remove('open');
-  mobileMenu.setAttribute('aria-hidden','true');
-  document.body.classList.remove('menu-open');
-}
-
-toggle.addEventListener('click',()=>{
-  const isOpen = mobileMenu.classList.toggle('open');
-  toggle.classList.toggle('active',isOpen);
-  toggle.setAttribute('aria-expanded',String(isOpen));
-  mobileMenu.setAttribute('aria-hidden',String(!isOpen));
-  document.body.classList.toggle('menu-open',isOpen);
-});
-mobileLinks.forEach(link=>link.addEventListener('click',closeMenu));
-
 const revealObserver = new IntersectionObserver((entries)=>{
   entries.forEach(entry=>{
     if(entry.isIntersecting){
@@ -66,17 +38,6 @@ const revealObserver = new IntersectionObserver((entries)=>{
 },{threshold:.12,rootMargin:'0px 0px -6%'});
 
 document.querySelectorAll('.reveal').forEach(el=>revealObserver.observe(el));
-
-const sections = [...document.querySelectorAll('main section[id]')];
-const navLinks = [...document.querySelectorAll('.desktop-nav a')];
-const sectionObserver = new IntersectionObserver((entries)=>{
-  entries.forEach(entry=>{
-    if(entry.isIntersecting){
-      navLinks.forEach(a=>a.classList.toggle('active',a.hash === `#${entry.target.id}`));
-    }
-  });
-},{rootMargin:'-45% 0px -45%',threshold:0});
-sections.forEach(s=>sectionObserver.observe(s));
 
 const form = document.getElementById('contactForm');
 const formStatus = document.getElementById('formStatus');

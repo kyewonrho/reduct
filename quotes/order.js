@@ -106,7 +106,7 @@ function paymentPanel(q,staff){
     <dl class="rows">
       ${row('발주 일시',timeLabel(o.created))}
       ${o.lead?row('예상 납기',o.lead):''}
-      ${card?row('구매 상품명',card.product)+row('고객 이름',card.name)+row('전화번호',card.phone)+(card.email?row('이메일',card.email):''):''}
+      ${card?row('구매 상품명',card.product,true)+row('고객 이름',card.name,true)+row('전화번호',card.phone)+(card.email?row('이메일',card.email):''):''}
       ${o.reportedAt?row('이체 완료 알림',timeLabel(o.reportedAt)):''}
       ${paid?row(card?'결제 확인':'입금 확인',timeLabel(paid)):''}
       ${started?row('제조 시작',timeLabel(started)):''}
@@ -192,7 +192,7 @@ function bindOrderForm(q,quote,current,zone){
     const card=payment==='card'
     if(card&&!/^\+?\d(?:[ -]?\d){7,14}$/.test(phone.trim()))return fail('고객 전화번호를 숫자 8~15자리로 입력해 주세요.')
     const summary=card?cardTiming(quote.amount)+'\n결제 요청과 동시에 제조를 시작합니다.':money(quote.amount)+' · 계좌이체\n발주 후 표시되는 계좌로 이체해 주세요.'
-    const label=button.textContent
+    const label=card?'발주 및 결제 요청':'발주 신청'
     if(!await confirmAction('이 견적으로 발주할까요?',summary+'\n'+cancellationGuide,label)||!form.isConnected)return
     pending=true;form.inert=true;error.hidden=true
     try{

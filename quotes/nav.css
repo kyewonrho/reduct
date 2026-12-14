@@ -1,3 +1,11 @@
+:host{font-size:16px;font-weight:400;--accent:#050505;--muted:#666;letter-spacing:-.02em;line-height:1.5;font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.header .access{display:flex;grid-area:auth;min-width:0;justify-content:flex-end;align-items:center;gap:clamp(14px,1.5vw,24px)}
+.header .language{flex:none}
+.langPick{position:relative;display:flex;align-items:center;gap:5px;font-size:.92rem;letter-spacing:-.01em;font-weight:570;color:#ededed;min-height:44px;white-space:nowrap}
+.langPick select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;cursor:pointer}
+.langPick:focus-within{outline:2px solid white;outline-offset:3px;border-radius:4px}
+.langPick small{display:none;font:inherit}
+.langPick:hover{color:white}
 /* Keep the six destinations together and let long member names yield space. */
 .header .headrow{
   display:grid;
@@ -15,7 +23,7 @@
   max-width:calc(5ch + 12px);overflow:hidden;text-overflow:ellipsis
 }
 .header .user{
-  grid-area:auth;justify-content:flex-end;min-width:0;max-width:100%;
+  margin-left:0;justify-content:flex-end;min-width:0;max-width:100%;
   gap:clamp(14px,1.4vw,22px)
 }
 .header .user>:first-child,.header .user b{min-width:0}
@@ -29,7 +37,7 @@
 }
 
 /* Give navigation the full second row on tablets. */
-@media(max-width:1023px){
+@media(max-width:1120px){
   .header .headrow{
     height:auto;grid-template-areas:"logo auth" "nav nav";
     grid-template-columns:max-content minmax(0,1fr);gap:0 12px
@@ -64,4 +72,48 @@
   .header .user{font-size:.875rem;gap:10px}
   .header nav{grid-template-columns:minmax(0,1fr) minmax(0,1.36fr) minmax(0,1fr)}
   .header nav a{font-size:.9rem}
+}
+
+.header .headrow{width:min(1240px,92%);column-gap:clamp(22px,3vw,40px)}
+.header nav{gap:clamp(16px,2vw,29px)}
+.header .access .user{margin-left:0}
+.header .user a{overflow:hidden}
+.header nav a{font-size:clamp(.92rem,1.14vw,1rem)}
+.header:lang(ja) nav a{font-size:clamp(.89rem,1.08vw,1rem)}
+@media(min-width:1121px) and (max-width:1280px){
+ .header .brand img{width:132px}
+ .header .headrow{column-gap:22px}
+ .header nav{gap:17px}
+ .header .user,.header .access{gap:12px}
+ .header .user .join{padding-inline:10px}
+}
+@media(max-width:1120px){
+ .header .headrow{column-gap:12px;min-height:108px}
+ .header nav{gap:8px}
+}
+@media(max-width:760px){
+ .header nav a,.header:lang(ja) nav a{font-size:.875rem;letter-spacing:-.03em}
+ .header .access,.header .user{gap:12px}
+}
+@media(max-width:639px){
+ .header nav{gap:0}
+ .header .headrow{column-gap:8px}
+ .header .user .ico{display:none}
+ .header nav a,.header:lang(ja) nav a{font-size:.91rem}
+ .header .user .join{padding-inline:8px}
+ .header .access,.header .user{gap:10px}
+ .header .user{font-size:.875rem}
+ .header .brand img{width:clamp(86px,26vw,132px)}
+ .langPick{font-size:.865rem;gap:4px}
+}
+@media(max-width:445px), (min-width:1121px) and (max-width:1190px){
+ .langPick span{display:none}
+ .langPick small{display:inline}
+}
+@media(max-width:375px){
+ .header .brand img{width:80px}
+ .header .access,.header .user{gap:7px;font-size:.8rem}
+ .header .user .join{padding-inline:5px}
+ .header nav a,.header:lang(ja) nav a{font-size:.83rem}
+ .langPick{gap:2px;font-size:.81rem}
 }

@@ -1,0 +1,73 @@
+html:lang(ja){word-break:normal;font-family:Pretendard,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif}
+html:not(:lang(ko)) .serviceText{text-align:center;flex:1}
+html:not(:lang(ko)) .service strong{font-size:clamp(.94rem,1.3vw,1.16rem);min-height:2.55em;display:flex;align-items:center;justify-content:center;text-wrap:balance}
+html:not(:lang(ko)) .service .sub{font-size:clamp(.78rem,1.08vw,.9rem)}
+html:not(:lang(ko)) .service .sub span{display:block}
+html:not(:lang(ko)) .service .cta{margin-top:auto;padding-top:8px}
+html:not(:lang(ko)) .service{justify-content:start}
+html:not(:lang(ko)) .caseFilters{flex-wrap:wrap;row-gap:4px}
+html:not(:lang(ko)) .radios label{text-align:center;line-height:1.3}
+html:not(:lang(ko)) .gridrow.record .kind{font-size:.89rem}
+html:not(:lang(ko)) .badge{text-align:center;white-space:normal;line-height:1.35;padding-block:6px}
+html:not(:lang(ko)) .tabs .tablist{flex-wrap:wrap;gap:12px}
+html:not(:lang(ko)) .tabs{flex-wrap:wrap;gap:6px}
+html:not(:lang(ko)) #state{max-width:100%}
+html:not(:lang(ko)) .tabs .tablist button{padding-inline:3px;line-height:1.25}
+html:lang(en) .hero h1{font-size:clamp(2.2rem,3.6vw,3.45rem)}
+html:lang(en) .description{max-width:min(610px,63vw);font-size:clamp(1rem,1.3vw,1.14rem)}
+html:lang(en) .hero .wrap{height:auto;min-height:clamp(236px,18vw,286px);padding-block:32px}
+@media(max-width:900px){
+ html:not(:lang(ko)) .tabs .tablist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:1px}
+ html:not(:lang(ko)) .tabs .tablist button{height:auto;padding:9px 4px;min-height:44px;white-space:normal}
+ html:not(:lang(ko)) .tabs .tablist button:first-child{grid-column:1/-1;grid-row:auto}
+ html:lang(en) .hero h1{font-size:2rem}
+ html:lang(en) .description{max-width:440px}
+}
+@media(max-width:640px){
+ html:not(:lang(ko)) .service strong{font-size:.86rem;min-height:2.7em}
+ html:not(:lang(ko)) .service .sub span{white-space:normal}
+ html:not(:lang(ko)) .service .cta{font-size:.79rem}
+ html:not(:lang(ko)) .caseFilters{row-gap:1px}
+ html:not(:lang(ko)) .caseFilters button{font-size:.83rem}
+ html:not(:lang(ko)) .portfolioHead h1{font-size:1.55rem}
+ html:not(:lang(ko)) .portfolioHead{gap:6px;flex-wrap:wrap}
+ html:not(:lang(ko)) .gridrow.record .kind{font-size:.79rem}
+ html:not(:lang(ko)) .tools{flex-wrap:wrap}
+ html:not(:lang(ko)) .tools #search{min-width:118px}
+ html:not(:lang(ko)) .writeLink{font-size:.85rem;padding-inline:10px}
+ html:not(:lang(ko)) .actions{flex-wrap:wrap}
+ html:not(:lang(ko)) .radios label{min-height:50px}
+ html:lang(en) .hero h1{font-size:clamp(1.8rem,7.5vw,2.15rem)}
+ html:lang(en) .description{font-size:.975rem;max-width:350px;text-shadow:0 1px 5px #000}
+ html:lang(en) .hero .wrap{min-height:208px;padding-block:27px}
+}
+@media(max-width:450px){
+ html:not(:lang(ko)) .services{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html:not(:lang(ko)) .service,html:not(:lang(ko)) .fields .radios label{grid-column:auto}
+ html:not(:lang(ko)) .service .part{width:46%}
+ html:not(:lang(ko)) .service .sub{font-size:.8rem}
+ html:not(:lang(ko)) .radios{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+html:lang(en) .service .sub span{white-space:normal;text-wrap:balance}
+html:not(:lang(ko)) .tabs .selectwrap{margin-left:auto}
+html:not(:lang(ko)) .service .part{flex:none}
+@media(min-width:731px) and (max-width:1060px){
+ html:not(:lang(ko)) .services{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html:not(:lang(ko)) .service{display:grid;grid-template-columns:35% 1fr;gap:5px;padding-inline:6px;align-items:center}
+ html:not(:lang(ko)) .service .part{width:100%}
+ html:not(:lang(ko)) .service .sub{font-size:.82rem}
+ html:not(:lang(ko)) .service .cta{font-size:.85rem}
+}
+@media(min-width:901px) and (max-width:1180px){
+ html:not(:lang(ko)) .tabs{flex-direction:column-reverse;align-items:end;gap:0}
+ html:not(:lang(ko)) .tablist{width:100%;justify-content:space-between}
+ html:not(:lang(ko)) .tabs .tablist button{padding:0;font-size:.9rem}
+}
+@media(max-width:900px){
+ html:not(:lang(ko)) .tabs{flex-direction:column-reverse}
+ html:not(:lang(ko)) .tabs .tablist{border:1px solid #ddd;background:#ddd;border-radius:8px;overflow:hidden}
+ html:not(:lang(ko)) .tabs .tablist button{background:white}
+ html:not(:lang(ko)) .tabs .tablist button[aria-pressed=true]{color:white;background:#131313}
+ html:not(:lang(ko)) .tabs .tablist button:after{display:none}
+}

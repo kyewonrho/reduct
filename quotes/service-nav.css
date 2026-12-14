@@ -1,0 +1,20 @@
+html{
+  --service-nav-size:77px;
+  --service-nav-height:calc(var(--service-nav-size) + env(safe-area-inset-top,0px));
+  scroll-padding-top:var(--service-nav-height)
+}
+/* Unlike hidden, clip does not turn the body into a sticky scroll container. */
+body{overflow-x:clip}
+#serviceNav{position:sticky;top:0;z-index:50;width:100%;background:#080808}
+#serviceNav:empty{min-height:var(--service-nav-size)}
+#home.hero{
+  min-height:calc(100vh - var(--service-nav-height));
+  min-height:calc(100svh - var(--service-nav-height));
+  padding-top:clamp(36px,8vh,80px)
+}
+@media(max-width:1120px){html{--service-nav-size:109px}}
+@media(max-width:639px){html{--service-nav-size:149px}}
+@media(max-height:480px){
+  #serviceNav{position:relative}
+  html{scroll-padding-top:0}
+}

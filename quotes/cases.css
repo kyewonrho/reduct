@@ -73,3 +73,13 @@ dialog.caseViewer::backdrop{background:rgba(0,0,0,.75)}
  .caseItem strong{font-size:.94rem}
  .caseBottom:has(#caseThumbs:not(:empty)) #caseQuote{width:100%}
 }
+
+.caseItem{width:100%}
+.caseItem strong,.caseTop h2,#caseBody{overflow-wrap:anywhere}
+.caseTools{display:flex;gap:18px;margin-top:7px;border-top:1px solid #eee}
+.caseTools button{min-height:44px;font-size:.92rem;font-weight:600}
+.caseTools .removeCase{color:#ab2626}
+.caseGrid>.empty{grid-column:1/-1}
+#caseBody{white-space:pre-line;line-height:1.65;padding:18px 22px 0}
+#caseThumbs{overflow:auto;padding:5px;scroll-padding:5px}
+@media(max-width:600px){#caseBody{padding:14px 14px 0}.portfolioHead .btn{flex:none}.caseFilters button{padding:3px;line-height:1.2}}

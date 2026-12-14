@@ -95,7 +95,7 @@ async function showMail(page=1) {
     const info = [item.Company==='-'?'':item.Company,item.Name].filter(Boolean).join(' · ')
     return `<details><summary>
       <span class="badge s0">${diagnosis?'원가 진단':'일반 문의'}</span>
-      <span><b>${html(diagnosis?item.Diagnosis_Type:item.Inquiry_Type)}</b><small>${html(info)}</small></span>
+      <span><b>${html(diagnosis?item.Diagnosis_Type:item.Inquiry_Type)}</b><small translate="no">${html(info)}</small></span>
       <time>${timeLabel(item.at)}</time>${icon('ChevronDown',18)}
     </summary><div></div></details>`
   }
@@ -108,7 +108,7 @@ async function showMail(page=1) {
       ['목표 절감액',item.Target_Saving],['수량',item.Quantity],['보유 자료',item.Documents],
       ['추가 사항',item.Additional_Note],['작성 언어',item.Language]
     ]
-    area.innerHTML='<dl class="rows">'+fields.filter(([,v])=>v && v!=='-').map(([k,v])=>row(k,v)).join('')+'</dl>'
+    area.innerHTML='<dl class="rows">'+fields.filter(([,v])=>v && v!=='-').map(([k,v])=>row(k,v,!['문의 유형','진단 유형','진행 단계','작성 언어'].includes(k))).join('')+'</dl>'
     if (/^[a-z\d._+-]+@[a-z\d.-]+\.[a-z]{2,}$/i.test(item.Email)) {
       const reply=document.createElement('a')
       reply.className='btn'

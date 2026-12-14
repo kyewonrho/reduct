@@ -143,7 +143,7 @@ async function checkUpdates(quiet=false){
     }
   }catch(err){
     if($('#inboxList'))$('#inboxList').textContent=err.message
-    if(!member && (opened||previous==='password'||previous==='mine'||previous==='inbox'||previous==='mail'))render()
+    if(!member && (previous==='cases'||opened||previous==='password'||previous==='mine'||previous==='inbox'||previous==='mail'))render()
   }
 }
 async function acknowledge(q){
@@ -164,7 +164,7 @@ function header(){
   }
   badges()
   $('#user').innerHTML=member
-    ? `<a href="${member.admin?'#mail':'#account'}">${icon('UserRound',18)}<b>${member.admin?'문의·메일':html(member.name)+' 님'}</b></a><button id="logout">로그아웃</button>`
+    ? `<a href="${member.admin?'#mail':'#account'}">${icon('UserRound',18)}<b>${member.admin?'문의·메일':'<span translate="no">'+html(member.name)+'</span><span class="honorific"> 님</span>'}</b></a><button id="logout">로그아웃</button>`
     : `<a href="#login">${icon('UserRound',18)}로그인</a><a class="join" href="#signup">회원가입</a>`
   const out=$('#logout')
   if(out)out.onclick=async()=>{
@@ -215,7 +215,7 @@ function board(mine){
 let queryId=0
 async function loadBoard(mine){
   const result=$('#results'), id=++queryId
-  const pinned=mine||filters.state?[]:notices.filter(n=>(!n.kind||!filters.kind||n.kind===filters.kind)&&n.title.toLowerCase().includes(filters.term.toLowerCase()))
+  const pinned=mine||filters.state?[]:notices.filter(n=>(!n.kind||!filters.kind||n.kind===filters.kind)&&(n.title+' '+window.redText(n.title)).toLowerCase().includes(filters.term.toLowerCase()))
   result.setAttribute('aria-busy','true')
   try{
     const data=await api('?'+new URLSearchParams({...filters,mine:mine?1:0}))
@@ -229,7 +229,7 @@ async function loadBoard(mine){
     result.innerHTML=`<div class="gridrow titles"><span>번호</span><span>제작 방식</span><span>제목</span><span>등록일</span><span>진행 상태</span></div>
       ${pinned.map(n=>`<a class="gridrow notice" href="#guide/${notices.indexOf(n)}"><span class="noticeTag">${icon('Megaphone',17)}공지</span><span class="subject">${n.title}</span><span>운영자</span></a>`).join('')}
       ${data.items.map(row=>`<a class="gridrow record" href="#view/${row.id}"><span class="number">${num(row.id)}</span><span class="kind">${choices[row.kind].name}</span>
-      <span class="subject"><small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>${icon('LockKeyhole',15)}<b>${html(row.title || '비공개 견적 요청입니다.')}</b>${row.mine?'<small>내 글</small>':''}</span>
+      <span class="subject"><small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title || '비공개 견적 요청입니다.')}</b>${row.mine?'<small>내 글</small>':''}</span>
       <time>${dateLabel(row.created)}</time><span>${badge(row.state)}</span></a>`).join('')}
       ${isEmpty?`<div class="empty">${icon('ClipboardList',32)}<p>${filters.term||filters.state||filters.kind?'조건에 맞는 견적 요청이 없습니다.':mine?'아직 작성한 견적 글이 없습니다.':'아직 등록된 견적 요청이 없습니다.'}</p>${filters.term||filters.state||filters.kind?'<button class="textbtn" id="reset">검색 조건 초기화</button>':'<a class="textbtn" href="#write">첫 견적 요청하기</a>'}</div>`:''}
       ${pages>1?`<div class="pages"><button data-page="${filters.page-1}" aria-label="이전" ${filters.page===1?'disabled':''}>${icon('ChevronLeft')}</button>${pageNumbers.map(p=>`<button data-page="${p}" aria-current="${p===filters.page?'page':'false'}">${p}</button>`).join('')}<button data-page="${filters.page+1}" aria-label="다음" ${filters.page===pages?'disabled':''}>${icon('ChevronRight')}</button></div>`:''}`
@@ -294,7 +294,7 @@ function auth(signup,target='board'){
   }
 }
 function staffLogin(target='board',hub=false){
-  if(member?.admin)return go(target)
+  if(member?.admin&&(target!=='cases'||member.operator))return go(target)
   shell(hub?'프로젝트 관리 로그인':'운영자 로그인',hub?'기존 프로젝트 관리 비밀번호를 입력해 주세요.':'견적 게시판 운영자 전용입니다.',`<form id="staff" class="fields vertical" method="post">
     ${hub?'':'<label>운영자 아이디<input name="username" maxlength="80" autocomplete="username" required></label>'}
     <label>비밀번호<input type="password" name="password" maxlength="256" autocomplete="current-password" required></label>
@@ -341,7 +341,7 @@ function operatorPassword(){
   }
 }
 function account(){
-  shell('회원 정보','',`<dl class="rows">${row('이름',member.name)}${row('회사명',member.company||'미입력')}${row('이메일',member.email)}</dl>
+  shell('회원 정보','',`<dl class="rows">${row('이름',member.name,true)}${row('회사명',member.company||'미입력',!!member.company)}${row('이메일',member.email)}</dl>
     <a href="#mine" class="btn primary big">내 견적 확인</a>
     <details class="withdraw"><summary>회원 탈퇴</summary>
       <p>작성한 글을 모두 삭제한 뒤 비밀번호를 입력해 주세요. 발주한 글은 담당자에게 삭제를 요청해 주세요. 탈퇴하면 회원 정보가 삭제됩니다.</p>
@@ -467,7 +467,7 @@ function write(start){
     $('#fileError').hidden=true
     for(const file of input){
       if(files.length>=6 || files.reduce((n,x)=>n+x.file.size,0)+file.size>20*chunkBytes){fileError('최대 6개, 합계 20MB까지 첨부할 수 있습니다.');break}
-      if(!file.size || file.name.length>180 || !allows(kind,file)){fileError(file.name+' 파일을 첨부할 수 없습니다. '+choices[kind].name+'은 '+extensions(kind)+' 형식의 파일을 첨부해 주세요.');continue}
+      if(!file.size || file.name.length>180 || !allows(kind,file)){fileError(file.name+' 파일을 첨부할 수 없습니다. '+choices[kind].name+(['design','tooling'].includes(kind)?'는 ':'은 ')+extensions(kind)+' 형식의 파일을 첨부해 주세요.');continue}
       if(files.some(x=>x.file.name===file.name&&x.file.size===file.size)){fileError('같은 이름과 크기의 파일이 이미 있습니다.');continue}
       files.push({file,key:crypto.randomUUID()})
     }
@@ -500,7 +500,7 @@ function write(start){
     try{
       const keys=await upload(files,kind,n=>submit.textContent='파일 전송 중 '+n+'%')
       submit.textContent='등록 중…'
-      const result=await post({action:'create',kind,title:v.title,details,files:keys,agree:!!v.agree})
+      const result=await post({action:'create',language:document.documentElement.lang,kind,title:v.title,details,files:keys,agree:!!v.agree})
       filters={kind:'',state:'',term:'',page:1}
       go('view/'+result.id);toast('견적 요청을 접수했습니다.')
     }catch(err){showError(err.message)}
@@ -509,7 +509,7 @@ function write(start){
 }
 
 
-const row=(name,value)=>`<div><dt>${html(name)}</dt><dd>${html(value)}</dd></div>`
+const row=(name,value,raw=false)=>`<div><dt>${html(name)}</dt><dd${raw?' translate="no"':''}>${html(value)}</dd></div>`
 async function download(id,file,button){
   const parts=[]
   button.disabled=true
@@ -532,7 +532,7 @@ async function download(id,file,button){
 function replyText(q){
   return q.replies.map(reply=>`<article class="answer ${reply.amount?'price':''}"><div>${reply.reviewer?'담당자':'작성자'}<time>${timeLabel(reply.created)}</time></div>
     ${reply.amount?`<h3>견적 금액 <strong>${money(reply.amount)}</strong></h3>${reply.lead?`<p>예상 납기　${html(reply.lead)}</p>`:''}`:''}
-    <p>${html(reply.message)}</p></article>`).join('')
+    <p translate="no">${html(reply.message)}</p></article>`).join('')
 ||'<p class="muted">아직 등록된 답변이 없습니다.</p>'
 }
 async function detail(id,current){
@@ -543,10 +543,10 @@ async function detail(id,current){
   shell(q.title,`<span class="meta">${badge(q.state)} ${choices[q.kind].name} <i></i> No. ${num(q.id)} <i></i> ${dateLabel(q.created)}</span>`,`
     <div class="docTools"><button id="jump" class="btn primary">${icon('MessageSquareText',17)}${staff?'답변 작성':q.replies.length?'답변 확인':'추가 문의'}</button><button id="print">${icon('Printer',17)}인쇄</button><button id="delete">${icon('Trash2',17)}글 삭제</button></div>
     <h2>제작 사양</h2><dl class="rows">
-    ${row('의뢰인',[d.name,d.company].filter(Boolean).join(' · '))}${row('연락처',[d.email,d.phone].filter(Boolean).join(' · '))}
+    ${row('의뢰인',[d.name,d.company].filter(Boolean).join(' · '),true)}${row('연락처',[d.email,d.phone].filter(Boolean).join(' · '))}
     ${row(mold||tooling||q.kind==='design'?'사출 소재':q.kind==='pcb'?'기판 소재':'소재',d.material)}${row(mold?'금형 수량':tooling?'설계할 금형 수량':q.kind==='design'?'예상 생산 수량':'수량',d.quantity.toLocaleString('ko-KR')+quantityUnit(q.kind))}
     ${row(choices[q.kind].opt,d.option)}${mold?row('부식(에칭)',[d.etching,d.texture].filter(Boolean).join(' · '))+row('금형 이관',d.transfer?'필요':'불필요'):''}
-    ${row('평균 납기',leadLabel(q.kind))+row('희망 납기일',d.due||'협의')+row('요청 사항',d.note||'없음')}</dl>
+    ${row('평균 납기',leadLabel(q.kind))+row('희망 납기일',d.due||'협의')+row('요청 사항',d.note||'없음',!!d.note)}</dl>
 
     <h2>첨부파일</h2>${q.files.map((f,i)=>`<button class="file" data-file="${i}" aria-label="${html(f.name)} 다운로드">${icon('Paperclip',18)}<b>${html(f.name)}</b><span>${sizeText(f.size)}</span>${icon('Download',19)}</button>`).join('')}
     <h2>견적 및 답변</h2><div id="answers" aria-live="polite">${replyText(q)}</div>
@@ -609,7 +609,7 @@ function oldHomepage(){
 }
 async function render(){
   if(oldHomepage()){
-    location.replace('/design'+location.search+location.hash)
+    location.replace(window.redNav.servicePath('design')+location.search+location.hash)
     return
   }
   const current=++generation
@@ -617,7 +617,7 @@ async function render(){
   let route=location.hash.slice(1)||'board'
   const [view,part]=route.split('/')
   const needsMember=['write','account','mine','view','inbox'].includes(view)
-  if(!/^(board|cases|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password)(\/(mine|account|write|view|mold|tooling|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
+  if(!/^(board|cases|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password)(\/(mine|account|write|view|cases|mold|tooling|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
   if((view==='mine'||view==='board') && previous!==view && previous!=='view')filters={kind:'',state:'',term:'',page:1}
   if(!member)header()
   previous=view
@@ -628,14 +628,7 @@ async function render(){
     else el.removeAttribute('aria-current')
   })
   try{
-    if(view==='cases'){
-      showCases(part)
-      if(!isKnown)api('?session=1').then(session=>{
-        if(current!==generation)return
-        member=session.member;header();isKnown=true
-      }).catch(()=>{})
-      return
-    }
+    if(view==='cases')return await showCases(part,current)
     if(view!=='board'&&(!isKnown||needsMember||view==='mail'||view==='staff'||view==='password')){
       const session=await api('?session=1')
       if(current!==generation)return
@@ -646,7 +639,7 @@ async function render(){
       if(member){go('board');return}
       return auth(view==='signup',route.split('/').slice(1).join('/')||'board')
     }
-    if(view==='staff')return staffLogin(/^\d+$/.test(part)?'view/'+part:'board')
+    if(view==='staff')return staffLogin(part==='cases'?'cases':/^\d+$/.test(part)?'view/'+part:'board')
     if(view==='password')return member?.admin?operatorPassword():staffLogin('password')
     if(view==='mail'){
       if(!member?.admin)return staffLogin(route)

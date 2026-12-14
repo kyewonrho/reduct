@@ -1,41 +1,25 @@
 'use strict'
 
-// One project per tile. The unnumbered preview is for the grid only.
-// The numbered files retain each project’s full set of views.
-const caseProjects=[
-  ["knuckle","자동차 너클 가공","CNC 가공","cnc",2],
-  ["injection","사출 금형과 T0 샘플","금형","mold",4],
-  ["board","PCB 샘플 제작","PCB","pcb",4],
-  ["heat-sink","AL6061 방열판 가공 · 아노다이징","CNC 가공","cnc",1],
-  ["truck","트럭 모형 3D 프린팅 · 조립","3D 프린팅","print",3],
-  ["acrylic","PMMA 아크릴 케이스 가공","CNC 가공","cnc",2],
-  ["gear","소형 기어 설계 · 제작","설계·제작","",1],
-  ["heat-plate","방열 핀 플레이트 양면 가공","CNC 가공","cnc",2],
-  ["exhibit","대형 반투명 전시품 제작","3D 프린팅","print",2],
-  ["tool-transfer","금형 설계 · 제작 · 고객사 이관","금형","mold",2],
-  ["anodized","AL6061 브래킷 가공 · 아노다이징","CNC 가공","cnc",1],
-  ["edge","EDGE 함체 설계 · 제작 · 현장 조립","설계·제작","",2],
-  ["micro","0.2mm 이하 미세 타공 프린팅","3D 프린팅","print",3],
-  ["machined-set","원형 플레이트와 부품 세트","CNC 가공","cnc",1],
-  ["machined-plate","사각 플레이트 가공","CNC 가공","cnc",2],
-  ["camera","카메라 시제품 구조 설계","설계·제작","",1],
-  ["automotive","자동차 납품 부품","CNC 가공","cnc",1],
-  ["reverse","역설계 후 MJF PA12 프린팅","3D 프린팅","print",3],
-  ["through-hole","중앙 홀과 단차 가공","CNC 가공","cnc",1],
-  ["mdf","MDF 가공 · 도색","설계·제작","",1],
-  ["turning","AL6061 원형 부품 CNC 가공","CNC 가공","cnc",1],
-  ["blocks","AL6061 블록 가공 · 아노다이징","CNC 가공","cnc",1],
-  ["machining","금속 부품 가공 공정","CNC 가공","cnc",1],
-  ["plates","AL6061 판재 가공 · 아노다이징","CNC 가공","cnc",1]
-].map(([id,title,category,kind,photos])=>({id,title,category,kind,photos}))
+function casePhotoURL(key,thumb=false){
+  if(key.length===36)return '/api/quotes?caseImage='+encodeURIComponent(key)+(thumb?'&size=thumb':'')
+  const file=thumb?key.replace(/-1$/,''):key
+  return '/quotes/work/'+encodeURIComponent(file)+'.webp'
+}
 const caseFilters=['전체','CNC 가공','금형','3D 프린팅','PCB','설계·제작']
 const casePictureCount='<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" width="15" height="15"><rect x="7" y="3" width="14" height="14" rx="2"/><path d="M16 21H5a2 2 0 0 1-2-2V8"/></svg>'
-function showCases(part){
+async function showCases(part,current,active=0){
+  const data=await api('?cases=1')
+  if(current!==generation)return
+  member=data.member
+  isKnown=true
+  header()
+  const manage=member?.operator&&member.admin
+  const caseProjects=data.projects
   document.title='제조사례 | REDUCT'
   main.innerHTML=`<section class="wrap portfolio">
     <div class="portfolioHead">
       <h1>제조사례 <span id="portfolioCount" aria-live="polite"></span></h1>
-      <a class="btn primary" href="#write">견적 요청 ${icon('Plus',18)}</a>
+      ${manage?`<button class="btn primary" id="addCase">${icon("Plus",18)}사례 등록</button>`:`<a class="btn primary" href="#write">견적 요청 ${icon("Plus",18)}</a>`}
     </div>
     <div class="caseFilters" role="group" aria-label="제조사례 분류">
       ${caseFilters.map(label=>`<button aria-pressed="false">${label}</button>`).join('')}
@@ -50,6 +34,7 @@ function showCases(part){
         <button type="button" aria-label="다음 사진" id="nextPhoto">${icon('ChevronRight',25)}</button>
         <span id="photoStatus" aria-live="polite"></span>
       </div>
+      <p id="caseBody" translate="no" hidden></p>
       <div class="caseBottom">
         <div id="caseThumbs" role="group" aria-label="사진 선택"></div>
         <a class="btn primary" id="caseQuote" href="#write">견적 요청 ${icon('Plus',18)}</a>
@@ -59,38 +44,71 @@ function showCases(part){
   const gallery=$('.caseGrid'),viewer=$('.caseViewer'),buttons=[...main.querySelectorAll('.caseFilters button')]
   const frame=$('#casePhoto'),stage=$('.caseStage'),next=$('#nextPhoto'),prev=$('#prevPhoto'),status=$('#photoStatus'),thumbs=$('#caseThumbs')
   let selected,position,start
-  const picture=n=>'/quotes/work/'+selected.id+'-'+(n+1)+'.webp'
+  const picture=(n,thumb)=>casePhotoURL(selected.photos[n],thumb)
   function move(n){
-    position=(n+selected.photos)%selected.photos
-    frame.alt=selected.title+' 사진 '+(position+1)
+    position=(n+selected.photos.length)%selected.photos.length
+    frame.alt='사진 '+(position+1)
     frame.src=picture(position)
-    status.textContent=(position+1)+' / '+selected.photos
-    thumbs.querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String(position===i)))
+    status.textContent=(position+1)+' / '+selected.photos.length
+    thumbs.querySelectorAll('button').forEach((button,i)=>{
+      button.setAttribute('aria-pressed',String(position===i))
+      if(i===position)thumbs.scrollLeft=button.offsetLeft-thumbs.offsetLeft-(thumbs.clientWidth-button.offsetWidth)/2
+    })
   }
   function openProject(project){
     selected=project
     $('#caseCategory').textContent=project.category
+    $('#caseTitle').translate=!project.version
     $('#caseTitle').textContent=project.title
+    $('#caseBody').textContent=project.body
+    $('#caseBody').hidden=!project.body
     $('#caseQuote').href='#write'+(project.kind?'/'+project.kind:'')
-    const single=project.photos===1
+    const single=project.photos.length===1
     next.hidden=prev.hidden=status.hidden=single
-    thumbs.innerHTML=single?'':Array.from({length:project.photos},(_,i)=>`<button type="button" aria-label="사진 ${i+1}"><img src="${picture(i)}" alt=""></button>`).join('')
+    thumbs.innerHTML=single?'':project.photos.map((_,i)=>`<button type="button" aria-label="사진 ${i+1}"><img src="${picture(i,true)}" alt=""></button>`).join('')
     thumbs.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>move(i))
-    move(0)
     viewer.showModal()
+    move(0)
+    viewer.scrollTop=0
   }
-  function filter(active){
+  async function reload(id){
+    await showCases(null,current,id?0:active)
+    if(current!==generation)return
+    if(id)main.querySelector('[data-project="'+CSS.escape(id)+'"]')?.closest('button').focus({preventScroll:false})
+    toast(id?'제조사례를 저장했습니다.':'제조사례를 삭제했습니다.')
+  }
+  if(manage)$('#addCase').onclick=()=>editCase(null,reload)
+  async function remove(project,button){
+    if(!await confirmAction('제조사례를 삭제할까요?','이 사례와 등록한 사진이 목록에서 사라집니다. 삭제 후에는 복구할 수 없습니다.','삭제',true))return
+    button.disabled=true
+    try{
+      await post({action:'caseDelete',id:project.id,version:project.version})
+      try{await reload()}catch{toast('삭제했습니다. 새로고침해 목록을 확인해 주세요.')}
+    }catch(e){toast(e.message)}
+    finally{button.disabled=false}
+  }
+  function filter(index){
+    active=index
     const items=caseProjects.filter(p=>active===0||p.category===caseFilters[active])
     $('#portfolioCount').textContent=items.length+'건'
     buttons.forEach((button,i)=>button.setAttribute('aria-pressed',String(active===i)))
-    gallery.innerHTML=items.map((p,i)=>`<button class="caseItem" type="button" aria-label="${html(p.title)} 사진 ${p.photos}장 보기">
-      <span class="caseCover" data-project="${p.id}">
-        <img src="/quotes/work/${p.id}.webp" alt="${html(p.title)}" loading="${i<6?'eager':'lazy'}" decoding="async">
-        ${p.photos>1?`<span class="caseQuantity">${casePictureCount} ${p.photos}</span>`:''}
+    gallery.innerHTML=items.length?items.map((p,i)=>`<article>
+      <button class="caseItem" type="button">
+      <span class="caseCover" data-project="${html(p.id)}">
+        <img src="${casePhotoURL(p.photos[0],true)}" alt="" loading="${i<6?'eager':'lazy'}" decoding="async">
+        ${p.photos.length>1?`<span class="caseQuantity" aria-label="사진 ${p.photos.length}장">${casePictureCount} ${p.photos.length}</span>`:''}
       </span>
-      <span class="caseLabel">${p.category}</span>
-      <strong>${html(p.title)}</strong></button>`).join('')
-    gallery.querySelectorAll('button').forEach((button,i)=>button.onclick=()=>openProject(items[i]))
+      <span class="caseLabel">${html(p.category)}</span>
+      <strong ${p.version?'translate="no"':''}>${html(p.title)}</strong></button>
+      ${manage?'<div class="caseTools"><button class="changeCase">수정</button><button class="removeCase">삭제</button></div>':''}
+      </article>`).join(''):'<p class="empty">등록된 제조사례가 없습니다.</p>'
+    gallery.querySelectorAll('article').forEach((card,i)=>{
+      $('.caseItem',card).onclick=()=>openProject(items[i])
+      if(manage){
+        $('.changeCase',card).onclick=()=>editCase(items[i],reload)
+        $('.removeCase',card).onclick=e=>remove(items[i],e.currentTarget)
+      }
+    })
   }
   buttons.forEach((button,index)=>button.onclick=()=>filter(index))
   next.onclick=()=>move(position+1)
@@ -113,6 +131,6 @@ function showCases(part){
     if(Math.abs(dx)>42&&Math.abs(dx)>Math.abs(dy)*1.5)move(position+(dx>0?-1:1))
     start=null
   }
-  filter(0)
+  filter(active)
   if(part&&caseProjects[Number(part)-1])openProject(caseProjects[Number(part)-1])
 }
