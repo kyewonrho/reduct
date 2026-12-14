@@ -6,6 +6,36 @@ const server=createServer((_req,res)=>{res.writeHead(426,{'Cache-Control':'no-st
 const wss=new WebSocketServer({noServer:true,perMessageDeflate:false,maxPayload:420000});
 const origins=new Set(['https://reduct.co.kr','https://reduct-tan.vercel.app']);
 const clients=new Map(),engines=new Set();
+// Deployment handover only. No audio, text, identifiers or keys pass through pub/sub.
+const epoch=createHash('sha256').update(process.env.VERCEL_DEPLOYMENT_ID||process.env.VERCEL_URL||process.env.VERCEL_GIT_COMMIT_SHA||'development').digest('hex').slice(0,20);
+const kv=process.env.KV_REST_API_URL||process.env.UPSTASH_REDIS_REST_URL;
+const kvToken=process.env.KV_REST_API_TOKEN||process.env.UPSTASH_REDIS_REST_TOKEN;
+const signalRoom='arc_live_handoff_v1';
+const canSignal=!!(kv&&kvToken&&kv.startsWith('https://'));
+let wakeAt=0;
+function wake(){
+ if(!canSignal||Date.now()-wakeAt<6000)return;
+ wakeAt=Date.now();
+ fetch(kv+'/publish/'+signalRoom+'/'+epoch,{method:'POST',headers:{Authorization:'Bearer '+kvToken},redirect:'error',signal:AbortSignal.timeout(2800)}).then(r=>r.text()).catch(()=>{})
+}
+async function changes(ws){
+ if(!canSignal)return;
+ const a=new AbortController();
+ ws.once('close',()=>a.abort());
+ try{
+  const r=await fetch(kv+'/subscribe/'+signalRoom,{method:'POST',headers:{Authorization:'Bearer '+kvToken,Accept:'text/event-stream'},signal:a.signal,redirect:'error'});
+  if(!r.ok){await r.body?.cancel();return}
+  let buf='';
+  for await(const chunk of r.body){
+   buf+=Buffer.from(chunk).toString();
+   const lines=buf.split('\n');buf=lines.pop().slice(-200);
+   for(const line of lines){
+    const match=line.trim().match(/^data:\s*message,arc_live_handoff_v1,([a-f0-9]{20})$/);
+    if(match&&match[1]!==epoch&&!clients.size){ws.close(1012);return}
+   }
+  }
+ }catch{}
+}
 const keys={station:'f5000aeb739e97f3c1b81dbf18d594a24d45ecff7ee1d45fdb009423ef8da3ad',browser:'e8ea8c117a9a885061b20f9ef1282ecd2d80c649fe1788a63728627ff4ed4e9a'};
 const send=(ws,data)=>{if(ws.readyState===WebSocket.OPEN&&ws.bufferedAmount<1048576)ws.send(JSON.stringify(data));else ws.terminate()};
 server.on('upgrade',(req,socket,head)=>{
@@ -27,8 +57,8 @@ wss.on('connection',ws=>{
        !timingSafeEqual(createHash('sha256').update(m.token).digest(),Buffer.from(keys[m.role],'hex')))return ws.close(1008);
     clearTimeout(timer);role=m.role;
     if(role==='station'){
-      engines.add(ws);send(ws,{t:'linked'});for(const c of clients.values())send(c,{t:'ready'});
-    }else{clients.set(id,ws);send(ws,{t:engines.size?'ready':'offline'})}
+      engines.add(ws);send(ws,{t:'linked'});changes(ws);for(const c of clients.values())send(c,{t:'ready'});
+    }else{clients.set(id,ws);if(!engines.size)wake();send(ws,{t:engines.size?'ready':'offline'})}
     return
    }
    if(m.t==='ping')return send(ws,{t:'pong'});
