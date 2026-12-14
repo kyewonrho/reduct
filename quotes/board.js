@@ -63,6 +63,7 @@ async function api(query='', data){
   return result
 }
 const post = data=>api('',data)
+let nextMailCheck=0
 let inbox={count:0,items:[]}, watching=0, opened=null, loadedFor='', lastSignal=''
 const timeLabel=ts=>dateLabel(ts)+' '+new Date(ts+32400000).toISOString().slice(11,16)
 function badges(){
@@ -89,6 +90,10 @@ async function checkUpdates(quiet=false){
   try{
     const next=await api('?updates=1')
     if(who!==loadedFor||run!==watching||!member)return
+    if(member.admin && Date.now()>=nextMailCheck){
+      nextMailCheck=Date.now()+(previous==='mail'?12000:60000)
+      fetch('/api/mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'drain'})}).catch(()=>{})
+    }
     const latest=next.items[0]
     const signal=latest?latest.id+'-'+latest.at:''
     const fresh=!!signal && signal!==lastSignal && !inbox.items.some(x=>x.id===latest.id && x.at===latest.at)
@@ -130,7 +135,7 @@ async function checkUpdates(quiet=false){
     }
   }catch(err){
     if($('#inboxList'))$('#inboxList').textContent=err.message
-    if(!member && (opened||previous==='mine'||previous==='inbox'))render()
+    if(!member && (opened||previous==='password'||previous==='mine'||previous==='inbox'||previous==='mail'))render()
   }
 }
 async function acknowledge(q){
@@ -151,11 +156,11 @@ function header(){
   }
   badges()
   $('#user').innerHTML=member
-    ? `<a href="${member.admin?'#board':'#account'}">${icon('UserRound',18)}<b>${member.admin?'담당자':html(member.name)+' 님'}</b></a><button id="logout">로그아웃</button>`
+    ? `<a href="${member.admin?'#mail':'#account'}">${icon('UserRound',18)}<b>${member.admin?'문의·메일':html(member.name)+' 님'}</b></a><button id="logout">로그아웃</button>`
     : `<a href="#login">${icon('UserRound',18)}로그인</a><a class="join" href="#signup">회원가입</a>`
   const out=$('#logout')
   if(out)out.onclick=async()=>{
-    if(member.admin && !await confirmAction('담당자 로그아웃','프로젝트 관리 화면에서도 함께 로그아웃됩니다.','로그아웃'))return
+    if(member.admin && !member.operator && !await confirmAction('담당자 로그아웃','프로젝트 관리 화면에서도 함께 로그아웃됩니다.','로그아웃'))return
     try{await post({action:'logout'});member=null;header();go('board');toast('로그아웃했습니다.')}catch(e){toast(e.message)}
   }
 }
@@ -238,7 +243,7 @@ function showError(message){
   p.textContent=message;p.hidden=false;p.scrollIntoView({block:'nearest'})
 }
 const privacyText=`<p>주식회사 리덕트는 회원 식별과 로그인에 이름, 이메일, 비밀번호를 사용합니다. 회사명은 선택 사항이며 비밀번호는 복원할 수 없는 해시로 저장합니다. 회원 정보는 탈퇴할 때 삭제합니다.</p>
-<p>견적 검토와 답변을 위해 회원 정보 중 이름, 회사명, 이메일과 게시글, 제작 사양, 첨부 도면을 이용합니다. 전화번호는 선택 사항입니다. 글과 첨부파일은 글을 삭제할 때 함께 지웁니다. 등록하지 않은 임시 첨부파일은 1시간 후 만료됩니다.</p>
+<p>견적 검토와 답변, 가입 이메일로 보내는 답변 알림을 위해 회원 정보 중 이름, 회사명, 이메일과 게시글, 제작 사양, 첨부 도면을 이용합니다. 전화번호는 선택 사항입니다. 글과 첨부파일은 글을 삭제할 때 함께 지웁니다. 등록하지 않은 임시 첨부파일은 1시간 후 만료됩니다.</p>
 <p>필수 정보 제공에 동의하지 않으면 회원가입 또는 견적 요청을 할 수 없습니다. 열람·정정·삭제 문의는 <a href="mailto:contact@reduct.co.kr">contact@reduct.co.kr</a>로 보내 주세요.</p>`
 const consent=`<div class="consent"><label class="check"><input type="checkbox" name="agree" required>개인정보 수집 및 이용에 동의합니다. (필수)</label><details><summary>내용 보기</summary>${privacyText}</details></div>`
 function auth(signup,target='board'){
@@ -256,7 +261,7 @@ function auth(signup,target='board'){
       ${signup?'<label>비밀번호 확인<input type="password" name="again" minlength="10" maxlength="128" placeholder="비밀번호를 한 번 더 입력하세요" autocomplete="new-password" required></label>'+consent:''}
       ${errorSlot}<button class="btn primary big" type="submit">${name}</button>
     </form>
-    <p class="switch">${signup?'이미 계정이 있으신가요?':'아직 리덕트 회원이 아니신가요?'} <a class="textbtn" href="#${signup?'login':'signup'}${suffix}">${signup?'로그인':'회원가입'}</a></p>`,'auth')
+    <p class="switch">${signup?'이미 계정이 있으신가요?':'아직 리덕트 회원이 아니신가요?'} <a class="textbtn" href="#${signup?'login':'signup'}${suffix}">${signup?'로그인':'회원가입'}</a></p>${signup?'':'<p class="switch"><a href="#staff">운영자 로그인</a></p>'}`,'auth')
   const form=$('#auth'),toggle=$('.pass button')
   toggle.onclick=()=>{
     const pw=form.elements.password, show=pw.type==='password'
@@ -278,23 +283,50 @@ function auth(signup,target='board'){
     finally{submit.disabled=false}
   }
 }
-function staffLogin(){
-  if(member?.admin)return go('board')
-  shell('담당자 로그인','리덕트 프로젝트 관리 비밀번호로 접속하세요.',`<form id="staff" class="fields vertical">
-    <label>접속 비밀번호<input type="password" name="password" maxlength="256" autocomplete="current-password" required></label>
-    ${errorSlot}<button type="submit" class="btn primary big">담당자 로그인</button>
+function staffLogin(target='board',hub=false){
+  if(member?.admin)return go(target)
+  shell(hub?'프로젝트 관리 로그인':'운영자 로그인',hub?'기존 프로젝트 관리 비밀번호를 입력해 주세요.':'리덕트 견적 게시판 운영자 전용입니다.',`<form id="staff" class="fields vertical" method="post">
+    ${hub?'':'<label>운영자 아이디<input name="username" maxlength="80" autocomplete="username" required></label>'}
+    <label>비밀번호<input type="password" name="password" maxlength="256" autocomplete="current-password" required></label>
+    ${errorSlot}<button type="submit" class="btn primary big">로그인</button>
+    <button type="button" class="textbtn" id="otherLogin">${hub?'운영자 계정으로 로그인':'프로젝트 관리 비밀번호로 로그인'}</button>
     <a class="textbtn" href="#board">게시판으로 돌아가기</a></form>`,'auth')
+  $('#otherLogin').onclick=()=>staffLogin(target,!hub)
   $('#staff').onsubmit=async e=>{
     e.preventDefault()
-    const f=e.target,btn=$('button',f)
+    const f=e.target,btn=$('[type=submit]',f)
     btn.disabled=true
     try{
-      const auth=await fetch('/api/project-hub?resource=auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:f.elements.password.value})})
-      const data=await auth.json()
-      if(!auth.ok||!data.authenticated)throw new Error(data.message||'로그인 정보를 확인해 주세요.')
+      if(hub){
+        const auth=await fetch('/api/project-hub?resource=auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:f.elements.password.value})})
+        const data=await auth.json()
+        if(!auth.ok||!data.authenticated)throw new Error(data.message||'로그인 정보를 확인해 주세요.')
+      }else{
+        await post({action:'operatorLogin',username:f.elements.username.value.trim(),password:f.elements.password.value})
+      }
       member=(await api('?session=1')).member
       if(!member?.admin)throw new Error('담당자 권한을 확인할 수 없습니다.')
-      header();go('board')
+      isKnown=true;header();go(target)
+    }catch(err){showError(err.message)}finally{f.elements.password.value='';btn.disabled=false}
+  }
+}
+function operatorPassword(){
+  if(!member?.operator)return go('mail')
+  shell('운영자 비밀번호 변경','변경하면 다른 기기의 운영자 계정은 로그아웃됩니다.',`<form id="operatorPassword" class="fields vertical" method="post">
+    <label>현재 비밀번호<input name="currentPassword" type="password" maxlength="128" required autocomplete="current-password"></label>
+    <label>새 비밀번호<input name="newPassword" type="password" minlength="10" maxlength="128" placeholder="10자 이상 입력하세요" required autocomplete="new-password"></label>
+    <label>새 비밀번호 확인<input name="again" type="password" minlength="10" maxlength="128" required autocomplete="new-password"></label>
+    ${errorSlot}<button type="submit" class="btn primary big">비밀번호 변경</button>
+    <a class="textbtn" href="#mail">취소</a>
+  </form>`,'auth')
+  $('#operatorPassword').onsubmit=async e=>{
+    e.preventDefault()
+    const f=e.target,btn=$('[type=submit]',f)
+    if(f.elements.newPassword.value!==f.elements.again.value)return showError('새 비밀번호가 일치하지 않습니다.')
+    btn.disabled=true
+    try{
+      const result=await post({action:'operatorPassword',currentPassword:f.elements.currentPassword.value,newPassword:f.elements.newPassword.value})
+      f.reset();member=result.member;header();go('mail');toast('운영자 비밀번호가 변경되었습니다.')
     }catch(err){showError(err.message)}finally{btn.disabled=false}
   }
 }
@@ -542,7 +574,13 @@ async function detail(id,current){
       if(!await confirmAction('견적 답변 등록',money(payload.amount)+'으로 견적을 등록하고 견적 완료로 변경합니다.','등록'))return
     }
     form.inert=true
-    try{await post(payload);await detail(q.id,current);$('.answer:last-of-type')?.scrollIntoView({block:'center'});toast(staff?'의뢰인에게 답변을 등록했습니다.':'추가 문의를 등록했습니다.')}
+    try{
+      const {mail}=await post(payload)
+      await detail(q.id,current)
+      $('.answer:last-of-type')?.scrollIntoView({block:'center'})
+      toast(!staff?'추가 문의를 등록했습니다.':mail?.status==='sent'?'답변을 등록하고 알림 메일을 보냈습니다.':
+        mail?.status==='pending'||mail?.status==='idle'?'답변을 등록했습니다. 알림은 발송 대기 중입니다. 문의·메일에서 확인해 주세요.':'답변을 등록했습니다.')
+    }
     catch(err){showError(err.message)}finally{form.inert=false}
   }
 }
@@ -552,7 +590,7 @@ async function render(){
   let route=location.hash.slice(1)||'board'
   const [view,part]=route.split('/')
   const needsMember=['write','account','mine','view','inbox'].includes(view)
-  if(!/^(board|mine|login|signup|guide|privacy|write|view|account|inbox|staff)(\/(mine|account|write|view|mold|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
+  if(!/^(board|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password)(\/(mine|account|write|view|mold|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
   if((view==='mine'||view==='board') && previous!==view && previous!=='view')filters={kind:'',state:'',term:'',page:1}
   if(!member)header()
   previous=view
@@ -563,7 +601,7 @@ async function render(){
     else el.removeAttribute('aria-current')
   })
   try{
-    if(view!=='board'&&(!isKnown||needsMember)){
+    if(view!=='board'&&(!isKnown||needsMember||view==='mail'||view==='staff'||view==='password')){
       const session=await api('?session=1')
       if(current!==generation)return
       member=session.member;header();isKnown=true
@@ -573,7 +611,12 @@ async function render(){
       if(member){go('board');return}
       return auth(view==='signup',route.split('/').slice(1).join('/')||'board')
     }
-    if(view==='staff')return staffLogin()
+    if(view==='staff')return staffLogin(/^\d+$/.test(part)?'view/'+part:'board')
+    if(view==='password')return member?.admin?operatorPassword():staffLogin('password')
+    if(view==='mail'){
+      if(!member?.admin)return staffLogin(route)
+      return await showMail(/^\d+$/.test(part)?Number(part):1)
+    }
     if(view==='inbox'){
       shell(member.admin?'미확인 요청':'새 답변','알림을 선택하면 해당 견적 글이 열립니다.','<div id="inboxList">불러오는 중…</div><div class="actions"><a href="#board" class="btn">전체 게시판</a></div>')
       return checkUpdates(true)

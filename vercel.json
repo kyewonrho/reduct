@@ -322,6 +322,12 @@
     }
   ],
   "functions": {
+    "api/contact.js": {
+      "maxDuration": 30
+    },
+    "api/mail.js": {
+      "maxDuration": 30
+    },
     "api/quotes.js": {
       "maxDuration": 30
     },

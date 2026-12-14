@@ -1,0 +1,7 @@
+{
+  "name": "reduct-website",
+  "private": true,
+  "dependencies": {
+    "nodemailer": "10.6.7"
+  }
+}

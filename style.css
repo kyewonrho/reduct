@@ -682,3 +682,43 @@ body.menu-open .business-mode-tabs{opacity:0;pointer-events:none}
   .business-mode-tabs a{min-height:34px;padding:0 13px;font-size:11px;letter-spacing:.045em}
 }
 @media(prefers-reduced-motion:reduce){.business-mode-tabs,.business-mode-tabs a{transition:none!important}}
+
+/* Inquiry dialog shared by the Korean home and cost optimization pages. */
+.contact-copy [data-contact-open]{margin-top:22px}
+html:has(#contactDialog[open]){overflow:hidden}
+#contactDialog{
+  width:min(620px,calc(100% - 28px));max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);
+  margin:auto;padding:0 clamp(20px,4vw,34px) 28px;border:0;border-radius:22px;background:#fff;color:#121212;
+  box-shadow:0 20px 80px rgba(0,0,0,.26);overscroll-behavior:contain
+}
+#contactDialog::backdrop{background:rgba(0,0,0,.58)}
+.inquiry-heading{display:flex;align-items:center;justify-content:space-between;padding:20px 0 8px;position:sticky;top:0;background:#fff;z-index:1}
+.inquiry-heading h2{margin:0;font-size:28px;font-weight:700;letter-spacing:-.04em;line-height:1.25}
+.inquiry-heading button{width:40px;height:40px;border:0;border-radius:50%;background:#f3f3f3;color:#121212;font-size:26px;line-height:1;cursor:pointer}
+.inquiry-heading button:hover{background:#e6e6e6}
+#contactIntro{margin:0 0 22px;font-size:16px;line-height:1.55;color:#555}
+#contactForm fieldset{border:0;min-width:0;padding:0;margin:0}
+#contactForm fieldset:not([hidden]),.inquiry-pair{display:grid;gap:16px}
+.inquiry-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#contactForm label{display:grid;gap:7px;font-size:15px;line-height:1.45;font-weight:600}
+#contactForm :is(input:not([type="checkbox"]),select,textarea){
+  width:100%;min-width:0;min-height:44px;padding:10px 13px;border:1px solid #d1d1d1;border-radius:10px;
+  background:#fff;color:#121212;font-size:16px;font-weight:450;line-height:1.45
+}
+#contactForm select{
+  appearance:none;padding-right:38px;background-image:linear-gradient(45deg,transparent 50%,#444 50%),linear-gradient(135deg,#444 50%,transparent 50%);
+  background-size:6px 6px;background-repeat:no-repeat;background-position:right 20px center,right 14px center
+}
+#contactForm textarea{resize:vertical}
+#contactForm label.inquiry-agree{grid-template-columns:auto 1fr;gap:10px;cursor:pointer}
+.inquiry-agree input{margin:2px 0;width:18px;height:18px;accent-color:#121212}
+.inquiry-agree small{display:block;margin-top:4px;font-size:14px;font-weight:450;line-height:1.55;color:#555;word-break:keep-all}
+#contactDialog :focus-visible{outline:2px solid #111;outline-offset:2px}
+#contactForm .btn:not([hidden]){display:flex;width:100%;height:48px;font-size:16px;letter-spacing:0;font-weight:650}
+#contactForm [hidden]{display:none}
+#contactForm .btn:disabled{opacity:.6;cursor:wait}
+#formStatus{min-height:0;font-size:15px;overflow-wrap:anywhere}
+#formStatus:not(:empty){margin:14px 0 0}
+#formStatus.success{margin:0 0 22px;font-size:18px;font-weight:600;white-space:pre-line}
+#formStatus.error{font-weight:650}
+@media(max-width:540px){.inquiry-pair{grid-template-columns:1fr}.inquiry-heading{padding-top:12px}#contactIntro{margin-bottom:16px}}

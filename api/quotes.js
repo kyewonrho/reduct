@@ -6,6 +6,7 @@ const {HubError,keys} = require('../lib/project-hub/validation');
 const {boardConfig,Members,publicMember} = require('../lib/quotes/members');
 const {Board} = require('../lib/quotes/board');
 const {Files} = require('../lib/quotes/files');
+const {failureCode} = require('../lib/quotes/outbox');
 
 const BODY_LIMIT = 1500000;
 function reject(message,status=400) {throw new HubError('bad_request',message,status);}
@@ -55,6 +56,29 @@ function session(res,{member,cookies}) {
   return send(res,{member});
 }
 
+// Delivery is best effort only after the post and its mail job are committed.
+// Do not let a failed attempt trigger resubmission or leak provider details.
+async function deliver(config,redis,dependencies,key) {
+  if (!key) return {status:'skipped'};
+  try {
+    let result;
+    if (dependencies.deliver) {
+      result = await dependencies.deliver(key);
+    } else {
+      const {MailService} = require('../lib/quotes/mail');
+      result = await new MailService(config,redis,dependencies).deliver(key);
+    }
+    if (['sent','pending','skipped','idle'].includes(result?.status)) {
+      const mail = {status:result.status};
+      if (result.error) mail.error = failureCode(result.error);
+      return mail;
+    }
+  } catch {
+    // The persisted job can still be claimed by the retry worker.
+  }
+  return {status:'pending',error:'uncertain'};
+}
+
 function createHandler(dependencies={}) {
   return async function handler(req,res) {
     try {
@@ -83,10 +107,12 @@ function createHandler(dependencies={}) {
       Security.checkOrigin(req);
       const data = await body(req);
       const {action} = data;
+      if (action === 'operatorLogin') return session(res,await members.operatorLogin(req,data));
       if (action === 'login' || action === 'signup') return session(res,await members.signIn(req,data));
       if (action === 'logout') return session(res,await members.logout(req));
       const actor = await members.current(req);
       if (!actor) reject('로그인 후 이용해 주세요.',401);
+      if (action === 'operatorPassword') return session(res,await members.operatorPassword(req,actor,data));
       if (action === 'seen') return send(res,await board.seen(actor,data));
       if (action === 'withdraw') return session(res,await members.withdraw(req,actor,data,board.index(actor.id)));
       if (action === 'upload') {
@@ -96,11 +122,18 @@ function createHandler(dependencies={}) {
       }
       if (action === 'create') {
         await members.rate('create:'+actor.id,20);
-        return send(res,await board.create(actor,data),201);
+        const {id,mailKey} = await board.create(actor,data);
+        if (mailKey) await deliver(config,redis,dependencies,mailKey);
+        return send(res,{id},201);
       }
       if (['reply','review','delete'].includes(action)) {
         await members.rate('update:'+actor.id,actor.admin ? 300 : 60);
-        return send(res,await board.update(actor,data));
+        const {ok,mailKey} = await board.update(actor,data);
+        if (action === 'reply' && actor.admin) {
+          const mail = await deliver(config,redis,dependencies,mailKey);
+          return send(res,{ok,mail});
+        }
+        return send(res,{ok});
       }
       reject('지원하지 않는 요청입니다.');
     } catch (error) {
