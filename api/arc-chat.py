@@ -37,7 +37,7 @@ def load():
  _stage='storage'
  name='0.6B'
  # Lambda's writable filesystem is limited. An anonymous RAM file can hold the larger model.
- if hasattr(os,'memfd_create'):
+ if os.environ.get('ARC_LARGE_MODEL')=='1' and hasattr(os,'memfd_create'):
   try:
    _storage=os.fdopen(os.memfd_create('arc-model',os.MFD_CLOEXEC),'w+b')
    path='/proc/self/fd/'+str(_storage.fileno())
