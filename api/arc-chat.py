@@ -37,12 +37,12 @@ def load():
  _stage='storage'
  name='0.6B'
  # Lambda's writable filesystem is limited. An anonymous RAM file can hold the larger model.
- if os.environ.get('ARC_LARGE_MODEL')=='1' and hasattr(os,'memfd_create'):
+ if hasattr(os,'memfd_create'):
   try:
    _storage=os.fdopen(os.memfd_create('arc-model',os.MFD_CLOEXEC),'w+b')
    path='/proc/self/fd/'+str(_storage.fileno())
    if not os.path.isfile(path):raise OSError()
-   name='1.7B'
+   name='1.7B' if os.environ.get('ARC_LARGE_MODEL')=='1' else '0.6B'
   except OSError:
    if _storage:_storage.close()
    _storage=None
@@ -111,5 +111,5 @@ class handler(BaseHTTPRequestHandler):
    result=generate(body)
    if result:self.reply(200,**result)
    else:self.reply(422,ok=False,error='too_long')
-  except Exception as ex:self.reply(503,ok=False,error='model_unavailable',phase=_stage,reason=type(ex).__name__)
+  except Exception as ex:self.reply(503,ok=False,error='model_unavailable',phase=_stage,reason=type(ex).__name__,errno=getattr(ex,'errno',None),code=getattr(ex,'code',None))
   finally:LOCK.release()
