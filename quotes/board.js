@@ -31,10 +31,10 @@ const notices=[
   {title:'제작 방식별 3D 데이터 및 PCB 거버 파일 업로드 안내',kind:'',text:`<p>${formatGuide}</p><p>게시글당 최대 6개, 합계 20MB까지 첨부할 수 있습니다. 용량이 더 크면 <a href="mailto:contact@reduct.co.kr">contact@reduct.co.kr</a>로 전달 방법을 문의해 주세요.</p>`},
   {title:'금형 제작 기준 및 국내 이관 안내',kind:'mold',text:`<p>${moldText}</p><p>금형 이관이 필요하면 글 작성 시 ‘금형 이관 필요’를 선택해 주세요. 이관할 업체와 지역, 사용 예정 사출기 사양이 정해졌다면 요청 사항에 적어 주세요.</p><p>부식(에칭)을 원하시면 적용 부위와 패턴 번호를 적어 주세요.</p>`}
 ]
-const paymentNote='모두의창업 및 기타 정부과제 카드 결제 가능'
+const paymentNote='모두의창업 및 기타 정부과제, 법인카드 등 모든 카드 결제가 가능합니다.'
 const paymentInfo='<div class="paymentNote">'+icon('CreditCard',21)+'<span>'+paymentNote+'</span></div>'
 const questions=[
-  {title:'정부과제 비용을 카드로 결제할 수 있나요?',text:'모두의창업 및 기타 정부과제는 카드 결제가 가능합니다. 결제 관련 요청 사항은 견적 글에 남겨 주세요.'},
+  {title:'카드 결제가 가능한가요?',text:paymentNote},
   {title:'제작 방식별 평균 납기는 얼마인가요?',text:kinds.map(k=>choices[k].name+'　'+leadLabel(k)).join('\n')+'\n\n실제 납기는 도면과 제작 조건을 검토한 뒤 견적 답변에서 안내합니다.'},
   {title:'사출 최적화 설계는 어떤 서비스인가요?',text:designText},
   {title:'PCB 제작용 거버 파일은 어떻게 준비하나요?',text:pcbText},
