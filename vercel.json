@@ -271,6 +271,9 @@
     }
   ],
   "functions": {
+    "api/quotes.js": {
+      "maxDuration": 30
+    },
     "api/project-hub.js": {
       "includeFiles": "lib/project-hub/**",
       "maxDuration": 30

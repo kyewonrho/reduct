@@ -30,7 +30,7 @@
   <main class="page" id="projectApp" hidden>
     <header class="masthead">
       <div><p class="eyebrow">REDUCT PROJECT HUB</p><h1>프로젝트 진척 관리</h1><p class="subtitle" id="revisionText">공용 데이터를 불러오는 중입니다.</p></div>
-      <div class="toolbar"><label class="actor-label">작업자 <input id="actorName" maxlength="80" placeholder="이름 입력" autocomplete="name"></label><button type="button" class="primary" id="addProject">＋ 프로젝트 추가</button><button type="button" id="logoutButton" class="text-control">로그아웃</button></div>
+      <div class="toolbar"><a href="/quotes" class="text-control">견적 게시판</a><label class="actor-label">작업자 <input id="actorName" maxlength="80" placeholder="이름 입력" autocomplete="name"></label><button type="button" class="primary" id="addProject">＋ 프로젝트 추가</button><button type="button" id="logoutButton" class="text-control">로그아웃</button></div>
     </header>
     <div id="notice" class="notice" role="status" hidden></div>
     <div class="project-view-bar"><div class="project-view-tabs" role="tablist" aria-label="관리 화면"><button type="button" id="overviewViewTab" role="tab" aria-selected="true" aria-controls="overviewPanel">오버뷰</button><button type="button" id="listViewTab" role="tab" aria-selected="false" aria-controls="projectListPanel" tabindex="-1">프로젝트</button><button type="button" id="calendarViewTab" role="tab" aria-selected="false" aria-controls="calendarPanel" tabindex="-1">캘린더</button></div><p class="view-description" id="viewDescription">전체 프로젝트의 진행 현황을 확인합니다.</p></div>

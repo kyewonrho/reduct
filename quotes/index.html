@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="리덕트에 3D 프린팅, CNC 가공, 금형 제작 견적을 요청하세요. 설계 데이터와 제작 사양을 담당자가 검토하고 비공개로 답변합니다.">
+  <title>제조 견적 게시판 | 리덕트 REDUCT</title>
+  <link rel="icon" href="/quotes/favicon.svg">
+  <link rel="preload" as="font" type="font/woff2" href="/quotes/pretendard.woff2" crossorigin>
+  <link rel="stylesheet" href="/quotes/board.css?v=1">
+  <script defer src="/quotes/board.js?v=1"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="wrap headrow">
+      <a class="brand" href="/" aria-label="리덕트 홈페이지"><img src="/quotes/reduct.svg" width="164" height="22" alt="REDUCT"></a>
+      <nav aria-label="게시판 메뉴">
+        <a href="#board" data-nav="board">견적 게시판</a>
+        <a href="#mine" data-nav="mine">내 견적</a>
+        <a href="#guide" data-nav="guide">이용 안내</a>
+      </nav>
+      <div class="user" id="user"><a href="#login">로그인</a><a href="#signup" class="join">회원가입</a></div>
+    </div>
+  </header>
+  <main id="main"><noscript>게시판을 이용하려면 JavaScript를 켜 주세요.</noscript></main>
+  <footer>
+    <div class="wrap">
+      <div><a class="brand" href="/"><img src="/quotes/reduct.svg" width="132" height="18" alt="REDUCT"></a>
+      <p>주식회사 리덕트 <i></i> 사업자등록번호 561-88-04076</p>
+      <p><a href="tel:07045750014">070-4575-0014</a><i></i><a href="mailto:contact@reduct.co.kr">contact@reduct.co.kr</a></p></div>
+      <div class="footlinks"><a href="/">리덕트 홈페이지</a><a href="#guide">이용 안내</a><a href="#privacy">개인정보 처리 안내</a></div>
+    </div>
+  </footer>
+  <dialog id="confirmBox" aria-labelledby="boxTitle"></dialog>
+  <div class="toast" role="status" id="toast" hidden></div>
+</body>
+</html>

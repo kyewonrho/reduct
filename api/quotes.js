@@ -1,0 +1,109 @@
+'use strict';
+
+const Security = require('../lib/project-hub/security');
+const {Redis} = require('../lib/project-hub/store');
+const {HubError,keys} = require('../lib/project-hub/validation');
+const {boardConfig,Members,publicMember} = require('../lib/quotes/members');
+const {Board} = require('../lib/quotes/board');
+const {Files} = require('../lib/quotes/files');
+
+const BODY_LIMIT = 1500000;
+function reject(message,status=400) {throw new HubError('bad_request',message,status);}
+async function body(req) {
+  if (String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json') {
+    reject('JSON 요청만 지원합니다.',415);
+  }
+  if (Number(req.headers['content-length']) > BODY_LIMIT) reject('요청 크기를 줄여 주세요.',413);
+  try {
+    let data = req.body;
+    if (data === undefined) {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of req) {
+        size += chunk.length;
+        if (size > BODY_LIMIT) reject('요청 크기를 줄여 주세요.',413);
+        chunks.push(chunk);
+      }
+      data = Buffer.concat(chunks);
+    }
+    if (Buffer.isBuffer(data)) data = data.toString('utf8');
+    if (typeof data === 'string') data = JSON.parse(data);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) reject('요청 형식을 확인해 주세요.');
+    if (Buffer.byteLength(JSON.stringify(data)) > (data.action === 'upload' ? BODY_LIMIT : 50000)) {
+      reject('요청 크기를 줄여 주세요.',413);
+    }
+    return data;
+  } catch (error) {
+    if (error instanceof HubError) throw error;
+    reject('요청을 읽을 수 없습니다.');
+  }
+}
+
+function send(res,value,status=200) {
+  res.statusCode = status;
+  res.setHeader('Content-Type','application/json; charset=utf-8');
+  res.setHeader('Cache-Control','no-store, private, max-age=0');
+  res.setHeader('Vary','Cookie');
+  res.setHeader('X-Content-Type-Options','nosniff');
+  res.setHeader('X-Robots-Tag','noindex, nofollow, noarchive');
+  if (status === 429) res.setHeader('Retry-After','900');
+  res.end(JSON.stringify(value));
+}
+
+function session(res,{member,cookies}) {
+  res.setHeader('Set-Cookie',cookies);
+  return send(res,{member});
+}
+
+function createHandler(dependencies={}) {
+  return async function handler(req,res) {
+    try {
+      const hub = (dependencies.configuration || Security.configuration)();
+      const config = boardConfig(hub);
+      const redis = dependencies.redis || new Redis(config);
+      const members = new Members(hub,config,redis);
+      const files = new Files(config,redis);
+      const board = new Board(config,redis,files);
+      const params = new URL(req.url,'https://local.invalid').searchParams;
+      if (req.method === 'GET') {
+        const actor = await members.current(req);
+        if (params.get('session')==='1') return send(res,{member:publicMember(actor)});
+        if (!params.has('id')) {
+          const result = await board.list(actor,params);
+          return send(res,{member:publicMember(actor),...result});
+        }
+        if (!actor) reject('로그인 후 이용해 주세요.',401);
+        return send(res,await board.read(actor,params));
+      }
+      if (req.method !== 'POST') reject('지원하지 않는 요청 방식입니다.',405);
+      Security.checkOrigin(req);
+      const data = await body(req);
+      const {action} = data;
+      if (action === 'login' || action === 'signup') return session(res,await members.signIn(req,data));
+      if (action === 'logout') return session(res,await members.logout(req));
+      const actor = await members.current(req);
+      if (!actor) reject('로그인 후 이용해 주세요.',401);
+      if (action === 'withdraw') return session(res,await members.withdraw(req,actor,data,board.index(actor.id)));
+      if (action === 'upload') {
+        keys(data,['action','key','name','size','index','data'],'첨부파일');
+        await members.rate('upload:'+actor.id,120);
+        return send(res,await files.upload(actor.id,data));
+      }
+      if (action === 'create') {
+        await members.rate('create:'+actor.id,20);
+        return send(res,await board.create(actor,data),201);
+      }
+      if (['reply','review','delete'].includes(action)) {
+        await members.rate('update:'+actor.id,actor.admin ? 300 : 60);
+        return send(res,await board.update(actor,data));
+      }
+      reject('지원하지 않는 요청입니다.');
+    } catch (error) {
+      if (error instanceof HubError) return send(res,{message:error.message},error.status);
+      return send(res,{message:'처리 중 문제가 발생했습니다. 잠시 후 다시 시도해 주세요.'},500);
+    }
+  };
+}
+
+module.exports = createHandler();
+module.exports.createHandler = createHandler;
