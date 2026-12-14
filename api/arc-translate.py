@@ -207,7 +207,7 @@ class handler(BaseHTTPRequestHandler):
    body=json.loads(self.rfile.read(length))
    if not _valid(body):raise ValueError()
   except Exception:return self.reply(400,ok=False,error='input')
-  if not LOCK.acquire(timeout=12):return self.reply(429,ok=False,error='busy')
+  if not LOCK.acquire(timeout=52):return self.reply(429,ok=False,error='busy')
   try:
    result=generate(body,auth[7:])
    if result:self.reply(200,**result)

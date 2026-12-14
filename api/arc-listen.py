@@ -12,6 +12,7 @@ import re
 import threading
 import unicodedata
 import urllib.request
+import urllib.error
 import wave
 from functools import lru_cache
 
@@ -89,6 +90,7 @@ _SEP_URL = ("https://huggingface.co/iazShadow/mossformer2-ss-16k-onnx/resolve/"
             + _SEP_REV + "/mossformer2_ss_16k.onnx?download=true")
 _SEP_LOCK = threading.Lock()
 _SEP_SESSION = None
+_SEP_STATE = "init"
 
 
 def _sep_cache():
@@ -109,7 +111,7 @@ def _sep_cache():
             temp = Path(f.name)
             digest = hashlib.sha256()
             count = 0
-            req = urllib.request.Request(_SEP_URL, headers={"Accept-Encoding": "identity"})
+            req = urllib.request.Request(_SEP_URL, headers={"Accept-Encoding":"identity","User-Agent":"REDUCT-ARC-AI/1.0"})
             with urllib.request.urlopen(req, timeout=45) as r:
                 if r.status != 200:
                     raise OSError("separation model response")
@@ -129,9 +131,11 @@ def _sep_cache():
 
 
 def _sep_session():
-    global _SEP_SESSION
+    global _SEP_SESSION, _SEP_STATE
     if _SEP_SESSION is None:
+        _SEP_STATE = "runtime"
         import onnxruntime as ort
+        ort.disable_telemetry_events()
         opts = ort.SessionOptions()
         opts.intra_op_num_threads = 1
         opts.inter_op_num_threads = 1
@@ -140,7 +144,10 @@ def _sep_session():
         opts.enable_cpu_mem_arena = False
         opts.enable_mem_pattern = False
         opts.log_severity_level = 3
-        _SEP_SESSION = ort.InferenceSession(str(_sep_cache()), sess_options=opts,
+        _SEP_STATE = "cache"
+        path=_sep_cache()
+        _SEP_STATE = "session"
+        _SEP_SESSION = ort.InferenceSession(str(path), sess_options=opts,
                                            providers=["CPUExecutionProvider"])
     return _SEP_SESSION
 
@@ -151,6 +158,8 @@ def _sep_chunk(session, x):
     padded = max(8, (n - 8 + 2047) // 2048) * 2048 + 8
     batch = np.zeros((1, padded), dtype=np.float32)
     batch[0, :n] = x
+    global _SEP_STATE
+    _SEP_STATE = "inference"
     y = session.run(["sources"], {"mix": batch})[0]
     if y.shape != (1, 2, padded) or not np.isfinite(y).all():
         raise ValueError("separation output")
@@ -285,7 +294,16 @@ def _asr_mixed(model, samples):
     source = samples.copy()
     tracks = []
     try:
-        split = split_audio(source)
+        try:
+            split = split_audio(source)
+        except Exception as exc:
+            code = _SEP_STATE
+            if isinstance(exc,urllib.error.HTTPError):code += "-http"+str(exc.code)
+            elif isinstance(exc,OSError):code += "-io"+str(exc.errno or 0)
+            elif isinstance(exc,ImportError):code += "-import"
+            elif isinstance(exc,ValueError):code += "-format"
+            else:code += "-run"
+            raise VoiceError("겹친 목소리 분리가 지연됩니다. 번갈아 말하기 또는 마이크 2개 모드를 선택하세요. ("+code+")") from None
         if split is not None:
             for part in split:
                 if part is None:
@@ -315,10 +333,13 @@ def _asr_mixed(model, samples):
         for _,track in tracks:
             item = _asr_decode(model,track,True)
             if item is not None:
-                if items and _asr_same(items[0],item):
-                    # A single utterance often appears in both estimated tracks.
+                if items and items[0]["lang"] == item["lang"]:
+                    # The supported pair is Korean + English. A single voice
+                    # may leak into both tracks with different recognition errors.
                     original = _asr_decode(model,samples,True)
-                    return [original] if original else items
+                    if original:
+                        return [original]
+                    return items if _asr_same(items[0],item) else []
                 items.append(item)
         return items
     finally:
@@ -424,7 +445,7 @@ class handler(BaseHTTPRequestHandler):
             return self.reject(400,"잘못된 JSON 요청입니다.")
         if type(req) is not dict or req.get("consent") is not True:
             return self.reject(403,"음성 질문을 서버로 보내는 데 동의해 주세요.")
-        if not LOCK.acquire(timeout=15):
+        if not LOCK.acquire(timeout=42):
             return self.reject(503,"다른 음성을 처리 중입니다. 잠시 후 다시 시도하세요.")
         try:
             result = render(req)
