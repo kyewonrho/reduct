@@ -1,0 +1,25 @@
+#specs #printExtra{margin:0 0 20px;font-size:.9rem;line-height:1.65}
+#specs select{text-overflow:ellipsis}
+.rateBox{border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px;background:#f8f8f8}
+.rateHead,.rateMode{display:flex;align-items:center;gap:10px}
+.rateHead{justify-content:space-between;margin-bottom:16px}
+.rateHead strong{font-size:1.08rem}
+.rateHead small{font-size:.82rem;color:var(--muted)}
+.rateMode{gap:4px;padding:4px;background:#e9e9e9;border-radius:9px}
+.rateMode button{flex:1;border-radius:6px;padding:10px 6px;font-size:.94rem;line-height:1.35;color:#575757;font-weight:570}
+.rateMode button[aria-pressed="true"]{background:#171717;color:white}
+#conversion{margin-top:19px}
+#conversion p{font-size:.92rem;color:var(--muted);line-height:1.55}
+#calcTip{margin-top:12px}
+#calcRule{margin:4px 0 0;font-variant-numeric:tabular-nums}
+.converted{font-weight:620;min-width:0}
+#converted{display:block;font-size:1.47rem;font-weight:720;margin-top:9px;line-height:48px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#krwField[hidden]+label{grid-column:1/-1}
+@media(max-width:650px){.rateBox{padding:16px}.rateMode button{font-size:.86rem}#conversion .pair{gap:14px}#converted{line-height:1.3;margin-top:4px}}
+
+#installInfo h3{margin:18px 0 4px;font-size:1rem}
+#installInfo p{font-size:.94rem;line-height:1.6}
+#installInfo h3+p{margin-top:0}
+#installGuide{font:inherit;color:inherit;line-height:inherit}
+#installGuide:hover{text-decoration:underline}
+@media (display-mode:standalone){#installGuide{display:none}}

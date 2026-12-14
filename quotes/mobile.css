@@ -1,0 +1,173 @@
+/* Touch layouts. Keep the board, forms and staff tools on the same gutters. */
+@media screen and (max-width:900px){
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-block:12px}
+  body{min-width:0}
+  .header{padding-top:env(safe-area-inset-top,0px)}
+  footer{padding-bottom:calc(34px + env(safe-area-inset-bottom,0px))}
+  .wrap{
+    --side:max(4vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+    width:calc(100% - var(--side) - var(--side))
+  }
+  .headrow{gap:3vw}
+  .header nav{gap:16px}
+  .user,.headrow>*,.user>a,.serviceText,.pair>*,.vertical>*,.author>*,.rows dd{min-width:0}
+  .header nav .count{max-width:5ch;display:inline-block;overflow:hidden;text-overflow:ellipsis;text-align:center}
+  .user>*,.user .join,.headrow>.brand{min-height:44px}
+  .headrow>.brand{display:flex;align-items:center}
+  .btn,.mail-admin .btn,.docTools button,#jump,.check,.rateMode button,.textbtn,
+  .mail-edit summary,.consent summary,.withdraw summary,.format summary{min-height:44px}
+  .textbtn,.consent summary,.withdraw summary,.format summary{display:inline-flex;align-items:center}
+  .consent summary,.withdraw summary,.format summary{margin-block:0}
+  .btn{max-width:100%;white-space:normal;text-align:center;padding-block:6px}
+  .fields input:not([type=checkbox],[type=radio],[type=file]),.fields textarea,.fields select,
+  #search input,#state{font-size:max(16px,1rem);max-width:100%;scroll-margin-block:24px}
+  .fields input[type=date]{text-align:left;-webkit-appearance:none;appearance:none}
+  .fields input[type=date]::-webkit-date-and-time-value{text-align:left}
+  .fields select,#state{-webkit-appearance:none}
+  .vertical{grid-template-columns:minmax(0,1fr)}
+  .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .fields .radios label{min-width:0;text-align:center;line-height:1.4;padding-inline:4px}
+  .radios{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .radios label:focus-within{outline:2px solid #666;outline-offset:2px}
+  .radios label:has(:checked){background:#f4f4f4;box-shadow:inset 0 0 0 1px var(--ink)}
+  .rateMode button{min-width:0}
+  .rateHead,.answer>div,.docTools,.mail-heading{flex-wrap:wrap}
+  .rateHead small,.answer time{font-size:.875rem}
+  .price h3,#converted{font-variant-numeric:tabular-nums}
+  .price h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+  .price strong{margin-left:0}
+  .price strong,#converted{max-width:100%;overflow-wrap:anywhere;line-height:1.35}
+  .file b,.rows dd,.pagehead h1,.answer p,.author,.mail-current strong,
+  .mail-summary dd,.mail-job,.guides details,.inboxItem b,dialog p{min-width:0;overflow-wrap:anywhere}
+  .file button{min-width:44px;min-height:44px}
+  .mail-inquiries .pages a,.pages button{width:44px;height:44px}
+  .pages{gap:4px}
+  dialog{max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);overscroll-behavior:contain}
+  .toast,#newMessage{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  #newMessage button{width:44px;min-width:44px;height:44px}
+  #newMessage a{min-width:0;min-height:44px}
+}
+
+@media screen and (max-width:730px){
+  .wrap{--side:max(16px,4.5vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+  .headrow{gap:0 12px;grid-template-columns:minmax(0,1fr) auto}
+  .header .brand img{max-width:100%}
+  .user{min-height:60px;gap:12px}
+  .user .join{padding-inline:12px}
+  .user b{max-width:clamp(64px,22vw,110px)}
+  .header nav{height:auto;min-height:48px;justify-content:space-between;gap:8px}
+  .header nav a{min-height:48px;justify-content:center;letter-spacing:-.025em}
+  .header nav .count{margin-left:5px}
+  .hero .wrap{height:auto;min-height:202px;padding-block:28px}
+  .services,.radios{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+  .service,.fields .radios label{grid-column:span 2;min-width:0;text-align:center}
+  .fields .radios label:nth-child(n+4){grid-column:span 3;flex-direction:row}
+  .fields .radios label{font-size:.95rem;min-height:52px;gap:6px}
+  .fields .radios input[type=radio],.check input[type=checkbox]{height:20px;width:20px}
+  .serviceText{max-width:100%}
+  .service .sub span{white-space:normal}
+  .sectiontop h2{line-height:1.35;min-height:44px;display:flex;align-items:center;padding-right:132px}
+  .writeLink{min-height:44px;padding-inline:12px;gap:6px}
+  #search{min-width:0;margin-top:12px}
+  .tabs{display:flex;flex-direction:column-reverse;align-items:flex-end;gap:2px;margin-top:4px}
+  #state{height:44px;padding-inline:10px 23px}
+  .tabs .tablist{width:100%;gap:10px;justify-content:space-between;overflow:visible}
+  .tabs .tablist button{font-size:.925rem;min-height:44px;height:auto;white-space:normal;line-height:1.3}
+  .notice .subject{font-size:.96rem}
+  .record{grid-template-columns:auto minmax(0,1fr) auto;gap:7px 10px;padding:14px 0}
+  .record .subject{gap:6px}
+  .subject b{min-width:0}
+  .record .badge,.record .kind{font-size:.875rem}
+  .security{align-items:flex-start}
+  .security .ico{margin-top:2px}
+  .pair{grid-template-columns:minmax(0,1fr);gap:16px}
+  .rows>div{grid-template-columns:88px minmax(0,1fr)}
+  .rows dt,.rows dd{padding:12px 10px;line-height:1.55}
+  .info,#write .paymentNote{padding:14px;gap:9px}
+  .info p,.paymentNote{overflow-wrap:anywhere}
+  #drop{padding:22px 12px;line-height:1.5}
+  #drop b{display:inline-flex;align-items:center;min-height:44px;padding-inline:24px}
+  .file{
+    display:grid;grid-template-columns:20px minmax(0,1fr) 44px;gap:3px 10px;
+    padding:10px 5px 10px 13px;text-align:left
+  }
+  .file>:first-child{grid-row:1/3;grid-column:1}
+  .file b{grid-column:2;grid-row:1;line-height:1.4;word-break:normal}
+  .file span{grid-column:2;grid-row:2;margin:0;font-size:.875rem}
+  .file>:last-child{grid-column:3;grid-row:1/3;justify-self:center}
+  .docTools{gap:5px 14px}
+  #jump{padding-inline:12px}
+  .answer>div{gap:5px 10px}
+  .price{padding:16px}
+  .price strong,#converted{font-size:clamp(1.28rem,5.95vw,1.55rem)}
+  .rateMode button{font-size:.95rem;font-weight:620}
+  #conversion .pair{gap:18px}
+  .converted{padding-top:14px;border-top:1px solid #dcdcdc}
+  #converted{margin-top:5px}
+  #calcRule{margin-top:8px}
+  #newMessage{right:4%;left:4%;gap:4px;padding:7px 4px 7px 12px}
+  #newMessage a{gap:7px;flex:1}
+  #newMessage strong,#updates b{white-space:normal;flex:none}
+  .mail-admin .actions .btn{flex:1 1 auto}
+  .mail-summary dl>div{align-items:flex-start}
+  .mail-summary dt{flex:none}
+  .mail-inquiries .guides summary>*,.mail-job>*{min-width:0}
+  .footlinks{gap:0 16px}
+  #installGuide{min-height:44px;text-align:left}
+  .footlinks a,footer p a{display:inline-flex;align-items:center;min-height:44px}
+  footer>.wrap{gap:10px}
+}
+
+@media screen and (max-width:560px){
+  .tabs .tablist{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.34fr) minmax(0,1fr);
+    border:1px solid #ddd;border-radius:9px;overflow:hidden;background:#e4e4e4;
+    gap:1px;margin:3px 0 14px
+  }
+  .tabs .tablist button{background:#fff;padding:6px 3px;font-size:.9rem;letter-spacing:-.03em}
+  .tabs .tablist button[aria-pressed=true]{background:#171717;color:white}
+  .tabs .tablist button:after{display:none}
+  .tabs .tablist button:focus-visible{outline-offset:-3px}
+  .price h3{display:block;font-size:1rem}
+  .price strong{display:block;margin-top:4px}
+  .rateBox{padding:15px}
+  .rateMode button{font-size:.91rem}
+  #reply .actions .btn{flex:1 1 auto;padding-inline:9px}
+  .actions .btn{min-height:46px}
+  .pages{gap:0}
+  .pages button{min-width:0;flex:0 1 44px}
+  #newMessage a{display:grid;grid-template-columns:20px minmax(0,1fr);gap:3px 9px;padding-block:6px}
+  #newMessage a .ico{grid-row:1/3}
+  #newMessage strong{grid-column:2;margin-left:0;font-size:.875rem}
+  #updates a{gap:8px}
+  .footlinks{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .guides details{padding-inline:2px}
+  dialog{padding:22px 18px}
+  .meta{gap:4px 7px}
+}
+
+@media screen and (max-width:380px){
+  .header .brand img{width:111px}
+  .user{gap:10px;font-size:.89rem}
+  .user .join{padding-inline:9px}
+  .header nav a{font-size:.91rem}
+  .header nav .count{max-width:4.5ch;margin-left:4px;padding-inline:4px}
+  .services,.radios{gap:6px}
+  .service strong,.fields .radios label{font-size:.9rem}
+  .fields .radios label:nth-child(n+4){flex-direction:column}
+  .service .sub,.service .cta{font-size:.8125rem}
+  .sectiontop h2{font-size:1.28rem;padding-right:120px}
+  .writeLink{font-size:.9rem;padding-inline:10px}
+  .info,#write .paymentNote{padding:12px}
+  .docTools{gap:3px 9px}
+  .docTools button{font-size:.9rem;gap:4px}
+  #jump{padding-inline:9px}
+  .rateBox,.price{padding:12px}
+  .rateMode button{padding-inline:3px;font-size:.885rem}
+  .rows>div{grid-template-columns:80px minmax(0,1fr)}
+  .rows dt,.rows dd{padding:11px 7px}
+  .mail-heading{gap:5px}
+  .mail-heading h2{font-size:1.2rem}
+  .footlinks{gap:0 12px}
+  footer i{margin-inline:7px}
+}

@@ -7,6 +7,7 @@ const {boardConfig,Members,publicMember} = require('../lib/quotes/members');
 const {Board} = require('../lib/quotes/board');
 const {Files} = require('../lib/quotes/files');
 const {failureCode} = require('../lib/quotes/outbox');
+const {Pricing} = require('../lib/quotes/pricing');
 
 const BODY_LIMIT = 1500000;
 function reject(message,status=400) {throw new HubError('bad_request',message,status);}
@@ -91,6 +92,7 @@ function createHandler(dependencies={}) {
       const params = new URL(req.url,'https://local.invalid').searchParams;
       if (req.method === 'GET') {
         const actor = await members.current(req);
+        if (params.get('pricing') === '1') return send(res,await new Pricing(config,redis).read(actor));
         if (params.get('updates') === '1') {
           if (!actor) reject('로그인 후 이용해 주세요.',401);
           return send(res,await board.updates(actor));
@@ -112,6 +114,7 @@ function createHandler(dependencies={}) {
       if (action === 'logout') return session(res,await members.logout(req));
       const actor = await members.current(req);
       if (!actor) reject('로그인 후 이용해 주세요.',401);
+      if (action === 'pricingSetup') return send(res,await new Pricing(config,redis).setup(actor,data),201);
       if (action === 'operatorPassword') return session(res,await members.operatorPassword(req,actor,data));
       if (action === 'seen') return send(res,await board.seen(actor,data));
       if (action === 'withdraw') return session(res,await members.withdraw(req,actor,data,board.index(actor.id)));
