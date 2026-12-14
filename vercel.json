@@ -3,6 +3,13 @@
   "trailingSlash": false,
   "headers": [
     {
+      "source": "/reductai-lang35.bin",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
+        { "key": "Cache-Control", "value": "private, no-store, max-age=0" }
+      ]
+    },
+    {
       "source": "/reductai-lang.bin",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" },
@@ -354,6 +361,7 @@
     },
     "api/arc-listen.py": { "maxDuration": 300 },
     "api/arc-chat.py": { "maxDuration": 300, "includeFiles": "reductai-lang.bin" },
+    "api/arc-large.py": { "maxDuration": 300, "includeFiles": "reductai-lang35.bin" },
     "api/arc-voice.py": { "maxDuration": 300 },
     "api/quotes.js": {
       "maxDuration": 30
