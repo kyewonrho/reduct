@@ -1,4 +1,4 @@
-"""ARC AI Korean speech input. Only verified public model files are cached."""
+"""ARC AI Korean and English speech input. Only verified public model files are cached."""
 import base64
 import binascii
 import hashlib
@@ -71,7 +71,7 @@ def fetch(url,path,sha,size):
 
 
 @lru_cache(maxsize=1)
-def recognizer():
+def recognizer(language):
     import sherpa_onnx
     MODEL.mkdir(exist_ok=True,mode=0o700)
     for name,(size,digest) in FILES.items():
@@ -82,7 +82,7 @@ def recognizer():
         encoder=str(MODEL/"base-encoder.int8.onnx"),
         decoder=str(MODEL/"base-decoder.int8.onnx"),
         tokens=str(MODEL/"base-tokens.txt"),
-        language="ko",task="transcribe",num_threads=1,
+        language=language,task="transcribe",num_threads=1,
         provider="cpu",debug=False,decoding_method="greedy_search",
     )
 
@@ -107,7 +107,9 @@ def render(req):
         samples -= samples.mean()
         require(np.sqrt(np.mean(samples*samples))>.0015 and np.count_nonzero(np.abs(samples)>.008)>SR*.03,
                 "음성이 너무 작거나 무음입니다. 마이크 가까이에서 다시 말해 주세요.")
-        model = recognizer()
+        language=req.get("language","ko")
+        require(language in ("ko","en"),"한국어나 영어를 선택해 주세요.")
+        model = recognizer(language)
         stream = model.create_stream()
         stream.accept_waveform(SR,samples)
         model.decode_stream(stream)

@@ -278,7 +278,7 @@ def render(req):
         config = sherpa.GenerationConfig()
         config.sid = 0 if voice=="female" else 5
         config.num_steps = 5
-        config.extra = {"lang":"ko"}
+        config.extra = {"lang":"ko" if any("가"<=ch<="힣" for ch in text) else "en"}
         config.speed = max(.7,min(1.5,rate/2**(pitch/12)))
         tts = tts_engine()
         audio = synth(tts,config,text,pitch)
