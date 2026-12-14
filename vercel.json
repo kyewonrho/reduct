@@ -125,7 +125,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'; script-src 'unsafe-inline'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob: data:; connect-src 'self'; frame-src 'none'; worker-src 'none'"
+          "value": "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'none'; script-src 'unsafe-inline'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; media-src 'self' blob: data:; connect-src 'self' wss://reduct.co.kr wss://reduct-tan.vercel.app; frame-src 'none'; worker-src 'none'"
         },
         {
           "key": "Permissions-Policy",
@@ -359,6 +359,7 @@
     "api/mail.js": {
       "maxDuration": 30
     },
+    "api/arc-live.js": { "maxDuration": 300 },
     "api/arc-listen.py": { "maxDuration": 300 },
     "api/arc-translate.py": { "maxDuration": 300 },
     "api/arc-chat.py": { "maxDuration": 300, "includeFiles": "reductai-lang35.bin" },

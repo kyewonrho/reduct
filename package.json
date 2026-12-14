@@ -2,6 +2,7 @@
   "name": "reduct-website",
   "private": true,
   "dependencies": {
-    "nodemailer": "10.6.7"
+    "nodemailer": "10.6.7",
+    "ws": "8.23.2"
   }
 }
