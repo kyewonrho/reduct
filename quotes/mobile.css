@@ -63,6 +63,7 @@
   .header nav{height:auto;min-height:48px;justify-content:space-between;gap:8px}
   .header nav a{min-height:48px;justify-content:center;letter-spacing:-.025em}
   .header nav .count{margin-left:5px}
+  .hero .description{font-size:clamp(.86rem,4.14vw,1rem);letter-spacing:-.03em;word-break:keep-all}
   .hero .wrap{height:auto;min-height:202px;padding-block:28px}
   .services,.radios{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
   .service,.fields .radios label{grid-column:span 2;min-width:0;text-align:center}

@@ -35,7 +35,7 @@ function orderForm(q,quote){
         <div class="methodChoices"><label><input type="radio" required name="payment" value="transfer">계좌이체</label>
           <label><input type="radio" required name="payment" value="card">카드결제</label></div>
         <div id="transferInfo" hidden>
-          <p>발주 후 하나은행 입금 계좌가 표시됩니다. 이체 후 <b>이체 완료</b> 버튼을 눌러 주세요. 리덕트가 입금을 확인한 뒤 제조를 시작합니다.</p>
+          <p>발주 후 하나은행 입금 계좌가 표시됩니다. 이체 후 <b>이체 완료</b> 버튼을 눌러 주세요. 입금 확인 후 제조를 시작합니다.</p>
           ${transferGuide()}
         </div>
       </fieldset>
@@ -76,7 +76,7 @@ function paymentPanel(q,staff){
     }
   }else if(!paid){
     if(o.reportedAt){
-      next=staff?'하나은행 계좌에 '+amount+'이 입금됐는지 확인해 주세요.':'이체 완료를 알렸습니다. 리덕트에서 입금을 확인하고 있습니다.'
+      next=staff?'하나은행 계좌에 '+amount+'이 입금됐는지 확인해 주세요.':'이체 완료를 알렸습니다. 입금 확인 대기 중입니다.'
       if(staff)action='입금 확인'
     }else if(staff){
       next='고객의 이체 완료 알림을 기다리고 있습니다.'
@@ -98,7 +98,7 @@ function paymentPanel(q,staff){
     ${card||paid?'':`<div class="bankPanel">
       ${bank?`<div class="bankTop"><div>${html(bank.bank)} · 예금주 ${html(bank.holder)}<strong>${html(bank.account)}</strong></div>
         <button id="copyAccount" class="btn" type="button">계좌 복사</button></div>`:
-        '<p>입금 계좌를 불러오지 못했습니다. 리덕트 담당자에게 문의해 주세요.</p>'}
+        '<p>입금 계좌를 불러오지 못했습니다. 담당자에게 문의해 주세요.</p>'}
       ${transferGuide()}
     </div>`}
     ${next?`<div class="orderNext"><strong>${next}</strong>
@@ -138,7 +138,7 @@ function bindOrder(q,current){
   if(!button)return
   const amount=money(o.amount)
   const [action,title,message,done]=!staff?
-    ['reportTransfer','이체를 완료하셨나요?',amount+'을 이체하셨다면 리덕트에 입금 확인을 요청합니다.','입금 확인을 요청했습니다.']:
+    ['reportTransfer','이체를 완료하셨나요?',amount+'을 이체하셨다면 입금 확인을 요청해 주세요.','입금 확인을 요청했습니다.']:
     q.state===3?['confirmOrder','발주 접수를 확인할까요?','고객에게 발주 확인을 알립니다. 실제 입금 확인과 제조 시작은 별도입니다.','발주를 확인했습니다.']:
     o.paidAt?['startProduction','제조를 시작할까요?',amount+' 입금 확인이 완료되었습니다. '+cancellationGuide,'제조를 시작했습니다.']:
     ['confirmPayment',o.card?'카드 승인이 완료됐나요?':'실제 입금을 확인하셨나요?',o.card?

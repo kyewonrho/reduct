@@ -142,7 +142,7 @@ function createHandler(dependencies={}) {
       if (['reply','review','delete','order','confirmOrder','startProduction','confirmPayment','reportTransfer'].includes(action)) {
         await members.rate('update:'+actor.id,actor.admin ? 300 : 60);
         if (action === 'order' && data.payment === 'transfer' && !await new Bank(config,redis).read()) {
-          reject('계좌이체를 준비 중입니다. 리덕트 담당자에게 문의해 주세요.',503);
+          reject('계좌이체를 준비 중입니다. 담당자에게 문의해 주세요.',503);
         }
         const {ok,mailKey} = await board.update(actor,data);
         if (['order','reportTransfer'].includes(action) && mailKey) await deliver(config,redis,dependencies,mailKey);

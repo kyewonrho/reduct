@@ -1,7 +1,7 @@
 {
   "id": "/quotes",
-  "name": "리덕트 견적",
-  "short_name": "리덕트 견적",
+  "name": "제조 견적",
+  "short_name": "제조 견적",
   "lang": "ko",
   "start_url": "/quotes",
   "scope": "/quotes",

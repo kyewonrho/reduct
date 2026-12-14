@@ -27,13 +27,12 @@ const leadLabel=kind=>'영업일 기준 '+leadTimes[kind]
 const kinds = Object.keys(choices)
 const statuses=['접수 완료','검토 중','견적 완료','발주 접수','발주 확인','제조 중','입금 확인 대기','입금 확인 완료']
 const badge = state=>`<span class="badge s${state}">${statuses[state]}</span>`
-const moldText='리덕트가 금형을 설계하고 중국의 금형 전문 협력사가 제작합니다.'
 const toolingText='금형 제작 없이 설계만 의뢰할 수 있습니다. 제품의 3D 데이터와 사출 소재, 캐비티 수를 알려 주세요. 사용하실 사출기 사양이나 원하는 도면 형식이 있으면 요청 사항에 적어 주세요.'
 const designText='사출 양산에 맞춰 제품의 두께와 구배, 리브, 언더컷을 검토합니다. 개선하려는 부위와 현재 문제를 요청 사항에 적어 주세요.'
 const pcbText='PCB 제작용 거버(Gerber) 파일과 드릴 데이터를 보드별로 하나의 ZIP 파일로 압축해 주세요. 부품 실장이 필요한 경우 요청 사항에 적어 주세요.'
 const notices=[
   {title:'제작 방식별 3D 데이터 및 PCB 거버 파일 업로드 안내',kind:'',text:`<p>${formatGuide}</p><p>게시글당 최대 6개, 합계 20MB까지 첨부할 수 있습니다. 용량이 더 크면 <a href="mailto:contact@reduct.co.kr">contact@reduct.co.kr</a>로 전달 방법을 문의해 주세요.</p>`},
-  {title:'금형 제작 및 이관 안내',kind:'mold',text:`<p>${moldText}</p><p>금형 이관이 필요하면 글 작성 시 ‘금형 이관 필요’를 선택해 주세요. 이관할 업체와 지역, 사용 예정 사출기 사양이 정해졌다면 요청 사항에 적어 주세요.</p><p>부식(에칭)을 원하시면 적용 부위와 패턴 번호를 적어 주세요.</p>`}
+  {title:'금형 이관 및 부식 신청 안내',kind:'mold',text:`<p>금형 이관이 필요하면 글 작성 시 ‘금형 이관 필요’를 선택해 주세요. 이관할 업체와 지역, 사용 예정 사출기 사양이 정해졌다면 요청 사항에 적어 주세요.</p><p>부식(에칭)을 원하시면 적용 부위와 패턴 번호를 적어 주세요.</p>`}
 ]
 const paymentNote='모두의창업 및 기타 정부과제, 법인카드 등 모든 카드 결제가 가능합니다.'
 const paymentInfo='<div class="paymentNote">'+icon('CreditCard',21)+'<span>'+paymentNote+'</span></div>'
@@ -41,12 +40,12 @@ const questions=[
   {title:'견적을 받은 뒤 어떻게 발주하나요?',text:'내 견적에서 금액이 등록된 글을 열고 발주하기를 누르세요. 사업자등록증을 첨부하고 계좌이체나 카드결제를 선택하세요. 카드결제는 요청과 동시에 제조를 시작합니다.\n\n'+cancellationGuide},
   {title:'계좌이체 후 언제 제조를 시작하나요?',text:'발주 내역의 하나은행 계좌로 송금한 다음 이체 완료 버튼을 눌러 주세요. 담당자가 입금을 확인한 후 제조를 시작합니다.\n\n입금 확인 시간　'+transferHours+'\n'+transferTiming},
   {title:'카드 결제가 가능한가요?',text:paymentNote},
-  {title:'제작 방식별 평균 납기는 얼마인가요?',text:kinds.map(k=>choices[k].name+'　'+leadLabel(k)).join('\n')+'\n\n실제 납기는 도면과 제작 조건을 검토한 뒤 견적 답변에서 안내합니다.'},
+  {title:'제작 방식별 평균 납기는 얼마인가요?',text:kinds.map(k=>choices[k].name+'　'+leadLabel(k)).join('\n')+'\n\n의뢰하신 건의 납기는 내 견적에서 확인하세요.'},
   {title:'금형 설계만 의뢰할 수 있나요?',text:toolingText+' 평균 납기는 '+leadLabel('tooling')+'입니다.'},
   {title:'사출 최적화 설계는 어떤 서비스인가요?',text:designText},
   {title:'PCB 제작용 거버 파일은 어떻게 준비하나요?',text:pcbText},
-  {title:'견적은 어떻게 요청하나요?',text:'회원가입 후 제작 방식을 선택하세요. 도면과 제작 사양을 입력해 비공개 글을 등록하면 리덕트 담당자가 직접 검토합니다. 공법이 다르면 글을 따로 작성해 주세요.'},
-  {title:'도면과 견적 금액은 누가 볼 수 있나요?',text:'신청자와 리덕트 담당자만 제목, 본문, 첨부파일, 답변을 볼 수 있습니다. 전체 목록에는 접수번호, 제작 방식, 등록일, 진행 상태가 표시됩니다.'},
+  {title:'견적은 어떻게 요청하나요?',text:'로그인 후 제작 방식을 선택하고 도면을 첨부하세요. 소재와 수량을 입력한 뒤 ‘비공개 글 등록’을 누르세요. 공법이 다르면 글을 따로 작성해 주세요.'},
+  {title:'도면과 견적 금액은 누가 볼 수 있나요?',text:'신청자와 담당자만 제목, 본문, 첨부파일, 답변을 볼 수 있습니다. 전체 목록에는 접수번호, 제작 방식, 등록일, 진행 상태가 표시됩니다.'},
   {title:'견적 답변은 어디에서 확인하나요?',text:'로그인 후 내 견적에서 작성한 글을 여세요. 견적이 완료되면 해당 글에서 금액, 납기와 답변을 확인할 수 있습니다. 새 답변은 게시판을 열어 두면 자동으로 표시되고, 다시 로그인하면 내 견적에서도 확인할 수 있습니다. 추가로 궁금한 사항은 같은 글에 댓글로 남겨 주세요.'},
   {title:'소재가 정해지지 않아도 되나요?',text:'소재에서 ‘협의 필요’를 선택하고, 요청 사항에 부품의 사용 목적과 사용 환경, 필요한 강도나 내열성 등을 작성해 주세요.'},
   {title:'견적 글을 삭제할 수 있나요?',text:'발주 전에는 글 상단에서 삭제할 수 있습니다. 발주 후에는 담당자에게 문의해 주세요. 첨부파일과 모든 댓글도 함께 삭제됩니다. 기존 견적을 보관하려면 먼저 글에서 인쇄를 선택해 PDF로 저장하세요.'}
@@ -181,19 +180,19 @@ function confirmAction(title, message, action, danger=false){
   return new Promise(resolve=>box.onclose=()=>resolve(box.returnValue==='yes'))
 }
 function shell(title,subtitle,body,cls=''){
-  document.title=title+' | 리덕트 REDUCT'
+  document.title=title+' | REDUCT'
   main.innerHTML=`<section class="wrap inner ${cls}"><div class="pagehead"><h1>${html(title)}</h1>${subtitle?`<p>${subtitle}</p>`:''}</div>${body}</section>`
 }
 function errorPanel(message){return `<div class="empty" role="alert">${icon('CircleAlert',30)}<p>${html(message)}</p><button class="btn" id="retry">다시 시도</button></div>`}
 const hero=`<section class="hero"><div class="wrap">
-  <p class="kicker">REQUEST FOR QUOTATION</p><h1>리덕트 견적</h1>
-  <p class="description">설계 데이터와 제작 사양을 올려주시면<br>리덕트가 직접 검토해 견적을 드립니다.</p>
+  <p class="kicker">REQUEST FOR QUOTATION</p><h1>제조 견적 요청</h1>
+  <p class="description">도면을 첨부하고 소재와 수량을 입력해 주세요.<br>견적 금액과 납기는 ‘내 견적’에서 확인하세요.</p>
 </div></section>`
 const cards=`<section class="wrap services" aria-label="제작 방식별 견적 요청">${kinds.map(k=>`
   <a class="service" href="#write/${k}" title="${choices[k].name} 평균 납기  ${leadLabel(k)}"><span class="part ${k}" aria-hidden="true"></span><span class="serviceText"><strong>${choices[k].name}</strong><span class="sub">영업일 기준 <span>${k==='mold'?'T0 샘플 45일':leadTimes[k]}</span></span><span class="cta">견적 요청 ${icon('Plus',16)}</span></span></a>`).join('')}</section>`
 
 function board(mine){
-  document.title=mine?'내 견적 | 리덕트':'리덕트 견적'
+  document.title=mine?'내 견적 | REDUCT':'제조 견적 요청 | REDUCT'
   main.innerHTML=`${mine?'':hero+cards+'<div class="wrap payment">'+paymentInfo+'</div>'}<section class="wrap listings ${mine?'mine':''}" id="list">
     <div id="updates" hidden></div><div class="sectiontop"><h2>${mine?'내 견적':member?.admin?'견적 관리':'견적 요청 내역'}</h2>
     <div class="tools"><form id="search" role="search"><input type="search" maxlength="80" aria-label="접수번호 또는 내 글 제목 검색" placeholder="${member?.admin?'접수번호 또는 제목 검색':'접수번호 또는 내 글 검색'}" value="${html(filters.term)}"><button aria-label="검색">${icon('Search',19)}</button></form>
@@ -201,7 +200,7 @@ function board(mine){
     <div class="tabs"><div class="tablist" aria-label="제작 방식">${['',...kinds].map(k=>`<button data-kind="${k}" aria-pressed="${filters.kind===k}">${k?choices[k].name:'전체'}</button>`).join('')}</div>
     <label class="selectwrap"><select id="state" aria-label="진행 상태"><option value="">전체 상태</option>${statuses.map((s,i)=>`<option value="${i}" ${filters.state===String(i)?'selected':''}>${s}</option>`).join('')}</select>${icon('ChevronDown',16)}</label></div>
     <div id="results" aria-live="polite" aria-busy="true"></div>
-    <div class="security">${icon('ShieldCheck',18)}글 내용과 첨부파일은 작성자와 리덕트 담당자만 볼 수 있습니다.</div>
+    <div class="security">${icon('ShieldCheck',18)}글 내용과 첨부파일은 작성자와 담당자만 볼 수 있습니다.</div>
   </section>`
   $('#search').onsubmit=e=>{e.preventDefault();filters.term=$('#search input').value.trim();refresh()}
   $('#search input').onsearch=e=>{if(!e.target.value && filters.term){filters.term='';refresh()}}
@@ -228,7 +227,7 @@ async function loadBoard(mine){
     const pageNumbers=Array.from({length:Math.min(pages,5)},(_,i)=>Math.max(1,last-4)+i)
     const isEmpty=!data.items.length
     result.innerHTML=`<div class="gridrow titles"><span>번호</span><span>제작 방식</span><span>제목</span><span>등록일</span><span>진행 상태</span></div>
-      ${pinned.map(n=>`<a class="gridrow notice" href="#guide/${notices.indexOf(n)}"><span class="noticeTag">${icon('Megaphone',17)}공지</span><span class="subject">${n.title}</span><span>리덕트</span></a>`).join('')}
+      ${pinned.map(n=>`<a class="gridrow notice" href="#guide/${notices.indexOf(n)}"><span class="noticeTag">${icon('Megaphone',17)}공지</span><span class="subject">${n.title}</span><span>운영자</span></a>`).join('')}
       ${data.items.map(row=>`<a class="gridrow record" href="#view/${row.id}"><span class="number">${num(row.id)}</span><span class="kind">${choices[row.kind].name}</span>
       <span class="subject"><small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>${icon('LockKeyhole',15)}<b>${html(row.title || '비공개 견적 요청입니다.')}</b>${row.mine?'<small>내 글</small>':''}</span>
       <time>${dateLabel(row.created)}</time><span>${badge(row.state)}</span></a>`).join('')}
@@ -251,7 +250,7 @@ function showError(message){
   if(!p)return toast(message)
   p.textContent=message;p.hidden=false;p.scrollIntoView({block:'nearest'})
 }
-const orderPrivacy='<p>발주와 정산을 위해 사업자등록증, 결제 방법, 발주 내역을 수집합니다. 카드 결제 요청 시 상품명, 고객 이름과 전화번호를 사용하며 이메일은 선택 사항입니다. 작성자와 리덕트 담당자만 볼 수 있으며 글 삭제 시 함께 삭제됩니다. 동의를 거부하면 발주할 수 없습니다. 발주 후 삭제 문의는 contact@reduct.co.kr로 보내 주세요.</p>'
+const orderPrivacy='<p>발주와 정산을 위해 사업자등록증, 결제 방법, 발주 내역을 수집합니다. 카드 결제 요청 시 상품명, 고객 이름과 전화번호를 사용하며 이메일은 선택 사항입니다. 작성자와 담당자만 볼 수 있으며 글 삭제 시 함께 삭제됩니다. 동의를 거부하면 발주할 수 없습니다. 발주 후 삭제 문의는 contact@reduct.co.kr로 보내 주세요.</p>'
 const privacyText=`<p>주식회사 리덕트는 회원 식별과 로그인에 이름, 이메일, 비밀번호를 사용합니다. 회사명은 선택 사항이며 비밀번호는 복원할 수 없는 해시로 저장합니다. 회원 정보는 탈퇴할 때 삭제합니다.</p>
 <p>견적 검토와 답변, 가입 이메일로 보내는 답변 알림을 위해 회원 정보 중 이름, 회사명, 이메일과 게시글, 제작 사양, 첨부 도면을 이용합니다. 전화번호는 선택 사항입니다. 글과 첨부파일은 글을 삭제할 때 함께 지웁니다. 등록하지 않은 임시 첨부파일은 1시간 후 만료됩니다.</p>
 ${orderPrivacy}
@@ -263,7 +262,7 @@ function auth(signup,target='board'){
   const suffix=target==='board'?'':'/'+target
   $('#user .join').href='#signup'+suffix
   $('#user a').href='#login'+suffix
-  const loginNote=target.startsWith('write')?'견적 글을 작성하려면 로그인해 주세요.':target.startsWith('view')?'내 게시글은 로그인 후 확인할 수 있습니다.':'리덕트 회원 계정으로 로그인하세요.'
+  const loginNote=target.startsWith('write')?'견적 글을 작성하려면 로그인해 주세요.':target.startsWith('view')?'내 게시글은 로그인 후 확인할 수 있습니다.':'가입한 이메일로 로그인하세요.'
   shell(name,signup?'회원가입 후 비공개 견적 글을 쓸 수 있습니다.':loginNote,`
     <form id="auth" class="fields vertical">
       ${signup?'<label>이름<input name="name" autocomplete="name" placeholder="이름을 입력하세요" maxlength="50" required></label><label>회사명 <small>선택</small><input name="company" autocomplete="organization" maxlength="100" placeholder="회사명 또는 소속"></label>':''}
@@ -272,7 +271,7 @@ function auth(signup,target='board'){
       ${signup?'<label>비밀번호 확인<input type="password" name="again" minlength="10" maxlength="128" placeholder="비밀번호를 한 번 더 입력하세요" autocomplete="new-password" required></label>'+consent:''}
       ${errorSlot}<button class="btn primary big" type="submit">${name}</button>
     </form>
-    <p class="switch">${signup?'이미 계정이 있으신가요?':'아직 리덕트 회원이 아니신가요?'} <a class="textbtn" href="#${signup?'login':'signup'}${suffix}">${signup?'로그인':'회원가입'}</a></p>${signup?'':'<p class="switch"><a href="#staff">운영자 로그인</a></p>'}`,'auth')
+    <p class="switch">${signup?'이미 계정이 있으신가요?':'아직 회원이 아니신가요?'} <a class="textbtn" href="#${signup?'login':'signup'}${suffix}">${signup?'로그인':'회원가입'}</a></p>${signup?'':'<p class="switch"><a href="#staff">운영자 로그인</a></p>'}`,'auth')
   const form=$('#auth'),toggle=$('.pass button')
   toggle.onclick=()=>{
     const pw=form.elements.password, show=pw.type==='password'
@@ -296,7 +295,7 @@ function auth(signup,target='board'){
 }
 function staffLogin(target='board',hub=false){
   if(member?.admin)return go(target)
-  shell(hub?'프로젝트 관리 로그인':'운영자 로그인',hub?'기존 프로젝트 관리 비밀번호를 입력해 주세요.':'리덕트 견적 게시판 운영자 전용입니다.',`<form id="staff" class="fields vertical" method="post">
+  shell(hub?'프로젝트 관리 로그인':'운영자 로그인',hub?'기존 프로젝트 관리 비밀번호를 입력해 주세요.':'견적 게시판 운영자 전용입니다.',`<form id="staff" class="fields vertical" method="post">
     ${hub?'':'<label>운영자 아이디<input name="username" maxlength="80" autocomplete="username" required></label>'}
     <label>비밀번호<input type="password" name="password" maxlength="256" autocomplete="current-password" required></label>
     ${errorSlot}<button type="submit" class="btn primary big">로그인</button>
@@ -345,7 +344,7 @@ function account(){
   shell('회원 정보','',`<dl class="rows">${row('이름',member.name)}${row('회사명',member.company||'미입력')}${row('이메일',member.email)}</dl>
     <a href="#mine" class="btn primary big">내 견적 확인</a>
     <details class="withdraw"><summary>회원 탈퇴</summary>
-      <p>작성한 글을 모두 삭제한 뒤 비밀번호를 입력해 주세요. 발주한 글은 리덕트 담당자에게 삭제를 요청해 주세요. 탈퇴하면 회원 정보가 삭제됩니다.</p>
+      <p>작성한 글을 모두 삭제한 뒤 비밀번호를 입력해 주세요. 발주한 글은 담당자에게 삭제를 요청해 주세요. 탈퇴하면 회원 정보가 삭제됩니다.</p>
       <form class="fields vertical"><label>비밀번호<input name="password" type="password" required autocomplete="current-password"></label>${errorSlot}<button class="btn">회원 탈퇴</button></form>
     </details>`,'auth')
   $('.withdraw form').onsubmit=async e=>{
@@ -387,12 +386,12 @@ async function upload(items,kind,report){
 }
 function write(start){
   let kind=kinds.includes(start)?start:'mold'
-  shell('견적 글쓰기','작성자와 리덕트 담당자만 열람할 수 있는 비공개 글입니다.',`
+  shell('견적 글쓰기','작성자와 담당자만 열람할 수 있는 비공개 글입니다.',`
   <form id="write" class="fields">
     <fieldset><legend>제작 방식</legend>
       <div class="radios">${kinds.map(k=>`<label><input type="radio" name="kind" value="${k}" ${k===kind?'checked':''}>${choices[k].name}</label>`).join('')}</div>
       <div class="timeline">${icon("Clock",19)} <strong>평균 납기</strong> <span id="timeline"></span></div>
-      <div class="info" id="moldInfo">${icon('Box',22)}<p>${moldText}</p></div>
+      <div class="info" id="moldInfo" hidden>${icon('Box',22)}<p></p></div>
       <label>제목<input name="title" required maxlength="100" placeholder="예) 센서 하우징 시제품 견적 요청"></label>
     </fieldset>
     <fieldset><legend><span id="dataLabel">3D 데이터</span> <small>필수</small></legend>
@@ -416,7 +415,7 @@ function write(start){
   function specs(){
     const mode=choices[kind],mold=kind==='mold'
     const design=kind==='design',pcb=kind==='pcb',tooling=kind==='tooling'
-    const description={tooling:toolingText,design:designText,pcb:pcbText,mold:moldText}[kind]
+    const description={tooling:toolingText,design:designText,pcb:pcbText}[kind]
     $('#moldInfo').hidden=!description
     $('#moldInfo p').textContent=description||''
     $('#ext').textContent=extensions(kind)
@@ -531,10 +530,10 @@ async function download(id,file,button){
   finally{button.disabled=false}
 }
 function replyText(q){
-  return q.replies.map(reply=>`<article class="answer ${reply.amount?'price':''}"><div>${reply.reviewer?'리덕트 담당자':'작성자'}<time>${timeLabel(reply.created)}</time></div>
+  return q.replies.map(reply=>`<article class="answer ${reply.amount?'price':''}"><div>${reply.reviewer?'담당자':'작성자'}<time>${timeLabel(reply.created)}</time></div>
     ${reply.amount?`<h3>견적 금액 <strong>${money(reply.amount)}</strong></h3>${reply.lead?`<p>예상 납기　${html(reply.lead)}</p>`:''}`:''}
     <p>${html(reply.message)}</p></article>`).join('')
-||'<p class="muted">리덕트 담당자가 검토 후 이곳에 답변을 남깁니다.</p>'
+||'<p class="muted">아직 등록된 답변이 없습니다.</p>'
 }
 async function detail(id,current){
   const q=await api('?id='+id)
@@ -548,7 +547,7 @@ async function detail(id,current){
     ${row(mold||tooling||q.kind==='design'?'사출 소재':q.kind==='pcb'?'기판 소재':'소재',d.material)}${row(mold?'금형 수량':tooling?'설계할 금형 수량':q.kind==='design'?'예상 생산 수량':'수량',d.quantity.toLocaleString('ko-KR')+quantityUnit(q.kind))}
     ${row(choices[q.kind].opt,d.option)}${mold?row('부식(에칭)',[d.etching,d.texture].filter(Boolean).join(' · '))+row('금형 이관',d.transfer?'필요':'불필요'):''}
     ${row('평균 납기',leadLabel(q.kind))+row('희망 납기일',d.due||'협의')+row('요청 사항',d.note||'없음')}</dl>
-    ${mold||tooling?`<div class="info">${icon('Box',22)}<p>${tooling?toolingText:moldText}</p></div>`:''}
+
     <h2>첨부파일</h2>${q.files.map((f,i)=>`<button class="file" data-file="${i}" aria-label="${html(f.name)} 다운로드">${icon('Paperclip',18)}<b>${html(f.name)}</b><span>${sizeText(f.size)}</span>${icon('Download',19)}</button>`).join('')}
     <h2>견적 및 답변</h2><div id="answers" aria-live="polite">${replyText(q)}</div>
     <div id="orderZone" aria-live="polite"></div>
