@@ -1,0 +1,21 @@
+ARC AI — Speech separation (server inference)
+
+SpeechBrain SepFormer model trained on WSJ0-2Mix, by the SpeechBrain project.
+Original model and attribution
+https://huggingface.co/speechbrain/sepformer-wsj02mix
+The original model card identifies Apache-2.0. See SEPFORMER-LICENSE.txt.
+
+ONNX export and dynamic QUInt8 quantization published by Mazino0.
+https://huggingface.co/Mazino0/conv-tasnet-onnx/tree/a0d65e9a93656b90ecc2a042c52f392f8ac539ac
+File conv_tasnet_libri2mix_int8.onnx (31161307 bytes)
+SHA-256 08079e59e8840a310f931c80c58a9837658cf3bbb099b04213cab899c26fdd5b
+
+The publisher attributes these weights to SpeechBrain SepFormer, Apache-2.0.
+The repository and file names differ from the attributed model and training dataset.
+The conversion repository gives no separate grant for additional contributions.
+Confirm provenance before product distribution or perform a first-party export.
+The WSJ training corpus has separate licensing terms. No corpus is distributed here.
+
+This integration uses the downloaded graph unchanged. Filtering, 16 to 8 kHz
+conversion, interpolation, alignment of overlapping windows and mixing are external.
+Output files run at 16 kHz. Audio content above the model bandwidth is not restored.

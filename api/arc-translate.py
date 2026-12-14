@@ -161,7 +161,7 @@ def _prompt(model, source, target, context=()):
     return prefix + tokens(instruction + source) + suffix
 
 
-def generate(body,token=''):
+def generate(body,token='',send=None):
     global _stage
     _stage = 'input'
     if not _valid(body):
@@ -179,7 +179,19 @@ def generate(body,token=''):
         model.reset()
         model._ctx.kv_cache_clear()
         result = model.create_completion(prompt=prompt, max_tokens=180 if 'context' in body else 600, temperature=0.0,
-                                         repeat_penalty=1.0, stop=STOP, echo=False)['choices'][0]
+                                         repeat_penalty=1.0, stop=STOP, echo=False,stream=bool(send))
+        if send:
+            chunks=[]
+            reason=None
+            for packet in result:
+                choice=packet['choices'][0]
+                if choice.get('text'):
+                    chunks.append(choice['text'])
+                    send(choice['text'])
+                reason=choice.get('finish_reason') or reason
+            result={'text':''.join(chunks),'finish_reason':reason}
+        else:
+            result=result['choices'][0]
         text = result['text'].strip()
         if not text:
             raise ValueError('empty translation')
@@ -205,10 +217,32 @@ class handler(BaseHTTPRequestHandler):
    length=int(self.headers.get('Content-Length','0'))
    if self.headers.get_content_type()!='application/json' or not 0<length<=90000:raise ValueError()
    body=json.loads(self.rfile.read(length))
-   if not _valid(body):raise ValueError()
+   preload=body=={'prepare':True}
+   streaming=isinstance(body,dict) and body.pop('stream',False) is True
+   if not preload and not _valid(body):raise ValueError()
   except Exception:return self.reply(400,ok=False,error='input')
   if not LOCK.acquire(timeout=52):return self.reply(429,ok=False,error='busy')
   try:
+   if preload:
+    load(auth[7:])
+    return self.reply(200,ok=True,ready=True)
+   if streaming:
+    self.send_response(200)
+    self.send_header('Content-Type','application/x-ndjson; charset=utf-8')
+    self.send_header('Cache-Control','private, no-store, no-transform')
+    self.send_header('X-Content-Type-Options','nosniff')
+    self.send_header('X-Robots-Tag','noindex, nofollow')
+    self.end_headers()
+    def write(item):
+     self.wfile.write((json.dumps(item,ensure_ascii=False)+'\n').encode('utf8'))
+     self.wfile.flush()
+    try:
+     result=generate(body,auth[7:],lambda part:write({'delta':part}))
+     write(result or {'ok':False,'error':'too_long'})
+    except Exception:
+     try:write({'ok':False,'error':'stream_failed'})
+     except Exception:pass
+    return
    result=generate(body,auth[7:])
    if result:self.reply(200,**result)
    else:self.reply(422,ok=False,error='too_long')

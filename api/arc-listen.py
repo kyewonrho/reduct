@@ -72,9 +72,9 @@ def fetch(url,path,sha,size):
 
 
 # Two-voice separation, standalone or embedded in the ASR handler.
-# MossFormer2_SS_16K, Alibaba Speech Lab / ClearerVoice-Studio (Apache-2.0).
-# ONNX conversion by iazShadow (Apache-2.0); no modifications to model weights.
-# https://huggingface.co/iazShadow/mossformer2-ss-16k-onnx
+# SpeechBrain SepFormer WSJ0-2Mix weights (Apache-2.0). ONNX export by Mazino0.
+# https://huggingface.co/Mazino0/conv-tasnet-onnx
+# Despite the repository filename, its model card documents a SepFormer graph.
 import hashlib
 import os
 import tempfile
@@ -83,11 +83,11 @@ import urllib.request
 from pathlib import Path
 import numpy as np
 
-_SEP_REV = "291614c7539242b840e9662f18f8b2d551255461"
-_SEP_SHA = "4eee2e8b4bbff1f2af598755a9743b177f5852743abf3b7c0e807948df59e7ff"
-_SEP_SIZE = 228294331
-_SEP_URL = ("https://huggingface.co/iazShadow/mossformer2-ss-16k-onnx/resolve/"
-            + _SEP_REV + "/mossformer2_ss_16k.onnx?download=true")
+_SEP_REV = "a0d65e9a93656b90ecc2a042c52f392f8ac539ac"
+_SEP_SHA = "08079e59e8840a310f931c80c58a9837658cf3bbb099b04213cab899c26fdd5b"
+_SEP_SIZE = 31161307
+_SEP_URL = ("https://huggingface.co/Mazino0/conv-tasnet-onnx/resolve/"
+            + _SEP_REV + "/conv_tasnet_libri2mix_int8.onnx?download=true")
 _SEP_LOCK = threading.Lock()
 _SEP_SESSION = None
 _SEP_STATE = "init"
@@ -95,7 +95,7 @@ _SEP_STATE = "init"
 
 def _sep_cache():
     directory = Path("/tmp") if os.name == "posix" else Path(os.environ["TEMP"])
-    path = directory / ("moss-" + _SEP_SHA[:16] + ".onnx")
+    path = directory / ("sepformer-" + _SEP_SHA[:16] + ".onnx")
     if path.is_file():
         if path.stat().st_size == _SEP_SIZE:
             digest = hashlib.sha256()
@@ -128,6 +128,7 @@ def _sep_cache():
     finally:
         if temp is not None:
             temp.unlink(missing_ok=True)
+
 
 def _sep_model(ort, opts):
     global _SEP_STATE
@@ -166,7 +167,7 @@ def _sep_session():
         opts.intra_op_num_threads = 1
         opts.inter_op_num_threads = 1
         opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
-        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_BASIC
+        opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         opts.enable_cpu_mem_arena = False
         opts.enable_mem_pattern = False
         opts.log_severity_level = 3
@@ -175,18 +176,28 @@ def _sep_session():
     return _SEP_SESSION
 
 
+# Half-band low-pass before decimation and during interpolation.
+_sep_kernel = np.sinc(0.48 * np.arange(-32, 33, dtype=np.float32)) * np.hamming(65)
+_sep_kernel = (_sep_kernel / _sep_kernel.sum()).astype(np.float32)
+
+
 def _sep_chunk(session, x):
     n = len(x)
-    # This export requires T = 2048*k + 8. Limit each inference to ~4.1 s.
-    padded = max(8, (n - 8 + 2047) // 2048) * 2048 + 8
-    batch = np.zeros((1, padded), dtype=np.float32)
-    batch[0, :n] = x
+    if n < 16000:
+        x = np.pad(x, (0, 16000 - n))
+    small = np.convolve(x, _sep_kernel, mode="same")[::2].copy()
     global _SEP_STATE
-    _SEP_STATE = "inference"
-    y = session.run(["sources"], {"mix": batch})[0]
-    if y.shape != (1, 2, padded) or not np.isfinite(y).all():
+    _SEP_STATE="inference"
+    output = session.run(None, {"mixture": small[None, :]})[0]
+    if output.ndim != 3 or output.shape[:2] != (1, 2) or not np.isfinite(output).all():
         raise ValueError("separation output")
-    return y[0, :, :n]
+    # A few samples at the right edge can be missing for odd frame lengths.
+    if abs(output.shape[-1] - len(small)) > 32:
+        raise ValueError("separation length")
+    ups = np.zeros((2, len(x)), dtype=np.float32)
+    length = min(len(small), output.shape[-1])
+    ups[:, :length*2:2] = output[0, :, :length]
+    return np.stack([np.convolve(row, _sep_kernel * 2, mode="same")[:n] for row in ups])
 
 
 def _sep_score(a, b):
@@ -205,7 +216,7 @@ def split_audio(samples):
     scale = max(1.0, float(np.max(np.abs(x))))
     x = np.ascontiguousarray(x / scale, dtype=np.float32)
     tracks = np.zeros((2, n), dtype=np.float32)
-    window, overlap = 65544, 20480
+    window, overlap = 64000, 20000
     with _SEP_LOCK:
         session = _sep_session()
         start = 0
@@ -471,7 +482,12 @@ class handler(BaseHTTPRequestHandler):
         if not LOCK.acquire(timeout=42):
             return self.reject(503,"다른 음성을 처리 중입니다. 잠시 후 다시 시도하세요.")
         try:
-            result = render(req)
+            if req.get("prepare") in ("mix","auto"):
+                recognizer("")
+                if req["prepare"]=="mix":_sep_session()
+                result={"ok":True,"ready":True}
+            else:
+                result = render(req)
         except VoiceError as e:
             return self.reject(422,str(e))
         except Exception:
