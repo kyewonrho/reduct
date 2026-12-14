@@ -1,0 +1,67 @@
+/* Keep the six destinations together and let long member names yield space. */
+.header .headrow{
+  display:grid;
+  grid-template-areas:"logo nav auth";
+  grid-template-columns:max-content max-content minmax(0,1fr);
+  gap:0 clamp(24px,5vw - 25px,46px)
+}
+.headrow>.brand{grid-area:logo;display:flex;align-items:center;min-height:44px}
+.header .brand img{width:clamp(134px,13vw,164px)}
+.header nav{grid-area:nav;gap:clamp(18px,4.2vw - 24px,32px)}
+.header nav a{font-size:1rem;min-height:44px}
+.header nav .count{
+  display:inline-block;text-align:center;flex:none;
+  font-variant-numeric:tabular-nums;letter-spacing:0;white-space:nowrap;
+  max-width:calc(5ch + 12px);overflow:hidden;text-overflow:ellipsis
+}
+.header .user{
+  grid-area:auth;justify-content:flex-end;min-width:0;max-width:100%;
+  gap:clamp(14px,1.4vw,22px)
+}
+.header .user>:first-child,.header .user b{min-width:0}
+.header .user>:last-child{flex:none}
+.header .user>*{min-height:44px}
+.header .user .join{padding-inline:14px}
+
+@media(max-width:1180px){
+  .header nav a{font-size:.95rem}
+  .header .user{font-size:.9rem}
+}
+
+/* Give navigation the full second row on tablets. */
+@media(max-width:1023px){
+  .header .headrow{
+    height:auto;grid-template-areas:"logo auth" "nav nav";
+    grid-template-columns:max-content minmax(0,1fr);gap:0 12px
+  }
+  .header .brand img{width:clamp(106px,30vw,146px)}
+  .header .user{min-height:60px;gap:14px}
+  .header .user b{max-width:clamp(70px,24vw,145px)}
+  .header nav{
+    height:auto;min-height:0;justify-content:space-between;
+    gap:0 10px;border-top:1px solid #292929
+  }
+  .header nav a{height:auto;min-height:48px;justify-content:center}
+}
+
+/* A wider middle track accommodates the unread badge on either account type. */
+@media(max-width:639px){
+  .header .user{gap:12px}
+  .header .user .join{padding-inline:10px}
+  .header nav{
+    display:grid;gap:0;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.18fr) minmax(0,1fr)
+  }
+  .header nav a{
+    min-width:0;min-height:44px;white-space:normal;text-align:center;
+    flex-wrap:wrap;align-content:center;line-height:1.35
+  }
+  .header nav a[aria-current]:after{inset-inline:15%;bottom:0}
+  .header nav a:focus-visible{outline-offset:-3px}
+  .header nav .count{font-size:.75rem;margin-left:4px;padding:1px 4px;max-width:calc(5ch + 8px)}
+}
+@media(max-width:380px){
+  .header .user{font-size:.875rem;gap:10px}
+  .header nav{grid-template-columns:minmax(0,1fr) minmax(0,1.36fr) minmax(0,1fr)}
+  .header nav a{font-size:.9rem}
+}

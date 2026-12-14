@@ -24,7 +24,7 @@ const REDUCT_PAGE_STARTED_AT = Date.now();
         };
       });
     }catch(e){}
-    history.replaceState(null,'','/#home');
+    history.replaceState(null,'',location.pathname+'#home');
   }catch(e){console.warn('Career draft cleanup skipped',e)}
 })();
 
@@ -72,7 +72,7 @@ const navLinks = [...document.querySelectorAll('.desktop-nav a')];
 const sectionObserver = new IntersectionObserver((entries)=>{
   entries.forEach(entry=>{
     if(entry.isIntersecting){
-      navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href') === `#${entry.target.id}`));
+      navLinks.forEach(a=>a.classList.toggle('active',a.hash === `#${entry.target.id}`));
     }
   });
 },{rootMargin:'-45% 0px -45%',threshold:0});

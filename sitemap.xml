@@ -2,30 +2,36 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://reduct.co.kr/</loc>
-    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://reduct.co.kr/en/"/>
-    <xhtml:link rel="alternate" hreflang="ja" href="https://reduct.co.kr/ja/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/en/"/>
-    <lastmod>2026-09-05</lastmod>
-    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://reduct.co.kr/en/</loc>
-    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/"/>
+    <loc>https://reduct.co.kr/design</loc>
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/design"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://reduct.co.kr/en/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://reduct.co.kr/ja/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/design"/>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+  </url>
+  <url>
+    <loc>https://reduct.co.kr/en/</loc>
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/design"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://reduct.co.kr/en/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://reduct.co.kr/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/design"/>
     <lastmod>2026-09-05</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.95</priority>
   </url>
   <url>
     <loc>https://reduct.co.kr/ja/</loc>
-    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/"/>
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/design"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://reduct.co.kr/en/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://reduct.co.kr/ja/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/design"/>
     <lastmod>2026-09-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
@@ -109,23 +115,31 @@
     <priority>0.88</priority>
   </url>
   <url>
-    <loc>https://reduct.co.kr/optimization/</loc>
-    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/optimization/"/>
+    <loc>https://reduct.co.kr/optimization</loc>
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/optimization"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://reduct.co.kr/en/optimization/"/>
     <xhtml:link rel="alternate" hreflang="ja" href="https://reduct.co.kr/ja/optimization/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/en/optimization/"/>
-    <lastmod>2026-09-05</lastmod>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/optimization"/>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.80</priority>
   </url>
   <url>
     <loc>https://reduct.co.kr/en/optimization/</loc>
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/optimization"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://reduct.co.kr/en/optimization/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://reduct.co.kr/ja/optimization/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/optimization"/>
     <lastmod>2026-09-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
   <url>
     <loc>https://reduct.co.kr/ja/optimization/</loc>
+    <xhtml:link rel="alternate" hreflang="ko-KR" href="https://reduct.co.kr/optimization"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://reduct.co.kr/en/optimization/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://reduct.co.kr/ja/optimization/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://reduct.co.kr/optimization"/>
     <lastmod>2026-09-05</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.65</priority>

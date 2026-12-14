@@ -599,13 +599,25 @@ async function detail(id,current){
     catch(err){showError(err.message)}finally{form.inert=false}
   }
 }
+// Old campaign links and recruitment return URLs still resolve to the
+// corresponding section on the design site. Fragment identifiers never reach the server.
+function oldHomepage(){
+  if(location.pathname!=='/')return false
+  const query=new URLSearchParams(location.search)
+  return /^#(home|about|overview|optimization|technology|process|case|project|project-request|contact|partners|capability)$/.test(location.hash) ||
+    query.get('career_submitted')==='1' || query.get('career')==='submitted'
+}
 async function render(){
+  if(oldHomepage()){
+    location.replace('/design'+location.search+location.hash)
+    return
+  }
   const current=++generation
   opened=null;$('#newMessage').hidden=true
   let route=location.hash.slice(1)||'board'
   const [view,part]=route.split('/')
   const needsMember=['write','account','mine','view','inbox'].includes(view)
-  if(!/^(board|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password)(\/(mine|account|write|view|mold|tooling|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
+  if(!/^(board|cases|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password)(\/(mine|account|write|view|mold|tooling|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
   if((view==='mine'||view==='board') && previous!==view && previous!=='view')filters={kind:'',state:'',term:'',page:1}
   if(!member)header()
   previous=view
@@ -616,6 +628,14 @@ async function render(){
     else el.removeAttribute('aria-current')
   })
   try{
+    if(view==='cases'){
+      showCases(part)
+      if(!isKnown)api('?session=1').then(session=>{
+        if(current!==generation)return
+        member=session.member;header();isKnown=true
+      }).catch(()=>{})
+      return
+    }
     if(view!=='board'&&(!isKnown||needsMember||view==='mail'||view==='staff'||view==='password')){
       const session=await api('?session=1')
       if(current!==generation)return
