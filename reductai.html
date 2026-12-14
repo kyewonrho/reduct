@@ -58,7 +58,7 @@ document.getElementById('entry').addEventListener('submit',async e=>{
   if(!r.ok){note('파일을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.',true);return}
   const data=new Uint8Array(await r.arrayBuffer());
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),x=>x.toString(16).padStart(2,'0')).join('');
-  if(hash!=='72ea2095f4a85ba59b351fdeb96b27aec3cf14042b6612583f8eef8b80b81db1'){note('배포 파일이 변경됐습니다. 페이지를 새로고침해 주세요.',true);return}
+  if(hash!=='15a2dccc026fb8f33c87b90c81df1b643dadc76175e5abfbcd388caa08142090'){note('배포 파일이 변경됐습니다. 페이지를 새로고침해 주세요.',true);return}
   const packed=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12));
   const html=await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   document.open();document.write(html);document.close();

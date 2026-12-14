@@ -71,7 +71,10 @@ def generate(body):
  def turn(role,x):return '<|im_start|>'+role+'\n'+x+'<|im_end|>\n'
  out=turn('system',sys)
  suffix='<|im_start|>assistant\n<think>\n\n</think>\n\n'
- prompt=turn('user',safe(msgs[-1]['content']))
+ request=safe(msgs[-1]['content'])
+ if re.search(r'한\s*단어(?:로|만)|단어\s*하나(?:로|만)',request):
+  request+='\nPlease respond with a single word in Korean. No explanation.' if re.search('[가-힣]',request) and not re.search(r'영어|중국어|일본어|번역|외국어',request) else ''
+ prompt=turn('user',request)
  n=lambda s:len(model.tokenize(s.encode('utf8'),add_bos=False,special=True))
  while n(out+prompt+suffix)>1650 and len(memory)>0:
   memory.pop()
@@ -83,7 +86,7 @@ def generate(body):
   prompt=s+prompt
  _stage='infer'
  try:
-  result=model.create_completion(prompt=out+prompt+suffix,max_tokens=352,temperature=.28,top_p=.85,top_k=20,repeat_penalty=1.08,stop=['<|im_end|>','<|endoftext|>','<|im_start|>'])
+  result=model.create_completion(prompt=out+prompt+suffix,max_tokens=352,temperature=0.0,top_p=.85,top_k=20,repeat_penalty=1.08,stop=['<|im_end|>','<|endoftext|>','<|im_start|>'])
   a=result['choices'][0]
   text=re.sub(r'<think>.*?</think>','',a['text'],flags=re.S).strip()
   if not text:raise RuntimeError()
