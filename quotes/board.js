@@ -19,7 +19,8 @@ const choices = {
   design: {name:'사출 최적화 설계',sub:'사출성 검토 · 형상 개선',materials:['ABS','PP','PC','PC+ABS','PE','POM','PA6','PA66','TPE','TPU','PMMA'],opt:'설계 검토 범위',options:['사출성 종합 검토','두께 · 리브 · 보스 개선','구배 · 언더컷 개선','수축 · 변형 개선','금형 구조 단순화','원가 절감 검토']},
   pcb: {name:'PCB 제작',sub:'거버 데이터 기반 기판 제작',materials:['FR-4','고내열 FR-4','알루미늄','플렉시블 (FPCB)','리지드 플렉스'],opt:'기판 사양',options:['1층','2층','4층','6층','8층','10층','12층']},
 }
-const leadTimes={print:'D+3 ~ D+6',cnc:'D+5 ~ D+10',mold:'설계 D+15 · 금형 제작 D+35 · T0 샘플 D+45',design:'D+14 ~ D+30',pcb:'D+3 ~ D+6'}
+const leadTimes={print:'3~6일',cnc:'5~10일',mold:'설계 15일 · 금형 제작 35일 · T0 샘플 45일',design:'14~30일',pcb:'3~6일'}
+const leadLabel=kind=>'영업일 기준 '+leadTimes[kind]
 const kinds = Object.keys(choices)
 const statuses=['접수 완료','검토 중','견적 완료']
 const badge = state=>`<span class="badge s${state}">${statuses[state]}</span>`
@@ -31,7 +32,7 @@ const notices=[
   {title:'금형 제작 기준 및 국내 이관 안내',kind:'mold',text:`<p>${moldText}</p><p>금형 이관이 필요하면 글 작성 시 ‘금형 이관 필요’를 선택해 주세요. 이관할 업체와 지역, 사용 예정 사출기 사양이 정해졌다면 요청 사항에 적어 주세요.</p><p>부식(에칭)을 원하시면 적용 부위와 패턴 번호를 적어 주세요.</p>`}
 ]
 const questions=[
-  {title:'제작 방식별 평균 납기는 얼마인가요?',text:kinds.map(k=>choices[k].name+'　'+leadTimes[k]).join('\n')+'\n\n실제 납기는 도면과 제작 조건을 검토한 뒤 견적 답변에서 안내합니다.'},
+  {title:'제작 방식별 평균 납기는 얼마인가요?',text:kinds.map(k=>choices[k].name+'　'+leadLabel(k)).join('\n')+'\n\n실제 납기는 도면과 제작 조건을 검토한 뒤 견적 답변에서 안내합니다.'},
   {title:'사출 최적화 설계는 어떤 서비스인가요?',text:designText},
   {title:'PCB 제작용 거버 파일은 어떻게 준비하나요?',text:pcbText},
   {title:'견적은 어떻게 요청하나요?',text:'회원가입 후 제작 방식을 선택하세요. 도면과 제작 사양을 입력해 비공개 글을 등록하면 리덕트 담당자가 직접 검토합니다. 공법이 다르면 글을 따로 작성해 주세요.'},
@@ -172,7 +173,7 @@ const hero=`<section class="hero"><div class="wrap">
   <p class="description">설계 데이터와 제작 사양을 올려주시면<br>리덕트가 직접 검토해 견적을 드립니다.</p>
 </div></section>`
 const cards=`<section class="wrap services" aria-label="제작 방식별 견적 요청">${kinds.map(k=>`
-  <a class="service" href="#write/${k}" title="${choices[k].name} 평균 납기  ${leadTimes[k]}"><span class="part ${k}" aria-hidden="true"></span><span class="serviceText"><strong>${choices[k].name}</strong><span class="sub">${k==='mold'?'T0 샘플 D+45':'평균 '+leadTimes[k]}</span><span class="cta">견적 요청 ${icon('Plus',16)}</span></span></a>`).join('')}</section>`
+  <a class="service" href="#write/${k}" title="${choices[k].name} 평균 납기  ${leadLabel(k)}"><span class="part ${k}" aria-hidden="true"></span><span class="serviceText"><strong>${choices[k].name}</strong><span class="sub">영업일 기준 <span>${k==='mold'?'T0 샘플 45일':leadTimes[k]}</span></span><span class="cta">견적 요청 ${icon('Plus',16)}</span></span></a>`).join('')}</section>`
 
 function board(mine){
   document.title=(mine?'내 견적':'제조 견적 게시판')+' | 리덕트 REDUCT'
@@ -373,7 +374,7 @@ function write(start){
     $('#moldInfo p').textContent=description||''
     $('#ext').textContent=extensions(kind)
     $('#dataLabel').textContent=pcb?'거버 파일 (ZIP)':'3D 데이터'
-    $('#timeline').textContent=leadTimes[kind]
+    $('#timeline').textContent=leadLabel(kind)
     fileInput.accept=formats(kind).flatMap(f=>['.'+f,'.'+f.toUpperCase()]).join(',')
     fields.title.placeholder=({design:'예) 커버 사출 시 변형 개선 설계 요청',pcb:'예) 센서 보드 4층 PCB 제작 요청',mold:'예) 하우징 사출 금형 제작 요청',cnc:'예) 알루미늄 브래킷 CNC 가공 요청',print:'예) 센서 커버 시제품 출력 요청'})[kind]
     fields.note.placeholder=pcb?'솔더 마스크 색상, 동박 두께, 임피던스 등 추가 사양을 적어 주세요.':design?'개선하려는 부위와 변경할 수 없는 치수, 현재 문제를 알려 주세요.':'제품 용도, 주요 치수와 공차, 색상 등 검토에 필요한 내용을 남겨 주세요.'
@@ -492,7 +493,7 @@ async function detail(id,current){
     ${row('의뢰인',[d.name,d.company].filter(Boolean).join(' · '))}${row('연락처',[d.email,d.phone].filter(Boolean).join(' · '))}
     ${row(mold||q.kind==='design'?'사출 소재':q.kind==='pcb'?'기판 소재':'소재',d.material)}${row(mold?'금형 수량':q.kind==='design'?'예상 생산 수량':'수량',d.quantity.toLocaleString('ko-KR')+(mold?'세트':q.kind==='pcb'?'장':'개'))}
     ${row(choices[q.kind].opt,d.option)}${mold?row('부식(에칭)',[d.etching,d.texture].filter(Boolean).join(' · '))+row('금형 이관',d.transfer?'필요':'불필요'):''}
-    ${row('평균 납기',leadTimes[q.kind])+row('희망 납기일',d.due||'협의')+row('요청 사항',d.note||'없음')}</dl>
+    ${row('평균 납기',leadLabel(q.kind))+row('희망 납기일',d.due||'협의')+row('요청 사항',d.note||'없음')}</dl>
     ${mold?`<div class="info">${icon('Box',22)}<p>${moldText}</p></div>`:''}
     <h2>첨부파일</h2>${q.files.map((f,i)=>`<button class="file" data-file="${i}" aria-label="${html(f.name)} 다운로드">${icon('Paperclip',18)}<b>${html(f.name)}</b><span>${sizeText(f.size)}</span>${icon('Download',19)}</button>`).join('')}
     <h2>견적 및 답변</h2><div id="answers" aria-live="polite">${replyText(q)}</div>
@@ -500,7 +501,7 @@ async function detail(id,current){
       ${staff?`<label class="check"><input type="checkbox" name="quote">견적 금액과 납기 함께 보내기</label>
       <div class="pair" id="cost" hidden>
         <label>견적 금액 (원)<input type="number" min="1" max="999999999999" step="1" name="amount"></label>
-        <label>예상 납기<input name="lead" maxlength="80" placeholder="예) 발주 후 4주"></label>
+        <label>예상 납기<input name="lead" maxlength="80" placeholder="예) 영업일 기준 3~6일"></label>
       </div>`:''}
       <label>${staff?'담당자 답변':'추가 문의'}<textarea name="message" rows="4" maxlength="3000" required placeholder="${staff?'부가세 포함 여부, 견적 조건 또는 확인이 필요한 사항을 입력하세요.':'추가로 문의할 내용을 적어 주세요.'}"></textarea></label>
       ${errorSlot}<div class="actions"><a class="btn" href="#${staff?'board':'mine'}">목록</a>${staff&&q.state===0?'<button id="review" class="btn" type="button">검토 시작</button>':''}<button class="btn primary" type="submit">${staff?'답변 등록':'문의 등록'}</button></div>

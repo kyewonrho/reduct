@@ -309,3 +309,5 @@ dialog p{margin-top:12px;color:var(--muted);white-space:pre-line}
 }
 @media(max-width:365px){.service strong,.tabs .tablist button{font-size:.8rem}.serviceText .sub{font-size:.75rem}.header nav{gap:18px}}
 @media print{#newMessage,#updates{display:none!important}}
+.service .sub{text-align:center;line-height:1.42}.service .sub span{white-space:nowrap}
+@media(max-width:980px){.service .sub span{display:block;font-weight:580;color:#333}}
