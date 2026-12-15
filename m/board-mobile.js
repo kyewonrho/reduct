@@ -76,14 +76,16 @@
     }
     loadBoard(mine)
   }
-  function list(data,pinned,mine,pages,pageNumbers,samples){
+  function list(data,pinned,mine,pages,pageNumbers){
     const home=previous==='board'
     const info=pinned.map(n=>`<a class="mNotice" href="#guide/${notices.indexOf(n)}">${icon('Megaphone',16)}<span>${n.title}</span>${icon('ChevronRight',16)}</a>`).join('')
     const recent=home?data.items.slice(0,4):data.items
-    const posts=requestRows(recent,samples,'mRequest',(row,number,alertTag)=>`
-      <span class="mMeta">${alertTag}<strong>${choices[row.kind].name}</strong>${badge(row.state)}</span>
-      <span class="mSubject">${requestSubject(row)}</span>
-      <span class="mFoot"><span>No. ${number}</span><time>${dateLabel(row.created)}</time>${row.mine?'<strong>내 글</strong>':''}</span>`)
+    const posts=recent.map(row=>`<a class="mRequest" href="#view/${row.id}">
+      <span class="mMeta"><small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>
+        <strong>${choices[row.kind].name}</strong>${badge(row.state)}</span>
+      <span class="mSubject">${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title||'비공개 견적 요청입니다.')}</b></span>
+      <span class="mFoot"><span>No. ${num(row.id)}</span><time>${dateLabel(row.created)}</time>${row.mine?'<strong>내 글</strong>':''}</span>
+    </a>`).join('')
     const filtered=filters.term||filters.kind||filters.stage
     const empty=`<div class="mEmpty">${icon('ClipboardList',27)}
       <p>${filtered?'조건에 맞는 견적 요청이 없습니다.':mine?'아직 작성한 견적 글이 없습니다.':'아직 등록된 견적 요청이 없습니다.'}</p>

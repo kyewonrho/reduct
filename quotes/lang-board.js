@@ -24,7 +24,6 @@ Object.assign(window.redTranslations ||= {}, {
   "제목": ["Title","件名"],
   "등록일": ["Date","投稿日"],
   "공지": ["Notice","お知らせ"],
-  "아래는 가상 주문 내역입니다.": ["The orders below are simulated.","以下は架空の注文履歴です。"],
   "운영자": ["Admin","管理者"],
   "미확인": ["Unread","未確認"],
   "새 알림": ["New","新着"],

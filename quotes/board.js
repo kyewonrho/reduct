@@ -33,37 +33,6 @@ function stageOptions(){
   return '<option value="">전체 상태</option>'+quoteStages.map(({label},i)=>
     `<option value="${i}" ${filters.stage===String(i)?'selected':''}>${label}</option>`).join('')
 }
-// Display numbers are local to this group and never used as ticket IDs.
-const quoteSamples=[
-  {displayNo:5,created:Date.UTC(2026,11,15),kind:'print',state:5},
-  {displayNo:4,created:Date.UTC(2026,11,14),kind:'cnc',state:5},
-  {displayNo:3,created:Date.UTC(2026,11,12),kind:'print',state:9},
-  {displayNo:2,created:Date.UTC(2026,11,9),kind:'print',state:9},
-  {displayNo:1,created:Date.UTC(2026,11,8),kind:'cnc',state:9}
-]
-function boardSamples(mine,items){
-  if(mine||member?.admin||filters.term||filters.page!==1)return []
-  const limit=window.redMobile&&previous==='board'?5:10
-  return quoteSamples.filter(item=>
-    !items.some(row=>num(row.id)===num(item.displayNo))&&
-    (!filters.kind||item.kind===filters.kind)&&
-    (!filters.stage||quoteStages[filters.stage].states.includes(item.state))
-  ).slice(0,Math.max(0,limit-items.length))
-}
-function requestRows(items,samples,classes,content){
-  const posts=items.map(row=>{
-    const alertTag=`<small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>`
-    return `<a class="${classes}" href="#view/${row.id}">${content(row,num(row.id),alertTag)}</a>`
-  }).join('')
-  if(!samples.length)return posts
-  const note='<p class="sampleNote">아래는 가상 주문 내역입니다.</p>'
-  return posts+note+samples.map(row=>
-    `<div class="${classes} quoteSample">${content(row,num(row.displayNo),'')}</div>`
-  ).join('')
-}
-function requestSubject(row){
-  return `${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title||'비공개 견적 요청입니다.')}</b>`
-}
 const toolingText='금형 제작 없이 설계만 의뢰할 수 있습니다. 제품의 3D 데이터와 사출 소재, 캐비티 수를 알려 주세요. 사용하실 사출기 사양이나 원하는 도면 형식이 있으면 요청 사항에 적어 주세요.'
 const designText='사출 양산에 맞춰 제품의 두께와 구배, 리브, 언더컷을 검토합니다. 개선하려는 부위와 현재 문제를 요청 사항에 적어 주세요.'
 const pcbText='PCB 제작용 거버(Gerber) 파일과 드릴 데이터를 보드별로 하나의 ZIP 파일로 압축해 주세요. 부품 실장이 필요한 경우 요청 사항에 적어 주세요.'
@@ -267,14 +236,12 @@ async function loadBoard(mine){
     let pages=Math.ceil(data.count/10),last=Math.min(pages,Math.max(5,filters.page+2))
     if(filters.page>Math.max(1,pages)){filters.page=1;return loadBoard(mine)}
     const pageNumbers=Array.from({length:Math.min(pages,5)},(_,i)=>Math.max(1,last-4)+i)
-    const samples=boardSamples(mine,data.items)
-    const isEmpty=!data.items.length&&!samples.length
-    result.innerHTML=window.redMobile?window.redMobile.list(data,pinned,mine,pages,pageNumbers,samples):`<div class="gridrow titles"><span>번호</span><span>제작 방식</span><span>제목</span><span>등록일</span><span>진행 상태</span></div>
+    const isEmpty=!data.items.length
+    result.innerHTML=window.redMobile?window.redMobile.list(data,pinned,mine,pages,pageNumbers):`<div class="gridrow titles"><span>번호</span><span>제작 방식</span><span>제목</span><span>등록일</span><span>진행 상태</span></div>
       ${pinned.map(n=>`<a class="gridrow notice" href="#guide/${notices.indexOf(n)}"><span class="noticeTag">${icon('Megaphone',17)}공지</span><span class="subject">${n.title}</span><span>운영자</span></a>`).join('')}
-      ${requestRows(data.items,samples,'gridrow record',(row,number,alertTag)=>`
-        <span class="number">${number}</span><span class="kind">${choices[row.kind].name}</span>
-        <span class="subject">${alertTag}${requestSubject(row)}${row.mine?'<small>내 글</small>':''}</span>
-        <time>${dateLabel(row.created)}</time><span>${badge(row.state)}</span>`)}
+      ${data.items.map(row=>`<a class="gridrow record" href="#view/${row.id}"><span class="number">${num(row.id)}</span><span class="kind">${choices[row.kind].name}</span>
+      <span class="subject"><small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title || '비공개 견적 요청입니다.')}</b>${row.mine?'<small>내 글</small>':''}</span>
+      <time>${dateLabel(row.created)}</time><span>${badge(row.state)}</span></a>`).join('')}
       ${isEmpty?`<div class="empty">${icon('ClipboardList',32)}<p>${filters.term||filters.stage||filters.kind?'조건에 맞는 견적 요청이 없습니다.':mine?'아직 작성한 견적 글이 없습니다.':'아직 등록된 견적 요청이 없습니다.'}</p>${filters.term||filters.stage||filters.kind?'<button class="textbtn" id="reset">검색 조건 초기화</button>':'<a class="textbtn" href="#write">첫 견적 요청하기</a>'}</div>`:''}
       ${pages>1?`<div class="pages"><button data-page="${filters.page-1}" aria-label="이전" ${filters.page===1?'disabled':''}>${icon('ChevronLeft')}</button>${pageNumbers.map(p=>`<button data-page="${p}" aria-current="${p===filters.page?'page':'false'}">${p}</button>`).join('')}<button data-page="${filters.page+1}" aria-label="다음" ${filters.page===pages?'disabled':''}>${icon('ChevronRight')}</button></div>`:''}`
     badges()

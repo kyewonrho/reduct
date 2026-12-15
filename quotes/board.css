@@ -90,7 +90,6 @@ a.gridrow:hover{background:#fafafa}
 .noticeTag{gap:6px;justify-content:center;font-weight:680;color:var(--accent)}
 .gridrow.notice>span:last-child{color:var(--muted);font-size:.94rem}
 .number,.gridrow time{font-variant-numeric:tabular-nums;color:#747474}
-.sampleNote{font-size:.875rem;color:var(--muted);padding:9px 0;border-bottom:1px solid #e7e7e7;text-align:center}
 .badge{display:inline-flex;align-items:center;justify-content:center;border-radius:6px;padding:5px 12px;line-height:1.45;font-weight:640;font-size:.875rem;white-space:nowrap;min-width:77px}
 .badge.s0,#state option[value="0"]{background:#f1f2f4;color:#505966}
 .badge.s1,#state option[value="1"]{background:#191919;color:#fff}
