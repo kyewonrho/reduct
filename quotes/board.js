@@ -25,8 +25,14 @@ const leadTimes={print:'3~6일',cnc:'5~10일',mold:'설계 15일 · 금형 제�
 const quantityUnit=kind=>kind==='mold'||kind==='tooling'?'세트':kind==='pcb'?'장':'개'
 const leadLabel=kind=>'영업일 기준 '+leadTimes[kind]
 const kinds = Object.keys(choices)
-const statuses=['접수 완료','검토 중','견적 완료','발주 접수','발주 확인','제조 중','입금 확인 대기','입금 확인 완료']
-const badge = state=>`<span class="badge s${state}">${statuses[state]}</span>`
+function badge(state){
+  const stage=quoteStages.findIndex(item=>item.states.includes(state))
+  return stage<0?'':`<span class="badge s${stage}">${quoteStages[stage].label}</span>`
+}
+function stageOptions(){
+  return '<option value="">전체 상태</option>'+quoteStages.map(({label},i)=>
+    `<option value="${i}" ${filters.stage===String(i)?'selected':''}>${label}</option>`).join('')
+}
 const toolingText='금형 제작 없이 설계만 의뢰할 수 있습니다. 제품의 3D 데이터와 사출 소재, 캐비티 수를 알려 주세요. 사용하실 사출기 사양이나 원하는 도면 형식이 있으면 요청 사항에 적어 주세요.'
 const designText='사출 양산에 맞춰 제품의 두께와 구배, 리브, 언더컷을 검토합니다. 개선하려는 부위와 현재 문제를 요청 사항에 적어 주세요.'
 const pcbText='PCB 제작용 거버(Gerber) 파일과 드릴 데이터를 보드별로 하나의 ZIP 파일로 압축해 주세요. 부품 실장이 필요한 경우 요청 사항에 적어 주세요.'
@@ -51,7 +57,7 @@ const questions=[
   {title:'견적 글을 삭제할 수 있나요?',text:'발주 전에는 글 상단에서 삭제할 수 있습니다. 발주 후에는 담당자에게 문의해 주세요. 첨부파일과 모든 댓글도 함께 삭제됩니다. 기존 견적을 보관하려면 먼저 글에서 인쇄를 선택해 PDF로 저장하세요.'}
 ]
 let member = null, generation = 0, toastTimer, pending = false, isKnown = false
-let filters = {kind:'',state:'',term:'',page:1}
+let filters = {kind:'',stage:'',term:'',page:1}
 let previous = ''
 const go = route=>{if(location.hash==='#'+route) render(); else location.hash=route}
 function toast(str){
@@ -203,13 +209,13 @@ function board(mine){
     <div class="tools"><form id="search" role="search"><input type="search" maxlength="80" aria-label="접수번호 또는 내 글 제목 검색" placeholder="${member?.admin?'접수번호 또는 제목 검색':'접수번호 또는 내 글 검색'}" value="${html(filters.term)}"><button aria-label="검색">${icon('Search',19)}</button></form>
     <a class="btn primary writeLink" href="#write">${icon('SquarePen',18)}견적 글쓰기</a></div></div>
     <div class="tabs"><div class="tablist" aria-label="제작 방식">${['',...kinds].map(k=>`<button data-kind="${k}" aria-pressed="${filters.kind===k}">${k?choices[k].name:'전체'}</button>`).join('')}</div>
-    <label class="selectwrap"><select id="state" aria-label="진행 상태"><option value="">전체 상태</option>${statuses.map((s,i)=>`<option value="${i}" ${filters.state===String(i)?'selected':''}>${s}</option>`).join('')}</select>${icon('ChevronDown',16)}</label></div>
+    <label class="selectwrap"><select id="state" aria-label="진행 상태">${stageOptions()}</select>${icon('ChevronDown',16)}</label></div>
     <div id="results" aria-live="polite" aria-busy="true"></div>
     <div class="security">${icon('ShieldCheck',18)}글 내용과 첨부파일은 작성자와 담당자만 볼 수 있습니다.</div>
   </section>`
   $('#search').onsubmit=e=>{e.preventDefault();filters.term=$('#search input').value.trim();refresh()}
   $('#search input').onsearch=e=>{if(!e.target.value && filters.term){filters.term='';refresh()}}
-  $('#state').onchange=e=>{filters.state=e.target.value;refresh()}
+  $('#state').onchange=e=>{filters.stage=e.target.value;refresh()}
   const tabs = main.querySelectorAll('[data-kind]')
   tabs.forEach(btn=>btn.onclick=()=>{
     filters.kind=btn.dataset.kind;tabs.forEach(el=>el.setAttribute('aria-pressed',String(el===btn)));refresh()
@@ -220,7 +226,7 @@ function board(mine){
 let queryId=0
 async function loadBoard(mine){
   const result=$('#results'), id=++queryId
-  const pinned=mine||filters.state?[]:notices.filter(n=>(!n.kind||!filters.kind||n.kind===filters.kind)&&(n.title+' '+window.redText(n.title)).toLowerCase().includes(filters.term.toLowerCase()))
+  const pinned=mine||filters.stage?[]:notices.filter(n=>(!n.kind||!filters.kind||n.kind===filters.kind)&&(n.title+' '+window.redText(n.title)).toLowerCase().includes(filters.term.toLowerCase()))
   result.setAttribute('aria-busy','true')
   try{
     const data=await api('?'+new URLSearchParams({...filters,mine:mine?1:0}))
@@ -236,11 +242,11 @@ async function loadBoard(mine){
       ${data.items.map(row=>`<a class="gridrow record" href="#view/${row.id}"><span class="number">${num(row.id)}</span><span class="kind">${choices[row.kind].name}</span>
       <span class="subject"><small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title || '비공개 견적 요청입니다.')}</b>${row.mine?'<small>내 글</small>':''}</span>
       <time>${dateLabel(row.created)}</time><span>${badge(row.state)}</span></a>`).join('')}
-      ${isEmpty?`<div class="empty">${icon('ClipboardList',32)}<p>${filters.term||filters.state||filters.kind?'조건에 맞는 견적 요청이 없습니다.':mine?'아직 작성한 견적 글이 없습니다.':'아직 등록된 견적 요청이 없습니다.'}</p>${filters.term||filters.state||filters.kind?'<button class="textbtn" id="reset">검색 조건 초기화</button>':'<a class="textbtn" href="#write">첫 견적 요청하기</a>'}</div>`:''}
+      ${isEmpty?`<div class="empty">${icon('ClipboardList',32)}<p>${filters.term||filters.stage||filters.kind?'조건에 맞는 견적 요청이 없습니다.':mine?'아직 작성한 견적 글이 없습니다.':'아직 등록된 견적 요청이 없습니다.'}</p>${filters.term||filters.stage||filters.kind?'<button class="textbtn" id="reset">검색 조건 초기화</button>':'<a class="textbtn" href="#write">첫 견적 요청하기</a>'}</div>`:''}
       ${pages>1?`<div class="pages"><button data-page="${filters.page-1}" aria-label="이전" ${filters.page===1?'disabled':''}>${icon('ChevronLeft')}</button>${pageNumbers.map(p=>`<button data-page="${p}" aria-current="${p===filters.page?'page':'false'}">${p}</button>`).join('')}<button data-page="${filters.page+1}" aria-label="다음" ${filters.page===pages?'disabled':''}>${icon('ChevronRight')}</button></div>`:''}`
     badges()
     result.querySelectorAll('[data-page]').forEach(btn=>btn.onclick=()=>{filters.page=+btn.dataset.page;loadBoard(mine);$('#list').scrollIntoView()})
-    if($('#reset'))$('#reset').onclick=()=>{filters={kind:'',state:'',term:'',page:1};board(mine);$('#list').scrollIntoView()}
+    if($('#reset'))$('#reset').onclick=()=>{filters={kind:'',stage:'',term:'',page:1};board(mine);$('#list').scrollIntoView()}
   }catch(err){
     if(!result.isConnected||id!==queryId)return
     result.innerHTML=errorPanel(err.message)
@@ -523,7 +529,7 @@ function write(start){
       const keys=await upload(files,kind,n=>submit.textContent='파일 전송 중 '+n+'%')
       submit.textContent='등록 중…'
       const result=await post({action:'create',language:document.documentElement.lang,kind,title:v.title,details,files:keys,agree:!!v.agree})
-      filters={kind:'',state:'',term:'',page:1}
+      filters={kind:'',stage:'',term:'',page:1}
       go('view/'+result.id);toast('견적 요청을 접수했습니다.')
     }catch(err){showError(err.message)}
     finally{pending=false;form.inert=false;submit.textContent='비공개 글 등록'}
@@ -576,7 +582,7 @@ async function detail(id,current){
     <form id="reply" class="fields vertical">
       ${staff&&!q.order?'<div id="estimatePanel">'+estimateForm(q)+'</div>':''}
       <label>${staff?'담당자 답변':'추가 문의'}<textarea name="message" rows="4" maxlength="3000" required placeholder="${staff?'부가세 포함 여부, 견적 조건 또는 확인이 필요한 사항을 입력하세요.':'추가로 문의할 내용을 적어 주세요.'}"></textarea></label>
-      ${errorSlot}<div class="actions"><a class="btn" href="#${staff?(window.redMobile?'requests':'board'):'mine'}">목록</a>${staff&&q.state===0?'<button id="review" class="btn" type="button">검토 시작</button>':''}<button class="btn primary" type="submit">${staff?'답변 등록':'문의 등록'}</button></div>
+      ${errorSlot}<div class="actions"><a class="btn" href="#${staff?(window.redMobile?'requests':'board'):'mine'}">목록</a><button class="btn primary" type="submit">${staff?'답변 등록':'문의 등록'}</button></div>
     </form>`,'detail')
   bindOrder(q,current)
   acknowledge(q)
@@ -597,18 +603,13 @@ async function detail(id,current){
   main.querySelectorAll('[data-file]').forEach(el=>el.onclick=()=>download(q.id,q.files[el.dataset.file],el))
   const form=$('#reply')
   const getPrice=staff&&!q.order?bindEstimate(form):null
-  if(staff){
-    if($('#review'))$('#review').onclick=async()=>{
-      try{await post({action:'review',id:q.id});$('.meta .badge').outerHTML=badge(1);$('#review').remove();toast('검토 중으로 변경했습니다.')}catch(err){toast(err.message)}
-    }
-  }
   form.onsubmit=async e=>{
     e.preventDefault()
     const data=Object.fromEntries(new FormData(form)), payload={action:'reply',id:q.id,message:data.message}
     if(staff&&data.quote){
       try{Object.assign(payload,getPrice())}catch(err){return showError(err.message)}
       payload.lead=data.lead
-      if(!await confirmAction('견적 답변 등록',money(payload.amount)+'으로 견적을 등록하고 견적 완료로 변경합니다.','등록'))return
+      if(!await confirmAction('견적 답변 등록',money(payload.amount)+'으로 견적을 등록하고 검토완료로 표시합니다.','등록'))return
     }
     form.inert=true
     try{
@@ -641,7 +642,7 @@ async function render(){
   const needsMember=['write','account','mine','view','inbox'].includes(view)
   if(!/^(board|requests|cases|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password)(\/(mine|account|write|view|cases|mold|tooling|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
   if(view==='requests'&&!window.redMobile)return go('board')
-  if((view==='mine'||view==='board'||view==='requests') && previous!==view && (previous!=='view'||window.redMobile&&view==='board'))filters={kind:'',state:'',term:'',page:1}
+  if((view==='mine'||view==='board'||view==='requests') && previous!==view && (previous!=='view'||window.redMobile&&view==='board'))filters={kind:'',stage:'',term:'',page:1}
   if(!member)header()
   previous=view
   window.scrollTo(0,0)

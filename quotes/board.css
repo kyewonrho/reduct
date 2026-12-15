@@ -91,9 +91,11 @@ a.gridrow:hover{background:#fafafa}
 .gridrow.notice>span:last-child{color:var(--muted);font-size:.94rem}
 .number,.gridrow time{font-variant-numeric:tabular-nums;color:#747474}
 .badge{display:inline-flex;align-items:center;justify-content:center;border-radius:6px;padding:5px 12px;line-height:1.45;font-weight:640;font-size:.875rem;white-space:nowrap;min-width:77px}
-.s0{background:#f3f3f3;color:#616161}
-.s1{background:#f0f0f0;color:#525252}
-.s2{background:#f1f1f1;color:#565656}
+.badge.s0,#state option[value="0"]{background:#f1f2f4;color:#505966}
+.badge.s1,#state option[value="1"]{background:#191919;color:#fff}
+.badge.s2,#state option[value="2"]{background:#f0eaff;color:#6041a2}
+.badge.s3,#state option[value="3"]{background:#e2f6ea;color:#126538}
+.badge.s4,#state option[value="4"]{background:#e6efff;color:#164fa6}
 .empty,.loading{color:var(--muted);text-align:center;padding:52px 0;border-bottom:1px solid var(--line)}
 .empty>.ico{color:#9f9f9f}
 .empty p{margin:9px auto}
@@ -271,7 +273,6 @@ dialog p{margin-top:12px;color:var(--muted);white-space:pre-line}
 .user .join:hover{border-color:#fff;background:white;color:#111}
 .hero .kicker{color:#d5d5d5}
 .hero .kicker:before{background:#f6f6f6}
-.s1{background:#e0e0e0;color:#202020}.s2{background:#191919;color:white}
 .timeline{display:flex;align-items:center;flex-wrap:wrap;column-gap:10px;row-gap:5px;font-size:1rem;margin:0 0 20px}
 .timeline span{color:#484848}
 .count,.newTag{display:inline-flex;align-items:center;justify-content:center;color:#fff;background:#121212;border-radius:5px;font-weight:650;font-size:.81rem;min-width:20px;padding:2px 6px;margin-left:7px}

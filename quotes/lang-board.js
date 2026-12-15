@@ -208,7 +208,6 @@ Object.assign(window.redTranslations ||= {}, {
   "부가세 포함 여부, 견적 조건 또는 확인이 필요한 사항을 입력하세요.": ["Specify whether VAT is included, quote terms and any questions.","消費税込みかどうか、見積条件、確認事項などを入力してください。"],
   "추가로 문의할 내용을 적어 주세요.": ["Enter your follow-up question.","追加の質問を入力してください。"],
   "목록": ["Back to list","一覧へ"],
-  "검토 시작": ["Start review","確認を開始"],
   "답변 등록": ["Post reply","回答を投稿"],
   "문의 등록": ["Post question","質問を投稿"],
   "견적 글을 삭제할까요?": ["Delete this quote request?","見積依頼を削除しますか？"],
@@ -216,7 +215,6 @@ Object.assign(window.redTranslations ||= {}, {
   "첨부한 파일과 답변도 삭제되며 복구할 수 없습니다.": ["All attachments and replies will also be permanently deleted.","添付ファイルと回答も削除され、復元できません。"],
   "삭제": ["Delete","削除"],
   "삭제했습니다.": ["Deleted.","削除しました。"],
-  "검토 중으로 변경했습니다.": ["Marked as under review.","確認中に変更しました。"],
   "견적 답변 등록": ["Send quote","見積回答を登録"],
   "등록": ["Submit","登録"],
   "추가 문의를 등록했습니다.": ["Your question has been posted.","追加の質問を送信しました。"],
@@ -273,5 +271,5 @@ Object.assign(window.redTranslations ||= {}, {
   [/^(.+) 다운로드$/,'Download $1','$1をダウンロード'],
   [/^첨부파일 (\d+)개와 함께 비공개로 등록합니다\.$/,'Submit privately with $1 attachment(s).','添付ファイル$1件とともに非公開で投稿します。'],
   [/^파일 전송 중 (\d+)%$/,'Uploading $1%','アップロード中 $1%'],
-  [/^([\d,]+)원으로 견적을 등록하고 견적 완료로 변경합니다\.$/,'Submit the quote for KRW $1 and mark it as quoted.','$1ウォンで見積を登録し、見積完了に変更します。']
+  [/^([\d,]+)원으로 견적을 등록하고 검토완료로 표시합니다\.$/,'Submit the quote for KRW $1 and mark the inquiry as reviewed.','$1ウォンで見積を登録し、確認済みに変更します。']
 )

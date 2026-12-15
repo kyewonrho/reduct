@@ -47,9 +47,7 @@
       <label><select id="mKind" aria-label="제작 방식"><option value="">모든 제작 방식</option>
         ${kinds.map(key=>`<option value="${key}" ${filters.kind===key?'selected':''}>${choices[key].name}</option>`).join('')}
       </select>${icon('ChevronDown',17)}</label>
-      <label><select id="state" aria-label="진행 상태"><option value="">전체 상태</option>
-        ${statuses.map((s,i)=>`<option value="${i}" ${filters.state===String(i)?'selected':''}>${s}</option>`).join('')}
-      </select>${icon('ChevronDown',17)}</label>
+      <label><select id="state" aria-label="진행 상태">${stageOptions()}</select>${icon('ChevronDown',17)}</label>
     </div>`
   }
   function board(mine){
@@ -73,7 +71,7 @@
       const refresh=()=>{filters.page=1;loadBoard(mine)}
       $('#search').onsubmit=e=>{e.preventDefault();filters.term=$('#search input').value.trim();$('#search input').blur();refresh()}
       $('#search input').oninput=e=>{if(!e.target.value&&filters.term){filters.term='';refresh()}}
-      $('#state').onchange=e=>{filters.state=e.target.value;refresh()}
+      $('#state').onchange=e=>{filters.stage=e.target.value;refresh()}
       $('#mKind').onchange=e=>{filters.kind=e.target.value;refresh()}
     }
     loadBoard(mine)
@@ -88,7 +86,7 @@
       <span class="mSubject">${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title||'비공개 견적 요청입니다.')}</b></span>
       <span class="mFoot"><span>No. ${num(row.id)}</span><time>${dateLabel(row.created)}</time>${row.mine?'<strong>내 글</strong>':''}</span>
     </a>`).join('')
-    const filtered=filters.term||filters.kind||filters.state
+    const filtered=filters.term||filters.kind||filters.stage
     const empty=`<div class="mEmpty">${icon('ClipboardList',27)}
       <p>${filtered?'조건에 맞는 견적 요청이 없습니다.':mine?'아직 작성한 견적 글이 없습니다.':'아직 등록된 견적 요청이 없습니다.'}</p>
       ${filtered?'<button id="reset">검색 조건 초기화</button>':home?'':'<a href="#board">첫 견적 요청하기</a>'}

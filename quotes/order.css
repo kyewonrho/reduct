@@ -1,9 +1,4 @@
 /* Payment and manufacturing details are only present in private post views. */
-.badge.s3,.badge.s4{background:#ededed;color:#292929}
-.badge.s6{background:#fff1d6;color:#704100}
-.badge.s7{background:#e0f3ec;color:#0e5941}
-.badge.s5{background:#121212;color:#fff}
-.badge:is(.s6,.s7){font-size:.83rem;padding-inline:8px}
 #estimatePanel{display:grid;gap:19px}
 #orderZone{scroll-margin-top:24px}
 .orderBox{margin:20px 0 32px;border:1px solid #cecece;border-radius:13px;padding:25px 28px;overflow-wrap:anywhere;word-break:keep-all}

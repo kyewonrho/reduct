@@ -8,7 +8,7 @@ const pricedReply=q=>q.replies.filter(r=>r.reviewer&&r.amount).at(-1)
 function orderEvent(q,staff){
   const o=q.order
   return staff?Math.max(q.created,o?.created||0,o?.reportedAt||0):
-    Math.max(o?.confirmedAt||0,o?.paidAt||0,o?.productionAt||0)
+    Math.max(o?.confirmedAt||0,o?.paidAt||0,o?.productionAt||0,o?.shippedAt||0,o?.completedAt||0)
 }
 const lastEvent=q=>Math.max(q.replies.at(-1)?.created||q.created,orderEvent(q,true),orderEvent(q,false))
 function jumpToEvent(q){
@@ -69,7 +69,17 @@ function paymentPanel(q,staff){
   const amount=money(o.amount)
   const method=card?'카드결제 · '+(card.method==='sms'?'SMS 결제':'비인증 결제'):'계좌이체'
   let action='',next=''
-  if(card){
+  if(q.state===8 && o.shippedAt){
+    if(staff){
+      next='고객이 제품을 받았는지 확인한 후 거래를 완료해 주세요.'
+      action='거래 완료'
+    }
+  }else if(q.state===5 && started && paid){
+    if(staff){
+      next='제품을 발송한 후 배송 시작을 눌러 주세요.'
+      action='배송 시작'
+    }
+  }else if(card){
     if(!paid){
       next=staff?'고객에게 카드 결제를 진행하고 실제 승인 결과를 확인해 주세요.':cardTiming(o.amount)
       if(staff)action='결제 확인'
@@ -110,6 +120,8 @@ function paymentPanel(q,staff){
       ${o.reportedAt?row('이체 완료 알림',timeLabel(o.reportedAt)):''}
       ${paid?row(card?'결제 확인':'입금 확인',timeLabel(paid)):''}
       ${started?row('제조 시작',timeLabel(started)):''}
+      ${o.shippedAt?row('배송 시작',timeLabel(o.shippedAt)):''}
+      ${o.completedAt?row('거래 완료',timeLabel(o.completedAt)):''}
     </dl>
     <strong>사업자등록증</strong>
     <button id="downloadCert" class="file" type="button" aria-label="사업자등록증 다운로드">${icon('Paperclip',18)}<b>${html(f.name)}</b><span>${sizeText(f.size)}</span>${icon('Download',19)}</button>
@@ -140,6 +152,8 @@ function bindOrder(q,current){
   const [action,title,message,done]=!staff?
     ['reportTransfer','이체를 완료하셨나요?',amount+'을 이체하셨다면 입금 확인을 요청해 주세요.','입금 확인을 요청했습니다.']:
     q.state===3?['confirmOrder','발주 접수를 확인할까요?','고객에게 발주 확인을 알립니다. 실제 입금 확인과 제조 시작은 별도입니다.','발주를 확인했습니다.']:
+    q.state===8?['completeOrder','거래를 완료할까요?','고객이 제품을 받았다면 거래완료로 표시해 주세요.','거래를 완료했습니다.']:
+    q.state===5&&o.paidAt?['shipOrder','배송을 시작할까요?','제품을 발송했다면 배송중으로 표시해 주세요.','배송중으로 변경했습니다.']:
     o.paidAt?['startProduction','제조를 시작할까요?',amount+' 입금 확인이 완료되었습니다. '+cancellationGuide,'제조를 시작했습니다.']:
     ['confirmPayment',o.card?'카드 승인이 완료됐나요?':'실제 입금을 확인하셨나요?',o.card?
       amount+'의 카드 승인을 확인한 경우에만 눌러 주세요. 이 버튼으로 결제가 실행되지는 않습니다.':
