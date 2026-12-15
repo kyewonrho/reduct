@@ -158,6 +158,11 @@ fieldset legend+*{clear:both}
 .radios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:19px}
 .fields .radios label{display:flex;align-items:center;justify-content:center;gap:11px;border:1px solid var(--line);border-radius:10px;padding:16px 0;cursor:pointer}
 .radios label:has(:checked){border-color:var(--accent);background:#f7f7f7;color:var(--accent)}
+#specs .printMethods{border:0;padding:0;margin:0}
+#specs .printMethods legend{font:inherit;font-weight:620;letter-spacing:inherit;margin-bottom:8px}
+#write #specs .radios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:20px}
+#write #specs .radios label{grid-column:auto;justify-content:center;flex-direction:row;gap:7px;padding:12px 2px;min-height:48px}
+#specs .wideSpec{grid-column:1/-1}
 .info{gap:13px;padding:16px 19px;border-radius:9px;color:#474747;background:#f6f6f6;margin:14px 0 22px;line-height:1.65}
 .info .ico{color:var(--accent)}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:21px;margin-bottom:20px}

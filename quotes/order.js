@@ -26,7 +26,7 @@ function orderForm(q,quote){
       <button class="btn primary" id="openOrder" aria-expanded="false" aria-controls="orderForm">발주하기</button>
     </div>
     <form class="fields" id="orderForm" hidden>
-      <p class="orderSummary">${choices[q.kind].name} · ${html(d.material)} · ${d.quantity.toLocaleString('ko-KR')}${quantityUnit(q.kind)}${quote.lead?' · 납기 '+html(quote.lead):''}</p>
+      <p class="orderSummary">${choices[q.kind].name}${q.kind==='print'?' · '+html(d.option):''} · <span translate="no">${html(d.material)}</span> · ${d.quantity.toLocaleString('ko-KR')}${quantityUnit(q.kind)}${quote.lead?' · 납기 '+html(quote.lead):''}</p>
       <label>사업자등록증 <small>필수 · PDF, JPG, PNG 한 개 · 최대 5MB</small>
         <input type="file" name="certificate" required accept=".pdf,.jpeg,.jpg,.png,application/pdf,image/jpeg,image/png">
       </label>
