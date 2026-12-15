@@ -1,0 +1,206 @@
+/* Touch screens on /m. Keep the normal document layout for printed quotes. */
+@media screen{
+  .mobile-app .inner:not(.mail-admin){
+    padding-block:clamp(23px,4vw,42px) 40px;
+    --section-space:clamp(24px,4vw,36px);
+    --card-pad:clamp(14px,3vw,22px)
+  }
+  .mobile-app .inner:not(.mail-admin) .pagehead{
+    text-align:left;margin-bottom:var(--section-space)
+  }
+  .mobile-app .inner:not(.mail-admin) .pagehead h1{
+    font-size:clamp(1.65rem,4.4vw,2.1rem);line-height:1.27;overflow-wrap:anywhere
+  }
+  .mobile-app .inner:not(.mail-admin) .pagehead p{
+    font-size:.96rem;line-height:1.55;margin-top:6px;color:#565656
+  }
+  .mobile-app .inner:not(.mail-admin) .btn{
+    min-width:0;min-height:48px;white-space:normal;line-height:1.35;
+    padding-block:9px;text-align:center;border-radius:10px
+  }
+  .mobile-app .inner:not(.mail-admin) .actions{gap:9px;flex-wrap:wrap;margin-top:22px}
+  .mobile-app .inner:not(.mail-admin) .actions .btn{padding-inline:14px}
+  .mobile-app :where(.auth,.detail,#write) .fields,
+  .mobile-app #write,.mobile-app #estimatePanel,.mobile-app #cost{min-width:0}
+  .mobile-app :where(.auth,.detail,#write) :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select){
+    font-size:max(1rem,16px);min-height:50px;min-width:0;max-width:100%;
+    margin-top:7px;border-radius:10px;scroll-margin-block:18px
+  }
+  .mobile-app :where(.auth,.detail,#write) :is(input,textarea)::placeholder{color:#747474}
+  .mobile-app :where(.auth,.detail,#write) textarea{line-height:1.55}
+  .mobile-app :where(.auth,.detail,#write) .check{
+    min-height:44px;max-width:100%;line-height:1.5;gap:10px;cursor:pointer
+  }
+  .mobile-app :where(.auth,.detail,#write) .check input[type=checkbox]{width:21px;height:21px}
+  .mobile-app :where(.auth,.detail,#write) .consent{padding-top:13px}
+  .mobile-app :where(.auth,.detail,#write) .consent summary{margin-left:31px}
+  .mobile-app .inner:not(.mail-admin) :is(.consent,.format,.withdraw) summary{
+    display:flex;align-items:center;margin-block:0;min-height:44px;color:#494949
+  }
+  .mobile-app .auth .vertical{grid-template-columns:minmax(0,1fr);gap:16px}
+  .mobile-app .auth .pass button{width:48px}
+  .mobile-app .auth .btn.big{min-height:52px;margin-top:4px}
+  .mobile-app .auth .switch{margin-top:12px;font-size:.95rem}
+  .mobile-app .auth .switch+.switch{margin-top:0}
+  .mobile-app .auth .textbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+
+  /* The three request sections use the same sequence as the keyboard focus order. */
+  .mobile-app #write{counter-reset:request-section}
+  .mobile-app #write>fieldset{
+    counter-increment:request-section;
+    min-inline-size:0;margin-bottom:var(--section-space);padding-top:var(--section-space)
+  }
+  .mobile-app #write>fieldset:first-of-type{padding-top:0;border:0}
+  .mobile-app #write>fieldset>legend{
+    display:flex;align-items:center;gap:9px;font-size:1.17rem;line-height:1.35;margin-bottom:14px
+  }
+  .mobile-app #write>fieldset>legend::before{
+    content:counter(request-section);display:grid;place-items:center;flex:none;
+    width:24px;height:24px;border-radius:50%;background:#181818;color:#fff;
+    font-size:.85rem;line-height:1;font-weight:680;letter-spacing:0
+  }
+  .mobile-app #write>fieldset>legend small{font-weight:560;font-size:.81rem;color:#666}
+  .mobile-app #write .radios,.mobile-app #orderForm .methodChoices{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
+  }
+  .mobile-app #write .radios{margin-bottom:12px}
+  .mobile-app #write .radios label,.mobile-app #orderForm .methodChoices label{
+    grid-column:auto;min-width:0;min-height:52px;display:flex;flex-direction:row;
+    align-items:center;justify-content:flex-start;gap:8px;padding:9px 12px;
+    text-align:left;line-height:1.32;text-wrap:balance;font-size:.945rem;
+    background:#fff;border:1px solid #d9d9d9;border-radius:10px
+  }
+  .mobile-app #write .radios input,.mobile-app #orderForm .methodChoices input{
+    width:18px;height:18px;flex:none
+  }
+  .mobile-app #write .radios label:has(:checked),
+  .mobile-app #orderForm .methodChoices label:has(:checked){
+    background:#171717;border-color:#171717;color:#fff;box-shadow:none
+  }
+  .mobile-app #write .radios label:has(:checked) input,
+  .mobile-app #orderForm .methodChoices label:has(:checked) input{
+    accent-color:#fff
+  }
+  .mobile-app #write .timeline{
+    display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:start;
+    column-gap:7px;line-height:1.5;font-size:.92rem;margin-bottom:18px
+  }
+  .mobile-app #write .timeline .ico{width:17px;height:17px;margin-top:2px}
+  .mobile-app #write .timeline strong{font-size:inherit}
+  .mobile-app #write #timeline{font-size:inherit;text-wrap:pretty}
+  .mobile-app #write .info,.mobile-app #write .paymentNote{
+    align-items:flex-start;gap:9px;padding:13px 14px;margin-bottom:18px;
+    font-size:.92rem;line-height:1.55
+  }
+  .mobile-app #write :is(.info,.paymentNote) .ico{margin-top:2px;width:19px;height:19px}
+
+  /* One large tap target for the native file picker, with formats beneath it. */
+  .mobile-app #write #drop{
+    flex-flow:row wrap;align-items:center;justify-content:center;gap:6px 8px;
+    padding:18px 10px;background:#f8f8f8;border:1px dashed #a3a3a3
+  }
+  .mobile-app #write #drop>.ico{margin:0;width:23px;height:23px}
+  .mobile-app #write #drop>strong{display:none}
+  .mobile-app #write #drop>b{
+    order:1;background:transparent;border:0;padding:0;margin:0;min-height:0;
+    font-size:1rem;font-weight:680
+  }
+  .mobile-app #write #drop>span{order:2;flex-basis:100%;line-height:1.5}
+  .mobile-app #write #drop span{font-size:.875rem;color:#565656}
+  .mobile-app #write #drop.drag,.mobile-app #write #drop:active{border-color:#141414;background:#efefef}
+  .mobile-app #write .format{margin:4px 0 -10px}
+  .mobile-app #write .transfer{margin:8px 0 0}
+  .mobile-app #write .muted{font-size:.91rem;line-height:1.6;margin:0 0 18px}
+  .mobile-app #write .author{font-size:.93rem;gap:5px 8px;margin-bottom:12px}
+  .mobile-app :is(#write,#reply,#orderForm) .pair{gap:16px 20px;margin-bottom:17px}
+  .mobile-app :is(#write,#reply,#orderForm) .pair>*{min-width:0}
+  .mobile-app #reply .pair{margin-bottom:0}
+  .mobile-app #write .file button,.mobile-app .detail .file{min-height:44px}
+  .mobile-app #write .file button{min-width:44px}
+  .mobile-app :is(#write,.detail) .file b{min-width:0;word-break:normal;overflow-wrap:anywhere}
+
+  /* Give the response and order actions priority over print and delete. */
+  .mobile-app .inner.detail .pagehead{margin-bottom:13px}
+  .mobile-app .detail .meta{gap:7px 9px;font-size:.89rem;line-height:1.5}
+  .mobile-app .detail .docTools{gap:6px 16px;flex-wrap:wrap}
+  .mobile-app .detail .docTools button{min-height:44px;justify-content:center}
+  .mobile-app .detail #jump{padding:9px 15px}
+  .mobile-app .detail>h2{font-size:1.22rem;margin:var(--section-space) 0 10px}
+  .mobile-app :is(.auth,.detail) .rows>div{
+    grid-template-columns:minmax(0,clamp(96px,28%,174px)) minmax(0,1fr);column-gap:13px
+  }
+  .mobile-app :is(.auth,.detail) .rows :is(dt,dd){
+    min-width:0;padding:11px 0;line-height:1.5;overflow-wrap:anywhere
+  }
+  .mobile-app :is(.auth,.detail) .rows dt{font-size:.91rem;font-weight:560;color:#606060;background:none}
+  .mobile-app .detail .answer>div{gap:4px 12px;flex-wrap:wrap}
+  .mobile-app .detail .answer p{line-height:1.65}
+  .mobile-app .detail .price{margin:12px 0;padding:var(--card-pad)}
+  .mobile-app .detail .price h3,.mobile-app .detail .orderHead{
+    flex-wrap:wrap;gap:6px 16px;line-height:1.35
+  }
+  .mobile-app .detail .price strong,.mobile-app .detail .orderHead strong,.mobile-app .detail #converted{
+    font-size:clamp(1.32rem,5.8vw,1.66rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+  }
+  .mobile-app .detail #reply{
+    border-top:1px solid #dedede;padding-top:20px;grid-template-columns:minmax(0,1fr);gap:15px
+  }
+  .mobile-app .detail #reply .actions{margin:0}
+  .mobile-app .detail #estimatePanel{gap:12px;grid-template-columns:minmax(0,1fr)}
+  .mobile-app .detail .rateBox{padding:var(--card-pad);margin-bottom:16px}
+  .mobile-app .detail .rateMode button{min-height:46px;min-width:0}
+
+  .mobile-app .detail .orderBox{padding:var(--card-pad);margin:18px 0 24px;border-color:#c6c6c6}
+  .mobile-app .detail .orderBox fieldset{min-inline-size:0}
+  .mobile-app .detail .orderBox legend{margin-bottom:12px;font-size:1.15rem}
+  .mobile-app .detail .orderBox input[type=file]{max-width:100%;padding:7px;font-size:.94rem}
+  .mobile-app .detail .orderBox input[type=file]::file-selector-button{min-height:44px}
+  .mobile-app .detail :is(#transferInfo,.payNotice,.bankPanel){
+    line-height:1.6;padding:13px;margin-top:14px;font-size:.935rem
+  }
+  .mobile-app .detail .orderBox .bankTop>div{min-width:0}
+  .mobile-app .detail .orderBox .bankTop strong{font-size:clamp(1.11rem,4.6vw,1.33rem)}
+  .mobile-app .detail .orderBox .bankHours{font-size:.9rem}
+  .mobile-app .detail .orderBox .noCancel{line-height:1.55}
+  .mobile-app .inner:not(.mail-admin) .guides{border-top-width:1px}
+  .mobile-app .inner:not(.mail-admin) .guides details{padding-inline:0}
+  .mobile-app .inner:not(.mail-admin) .guides summary{
+    padding:16px 0;min-height:58px;gap:14px;line-height:1.5;font-size:1rem
+  }
+  .mobile-app .inner:not(.mail-admin) .guides details[open] summary{font-weight:720;padding-bottom:5px}
+  .mobile-app .inner:not(.mail-admin) .guides details>div{
+    padding:1px 14px;border-radius:10px;background:#f7f7f7;margin:9px 0 16px
+  }
+  .mobile-app .inner:not(.mail-admin) :is(.guides,.policy,.format,.consent) p{
+    color:#484848;font-size:.945rem;line-height:1.72;overflow-wrap:anywhere
+  }
+}
+
+@media screen and (min-width:640px){
+  .mobile-app #write .radios{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .mobile-app #write .radios label,.mobile-app #orderForm .methodChoices label{padding:13px 16px}
+  .mobile-app #write #drop{padding-block:24px}
+  .mobile-app .inner:not(.mail-admin) .actions .btn{min-width:116px}
+  .mobile-app .inner:not(.mail-admin) .actions .primary{min-width:185px}
+}
+@media screen and (max-width:639px){
+  .mobile-app #write .radios:has(input[value=mold]:checked)+.timeline span{grid-column:2/-1}
+  .mobile-app .inner:not(.mail-admin) .actions .btn{flex:1 1 auto;padding-inline:10px}
+  .mobile-app .inner:not(.mail-admin) .actions .primary{flex-grow:3}
+  .mobile-app .detail .docTools #jump{flex:1 1 auto}
+  .mobile-app .detail .orderHead{row-gap:13px}
+  .mobile-app .detail .orderBox .rows>div{grid-template-columns:minmax(0,31%) minmax(0,1fr)}
+  .mobile-app .detail .orderBox .rows dt{font-size:.875rem}
+  .mobile-app .detail .orderBox .rows dd{font-size:.94rem}
+  .mobile-app #orderForm .methodChoices label{padding:10px 8px;font-size:.9rem;gap:6px}
+  .mobile-app #orderForm>label>small{display:block;margin-top:3px}
+}
+@media screen and (max-width:399px){
+  .mobile-app #write .radios label{font-size:.895rem;padding:9px 8px;gap:6px}
+  .mobile-app .detail .docTools{column-gap:14px}
+  .mobile-app .detail #jump{padding-inline:10px}
+  .mobile-app .detail .docTools:has(#delete:not([hidden])) #jump:lang(en){flex-basis:100%}
+  .mobile-app .detail #reply .actions:has(#review) .primary{flex-basis:100%}
+  .mobile-app #orderForm .methodChoices:lang(en){grid-template-columns:minmax(0,1fr)}
+  .mobile-app .detail .orderBox .actions:lang(en) .btn{flex-basis:100%}
+}

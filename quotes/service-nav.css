@@ -12,9 +12,228 @@ body{overflow-x:clip}
   min-height:calc(100svh - var(--service-nav-height));
   padding-top:clamp(36px,8vh,80px)
 }
-@media(max-width:1120px){html{--service-nav-size:109px}}
-@media(max-width:639px){html{--service-nav-size:149px}}
 @media(max-height:480px){
   #serviceNav{position:relative}
   html{scroll-padding-top:0}
+}
+
+/* Reserve the bottom bar only when it is mounted, including on rotation. */
+html.service-touch{
+  --service-nav-size:60px;
+  --service-bottom:calc(66px + env(safe-area-inset-bottom,0px));
+  scroll-padding-block:var(--service-nav-height) calc(var(--service-bottom) + 68px)
+}
+html.touch-menu-open{overflow:hidden}
+.service-touch #serviceNav{position:sticky}
+.service-touch body{padding-bottom:var(--service-bottom)}
+.service-touch #diagnosisLauncher{display:none!important}
+.service-touch #diagnosisBot{
+  bottom:calc(var(--service-bottom) + 12px);
+  height:min(690px,calc(100dvh - var(--service-nav-height) - var(--service-bottom) - 24px))
+}
+@media(max-width:1120px),(pointer:coarse) and (max-width:1366px){
+  html{--service-nav-size:60px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  #diagnosisLauncher{
+    right:max(16px,env(safe-area-inset-right,0px));
+    height:44px;padding-inline:15px;gap:9px;font-size:13px;
+    border:1px solid #ffffff40;box-shadow:0 3px 15px #0002
+  }
+  #diagnosisBot .diagnosis-body{min-height:0;overscroll-behavior:contain}
+  #diagnosisBot :is(input,select,textarea){min-width:0;font-size:16px}
+  #diagnosisBot :is(button,.diagnosis-message,.diagnosis-summary-row strong){overflow-wrap:anywhere}
+  #diagnosisBot .diagnosis-close{width:44px;height:44px;flex:none}
+  #diagnosisBot .diagnosis-reset{min-height:44px;font-size:14px}
+  #diagnosisBot .diagnosis-foot{padding-block:2px}
+  #contactDialog .inquiry-heading button{width:44px;height:44px}
+  #contactDialog :is(input,select,textarea){scroll-margin-top:84px}
+}
+
+/* These pages ship older inline card rules, including fixed heights marked
+   important. Scope the necessary overrides to the service sections only. */
+@media(max-width:1120px){
+  main,body .site-footer{
+    --pad:max(clamp(16px,4.5vw,42px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+    --card-title-size:clamp(20px,2.5vw,25px);
+    --card-body-size:clamp(15px,1.6vw,16px);
+    --card-label-size:11px;
+    --card-title-lh:1.28;
+    --card-body-lh:1.6;
+    --card-space:clamp(18px,2.4vw,26px);
+    --card-gap:clamp(12px,1.6vw,18px)
+  }
+  main .shell,main .shell *{min-width:0}
+  main :is(h1,h2,h3,p,li,span,strong,a){overflow-wrap:anywhere}
+  html:lang(ja) main :is(h1,h2,h3,p,li,span,strong,a){word-break:normal;line-break:strict}
+  main :is(.why-lead-inline,.why-question,.nowrap-desktop){white-space:normal}
+  main .btn{
+    min-height:48px;height:auto;padding:12px 18px;font-size:15px;font-weight:620;
+    letter-spacing:-.015em;line-height:1.4;text-align:center;white-space:normal
+  }
+  main .btn-ghost{border-color:#ffffff75}
+  #home.hero{
+    grid-template-columns:minmax(0,1fr);min-height:0;
+    padding-block:clamp(38px,7vw,72px) clamp(34px,6vw,64px)
+  }
+  #home :is(.hero-process-flow,.hero-process-caption,.hero-readout,.hero-scan,.scroll-cue){display:none}
+  #home .hero-overlay{
+    background:linear-gradient(105deg,#000e,#0008 82%),linear-gradient(0deg,#050505 0%,transparent 76%)!important
+  }
+  #home .hero-content{display:flex;flex-direction:column;pointer-events:auto}
+  #home h1{font-size:clamp(32px,10.6vw,67px);line-height:1.09;letter-spacing:-.045em}
+  #home .hero-kicker{
+    font-size:clamp(17px,2.4vw,21px);line-height:1.48;letter-spacing:-.022em;
+    margin:20px 0 0;text-wrap:pretty
+  }
+  #home .hero-actions{margin-top:22px;gap:10px}
+  #home .hero-actions .btn{min-width:150px}
+  #home .hero-copy{
+    order:1;margin-top:26px;padding-top:20px;border-top:1px solid #ffffff30;
+    max-width:74ch;font-size:var(--card-body-size);line-height:1.65;letter-spacing:-.008em
+  }
+  #home :is(.hero-kicker,.hero-copy)>span{white-space:normal}
+  #home .hero-copy>span+span{margin-top:6px}
+  main :is(.section,.global-projects-section){padding-block:clamp(44px,7vw,76px)}
+  main .section-intro{margin-bottom:clamp(20px,3vw,32px)}
+  main .shell .eyebrow{
+    font-size:clamp(10px,1.35vw,12px);font-weight:650;line-height:1.45;
+    letter-spacing:.12em;margin:0 0 12px
+  }
+  main .shell h2{
+    font-size:clamp(28px,7.8vw,45px);line-height:1.12;
+    letter-spacing:-.04em;margin:0 0 14px
+  }
+  html:lang(ja) main .shell h2{line-height:1.24;letter-spacing:-.025em}
+  main .section-intro>p:not(.eyebrow),main .shell :is(.section-copy-clean,.copy-block p:not(.eyebrow),.manufacturing-grid p:not(.eyebrow),.global-projects-head p:not(.eyebrow)){
+    font-size:clamp(16px,1.8vw,18px)!important;line-height:1.62!important
+  }
+  main .split-grid,main .manufacturing-grid,main .contact-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:clamp(22px,3vw,36px)
+  }
+  main .split-grid .photo-card{min-height:0;aspect-ratio:1.08}
+  main .shell .manufacturing-chips{gap:8px}
+  main #manufacturing .manufacturing-chips span{font-size:14px!important;padding:9px 13px}
+  main :is(#overview,#optimization,#technology,#capability,#project-request)
+    :is(.overview-grid,.optimization-pillar-grid,.technology-grid,.global-projects-grid){
+    grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:var(--card-gap)!important
+  }
+  main :is(#overview,#optimization,#technology,#capability,#project,#scope,#case,#project-request,#engineering-services) .shell
+    :is(.info-card,.optimization-pillar,.technology-card,.optimization-lens,.case-card,.global-project-card,.seo-service-grid a){
+    padding:var(--card-space)!important;min-height:0!important;height:auto!important;
+    margin:0!important;border-radius:18px!important;box-shadow:0 3px 12px #00000009!important;
+    justify-content:flex-start!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+  }
+  main #optimization .optimization-pillar:nth-child(2){transform:none!important}
+  main :is(#overview,#optimization,#technology,#capability,#project-request,#engineering-services) .shell
+    :is(.card-index,.optimization-pillar>span,.tech-tag,.global-project-card>span,.seo-service-grid span){
+    display:block!important;position:static!important;margin:0 0 12px!important;
+    font-size:var(--card-label-size)!important;line-height:1.35!important;letter-spacing:.065em!important;color:#61666c!important
+  }
+  main :is(#technology,#capability,#project,#scope) :is(.technology-card,.optimization-lens,.tech-tag)::before{display:none!important}
+  main :is(#overview,#optimization,#technology,#capability,#project,#scope,#case,#project-request,#engineering-services)
+    .shell :is(h3,.seo-service-grid strong){
+    font-size:var(--card-title-size)!important;line-height:var(--card-title-lh)!important;
+    margin:0 0 8px!important;overflow-wrap:anywhere!important
+  }
+  main :is(#overview,#optimization,#technology,#capability,#project,#scope,#case,#project-request,#engineering-services)
+    .shell :is(article p,.technology-card .tech-en,.global-project-card ul,.seo-service-grid p){
+    font-size:var(--card-body-size)!important;line-height:var(--card-body-lh)!important;margin:0!important
+  }
+  main #process .final-process-list li{
+    grid-template-columns:86px minmax(0,1fr)!important;gap:14px!important;padding:20px 0!important
+  }
+  main #process .final-process-list strong{font-size:13px!important;letter-spacing:.065em!important}
+  main #process .final-process-list h3{font-size:var(--card-title-size)!important;line-height:1.25!important}
+  main #process .final-process-list p{font-size:var(--card-body-size)!important;line-height:1.6!important}
+  main :is(#project,#scope) .optimization-lens-grid{
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:var(--card-gap)!important
+  }
+  main .optimization-lens-grid>.optimization-lens{grid-column:span 2}
+  main .optimization-lens-grid>.optimization-lens:nth-child(n+4){grid-column:span 3}
+  main #case .case-grid,main #engineering-services .seo-service-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--card-gap)!important
+  }
+  main #case .case-top{align-items:center!important;gap:12px;flex-wrap:wrap;margin-bottom:16px!important}
+  main #case .case-top>span{margin:0!important}
+  main #case .case-metric{font-size:clamp(28px,4vw,40px)!important}
+  main #case .shell .case-card>p{margin-bottom:16px!important}
+  main #case :is(.case-result,.case-result-grid){padding-top:14px!important}
+  main #case .case-result-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  main #case :is(.case-result,.case-result-grid) strong{font-size:15px!important}
+  main #cost-check .diagnosis-cta{
+    padding:var(--card-space)!important;border-radius:18px!important;gap:20px!important
+  }
+  main #cost-check .diagnosis-cta h2{font-size:clamp(26px,4vw,34px)!important;line-height:1.18!important}
+  main #cost-check .diagnosis-cta p:not(.eyebrow){font-size:16px!important;line-height:1.6!important}
+  main #cost-check .diagnosis-cta-button{min-height:48px!important;min-width:0!important}
+  main #project-request .global-projects-head{grid-template-columns:1fr;gap:0;margin-bottom:24px}
+  main #project-request .global-request-bar{
+    padding:var(--card-space);gap:20px;border-radius:18px;grid-template-columns:1fr
+  }
+  main #project-request .global-request-actions{justify-content:flex-start}
+  main #project-request .global-request-actions .btn{white-space:normal}
+  main #contact .contact-grid{align-items:stretch}
+  main #contact .contact-meta{gap:12px;margin-top:20px}
+  main #contact .contact-meta span{margin-bottom:4px;font-size:11px;color:#606060}
+  main #contact .contact-meta p{font-size:16px;line-height:1.5}
+  main #contact .contact-meta a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+  main #contact .location-map-card{min-height:0;border-radius:18px}
+  main #contact .location-map-frame{min-height:clamp(220px,46vw,330px)}
+  main #contact .location-map-head{padding:16px 18px;gap:5px}
+  main #contact .location-map-head strong{font-size:19px}
+  body .site-footer{padding-block:42px 70px}
+  body .site-footer .footer-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:28px!important
+  }
+  body .site-footer .footer-logo{width:min(176px,100%)!important}
+  body .site-footer .footer-brand .footer-info{margin-top:16px!important;gap:5px!important}
+  body .site-footer .footer-nav{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;min-height:0!important;gap:0 12px!important;
+    align-content:start!important
+  }
+  body .site-footer .footer-nav a{
+    justify-content:flex-start!important;white-space:normal!important;
+    font-size:14px!important;min-height:44px!important;color:#ddd
+  }
+}
+@media(max-width:700px){
+  main #home :is(.hero-actions,.hero-actions .btn){min-width:0}
+  #home .hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #home .hero-actions .btn{padding:10px 7px;font-size:14px;text-wrap:balance}
+  html:lang(ja) #serviceNav[data-view=optimization]+main #home h1{font-size:clamp(26px,8.1vw,52px)}
+  html:lang(en) #home .hero-actions .btn{font-size:13px}
+  main .split-grid,main .manufacturing-grid,main .contact-grid,
+  main #case .case-grid,main #engineering-services .seo-service-grid{grid-template-columns:minmax(0,1fr)}
+  main .split-grid .photo-card{aspect-ratio:1.65}
+  main :is(#overview,#optimization,#project,#scope,#project-request)
+    :is(.overview-grid,.optimization-pillar-grid,.optimization-lens-grid,.global-projects-grid){
+    grid-template-columns:minmax(0,1fr)!important
+  }
+  main :is(#project,#scope) .optimization-lens-grid>.optimization-lens{grid-column:auto}
+  main :is(#technology,#capability) .technology-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  main :is(#technology,#capability) .technology-grid{
+    --card-space:14px;--card-title-size:18px;--card-body-size:14px
+  }
+  main #process .final-process-list li{grid-template-columns:1fr!important;gap:6px!important}
+  main #project-request .global-request-actions .btn,main #contact [data-contact-open]{width:100%}
+  body .site-footer .footer-grid{grid-template-columns:1fr!important;gap:20px!important}
+  body .site-footer .footer-nav a{border-top:1px solid #ffffff24}
+  body .site-footer .footer-bottom{margin-top:16px;padding-top:16px}
+}
+@media(max-width:380px){
+  main :is(#technology,#capability) .technology-grid{grid-template-columns:minmax(0,1fr)!important}
+  #home .hero-actions .btn{font-size:13px}
+  html:not(:lang(ko)) #home .hero-actions{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:700px),(max-height:500px) and (max-width:1120px){
+  #diagnosisBot,.service-touch #diagnosisBot{
+    inset:0;width:100%;height:100vh;height:100dvh;max-height:none;
+    border-radius:0;border:0;z-index:100
+  }
+  #diagnosisBot .diagnosis-head{padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px}
+  #diagnosisBot .diagnosis-head strong{font-size:18px}
+  #diagnosisBot .diagnosis-body{padding:16px}
+  #diagnosisBot .diagnosis-actions{flex-wrap:wrap}
+  #diagnosisBot .diagnosis-foot{padding-bottom:calc(2px + env(safe-area-inset-bottom,0px))}
+  body.diagnosis-open{overflow:hidden;touch-action:auto}
+  body.diagnosis-open #serviceNav{visibility:hidden}
 }

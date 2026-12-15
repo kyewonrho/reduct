@@ -1,0 +1,160 @@
+/* Mobile portfolio. Keep all six processes on screen, including translated names. */
+body.mobile-app .portfolio{
+  padding-block:clamp(20px,4vw,38px) 44px;
+  min-height:60vh;
+}
+body.mobile-app .portfolioHead{gap:12px;flex-wrap:wrap}
+body.mobile-app .portfolioHead h1{
+  font-size:clamp(1.55rem,4.3vw,2.1rem);
+  letter-spacing:-.04em;
+}
+body.mobile-app #portfolioCount{
+  font-size:.88rem;letter-spacing:0;font-variant-numeric:tabular-nums;
+  margin:0 0 3px 2px;
+}
+body.mobile-app .portfolioHead .btn{
+  min-height:44px;padding:8px 15px;gap:6px;font-size:.94rem;
+}
+body.mobile-app .caseFilters{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
+  border:0;background:none;overflow:visible;gap:7px;
+  margin:20px 0 24px;
+}
+body.mobile-app .caseFilters button{
+  min-width:0;min-height:44px;padding:6px 4px;border-radius:9px;
+  font-size:.92rem;font-weight:600;line-height:1.25;text-wrap:balance;
+  color:#414141;background:#f2f2f2;
+}
+body.mobile-app .caseFilters button[aria-pressed=true]{background:#141414;color:white}
+body.mobile-app .caseFilters button::after{display:none}
+body.mobile-app .caseFilters button:focus-visible{outline-offset:1px}
+
+/* A square matte keeps portrait parts and panoramic tooling fully visible. */
+body.mobile-app .caseGrid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:26px clamp(12px,2vw,22px);
+}
+body.mobile-app .caseGrid article{display:flex;flex-direction:column;min-width:0}
+body.mobile-app .caseItem{margin-bottom:auto;scroll-margin-block:88px}
+body.mobile-app .caseCover{
+  aspect-ratio:1;isolation:isolate;border-radius:11px;background:#f3f3f3;
+}
+body.mobile-app .caseCover img{object-fit:contain;transform:none}
+body.mobile-app .caseQuantity{
+  inset:auto 8px 8px auto;gap:4px;padding:5px 7px;
+  border-radius:6px;font-size:.8rem;font-variant-numeric:tabular-nums;
+}
+body.mobile-app .caseLabel{margin:11px 0 3px;font-size:.84rem;color:#626262}
+body.mobile-app .caseItem strong{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
+  overflow:hidden;font-size:clamp(.98rem,2.35vw,1.12rem);
+  line-height:1.38;letter-spacing:-.026em;text-wrap:pretty;
+}
+body.mobile-app .caseTools{margin-top:11px;gap:6px;border:0}
+body.mobile-app .caseTools button{
+  flex:1;min-width:0;min-height:44px;border:1px solid #dedede;
+  font-size:.88rem;border-radius:8px;
+}
+@media(max-width:959px){
+  body.mobile-app .caseGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:699px){
+  body.mobile-app .caseGrid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:22px}
+  body.mobile-app .caseFilters{
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+    margin:17px 0 20px;
+  }
+  body.mobile-app .caseFilters button{font-size:.885rem}
+}
+@media(max-width:359px){
+  body.mobile-app .portfolioHead{gap:6px}
+  body.mobile-app .portfolioHead h1{font-size:1.4rem}
+  body.mobile-app .portfolioHead .btn{padding-inline:10px;font-size:.875rem}
+  body.mobile-app .caseGrid{column-gap:10px}
+  body.mobile-app .caseFilters button{font-size:.82rem}
+}
+
+/* Keep the quote action and the selected thumbnail reachable on long descriptions. */
+body.mobile-app dialog.caseViewer,body.mobile-app dialog.caseEditor{
+  --case-inset:max(10px,env(safe-area-inset-top,0px),env(safe-area-inset-bottom,0px));
+  --case-side:max(10px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  max-height:calc(100vh - 2 * var(--case-inset));
+  max-height:calc(100dvh - 2 * var(--case-inset));
+  max-width:calc(100vw - 2 * var(--case-side));
+  padding:0;
+}
+body.mobile-app dialog.caseViewer{width:min(860px,100vw)}
+body.mobile-app .caseTop,body.mobile-app .caseBottom{
+  background:white;gap:12px;padding:14px 20px;
+}
+body.mobile-app .caseTop>div{min-width:0}
+body.mobile-app #caseTitle{font-size:clamp(1.12rem,2.6vw,1.34rem);text-wrap:pretty}
+body.mobile-app #caseClose{margin-right:-6px;background:#f3f3f3}
+body.mobile-app .caseStage{grid-template-columns:minmax(0,1fr)}
+body.mobile-app .caseStage>img{
+  height:min(105vw,59vh,620px);
+  height:min(105vw,59dvh,620px);
+}
+body.mobile-app .caseStage button{width:46px;height:46px}
+body.mobile-app #caseBody{padding:16px 20px;margin:0;color:#393939}
+body.mobile-app .caseBottom{
+  position:sticky;bottom:0;z-index:1;border-top:1px solid #eee;flex-wrap:nowrap;
+}
+body.mobile-app #caseThumbs{
+  overflow:auto hidden;gap:9px;padding:5px;overscroll-behavior-x:contain;
+}
+body.mobile-app #caseThumbs:empty{display:none}
+body.mobile-app #caseThumbs button,body.mobile-app #caseThumbs img{width:48px;height:48px}
+body.mobile-app #caseThumbs img{object-fit:contain;background:#f3f3f3}
+body.mobile-app #caseQuote{width:auto;min-height:48px;padding-inline:18px}
+@media(max-width:600px){
+  body.mobile-app .caseTop,body.mobile-app .caseBottom{padding:12px 14px;gap:10px}
+  body.mobile-app #caseBody{padding:14px;font-size:.94rem}
+}
+@media(max-width:600px) and (min-height:481px){
+  body.mobile-app .caseBottom{display:grid;grid-template-columns:minmax(0,1fr)}
+  body.mobile-app #caseThumbs button:first-child{margin-left:auto}
+  body.mobile-app #caseThumbs button:last-child{margin-right:auto}
+  body.mobile-app #caseQuote{width:100%;margin:0;font-size:1rem}
+}
+
+/* The editor has a scrollable center and a persistent action row. */
+body.mobile-app .caseEditor .caseEditBody{min-height:0;align-content:start}
+body.mobile-app .caseEditor .caseEditFeedback{max-height:20vh;overflow:auto}
+body.mobile-app .caseEditor .caseEditActions button{min-height:48px}
+body.mobile-app .caseEditor .caseDraftImage img{object-fit:contain}
+body.mobile-app .caseEditor .caseDraftTools button{line-height:1.28}
+body.mobile-app .caseEditor .caseAddPhoto{min-height:94px}
+@media(max-width:699px){
+  body.mobile-app dialog.caseEditor{
+    --pad:max(16px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+    width:100%;height:100vh;height:100dvh;max-height:none;max-width:none;
+    border-radius:0;
+  }
+  body.mobile-app .caseEditor form{height:100%}
+  body.mobile-app .caseEditor .caseEditHead{
+    padding-block:max(8px,env(safe-area-inset-top,0px)) 8px;
+  }
+  body.mobile-app .caseEditor .caseEditBody{
+    flex:1 1 auto;padding:18px var(--pad);gap:18px;
+  }
+  body.mobile-app .caseEditor .caseEditFoot{
+    padding-block:10px max(12px,env(safe-area-inset-bottom,0px));
+  }
+  body.mobile-app .caseEditor .caseDrafts{
+    grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+  }
+  body.mobile-app .caseEditor .caseDraftImage{aspect-ratio:1.16}
+}
+@media(max-width:440px){
+  body.mobile-app .caseEditor .caseDraftTools{grid-template-columns:1fr 1fr}
+  body.mobile-app .caseEditor [data-move=cover]{
+    grid-column:1/-1;grid-row:2;border-top:1px solid #eee;
+  }
+}
+@media(max-height:480px){
+  body.mobile-app .caseEditor form{display:block;overflow:auto}
+  body.mobile-app .caseEditor .caseEditBody{overflow:visible}
+  body.mobile-app .caseBottom{position:static;padding-block:8px}
+  body.mobile-app .caseStage>img{height:65vh;height:65dvh}
+}

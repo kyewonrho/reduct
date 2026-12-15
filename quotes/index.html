@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <script src="/quotes/display.js?v=1"></script>
   <meta name="color-scheme" content="light">
   <meta name="description" content="3D 프린팅, CNC 가공, 금형 제작, 금형 설계, 사출 최적화 설계, PCB 제작 견적을 요청하세요. 도면을 첨부하고 소재와 수량을 입력해 주세요. 견적 금액과 납기는 내 견적에서 확인하세요.">
   <title>제조 견적 요청 | REDUCT</title>
@@ -26,11 +27,11 @@
   <script defer src="/quotes/mail.js?v=3"></script>
   <link rel="stylesheet" href="/quotes/estimate.css?v=1">
   <link rel="stylesheet" href="/quotes/mobile.css?v=4">
-  <script defer src="/quotes/shared-nav.js?v=1"></script>
+  <script defer src="/quotes/shared-nav.js?v=2"></script>
   <script defer src="/quotes/lang-catalog.js?v=1"></script>
   <script defer src="/quotes/lang-guide.js?v=1"></script>
   <script defer src="/quotes/lang-actions.js?v=1"></script>
-  <script defer src="/quotes/lang-board.js?v=1"></script>
+  <script defer src="/quotes/lang-board.js?v=2"></script>
   <script defer src="/quotes/i18n.js?v=1"></script>
   <script defer src="/quotes/home.js?v=1"></script>
   <script defer src="/quotes/catalog.js?v=1"></script>
@@ -43,7 +44,7 @@
   <link rel="stylesheet" href="/quotes/languages.css?v=1">
   <script defer src="/quotes/case-editor.js?v=1"></script>
   <script defer src="/quotes/cases.js?v=2"></script>
-  <script defer src="/quotes/board.js?v=13"></script>
+  <script defer src="/quotes/board.js?v=14"></script>
 </head>
 <body>
   <header class="header">
@@ -66,7 +67,7 @@
       <div><a class="brand" href="/"><img src="/quotes/reduct.svg" width="132" height="18" alt="REDUCT"></a>
       <p>주식회사 리덕트 <i></i> 사업자등록번호 561-88-04076</p>
       <p><a href="tel:07045750014">070-4575-0014</a><i></i><a href="mailto:contact@reduct.co.kr">contact@reduct.co.kr</a></p></div>
-      <div class="footlinks"><button type="button" id="installGuide" aria-haspopup="dialog">홈 화면에 추가</button><a href="/design#about">회사 소개</a><a href="#cases">제조사례</a><a href="#guide">이용 안내</a><a href="#privacy">개인정보 처리 안내</a></div>
+      <div class="footlinks"><a id="layoutSwitch" href="/m?layout=mobile">모바일 버전</a><button type="button" id="installGuide" aria-haspopup="dialog">홈 화면에 추가</button><a href="/design#about">회사 소개</a><a href="#cases">제조사례</a><a href="#guide">이용 안내</a><a href="#privacy">개인정보 처리 안내</a></div>
     </div>
   </footer>
   <dialog id="installInfo" aria-labelledby="installTitle">

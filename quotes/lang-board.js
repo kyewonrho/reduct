@@ -1,5 +1,6 @@
 'use strict'
 Object.assign(window.redTranslations ||= {}, {
+  "모바일 버전": ["Mobile site","モバイル版"],
   "님": ["","様"],
   "제조 견적 요청": ["Request a Quote","製造見積の依頼"],
   "제조 견적": ["Manufacturing Quotes","製造見積"],

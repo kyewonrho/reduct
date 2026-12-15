@@ -61,41 +61,52 @@
     const lang=document.documentElement.lang.slice(0,2)
     set(valid(lang)?lang:'ko')
     const shadow=root.shadowRoot||root.attachShadow({mode:'open'})
+    const compact=window.redDisplay?.mobile&&window.redTouch
+    document.documentElement.classList.toggle('service-touch',!!compact)
+    const accountBase=compact?'/m?lang='+lang:home()
     if(!shadow.hasChildNodes()){
-      shadow.innerHTML=`<link rel="stylesheet" href="/quotes/board.css?v=5">
-        <link rel="stylesheet" href="/quotes/mobile.css?v=4">
-        <link rel="stylesheet" href="/quotes/nav.css?v=2">
-        <header class="header"><div class="wrap headrow">
-          <a class="brand" href="${home()}" aria-label="${label('리덕트 홈페이지')}"><img src="/quotes/reduct.svg" width="164" height="22" alt="REDUCT"></a>
-          <nav aria-label="${label('주요 메뉴')}"></nav>
-          <div class="access"><div class="language"></div><div class="user"></div></div>
-        </div></header>`
+      if(compact){
+        shadow.innerHTML='<link rel="stylesheet" href="/quotes/board.css?v=5"><link rel="stylesheet" href="/quotes/nav.css?v=2"><link rel="stylesheet" href="/quotes/touch-nav.css?v=1"><div class="touchRoot"></div>'
+        root.touchNav=window.redTouch.make(shadow.querySelector('.touchRoot'),view)
+      }else{
+        shadow.innerHTML=`<link rel="stylesheet" href="/quotes/board.css?v=5">
+          <link rel="stylesheet" href="/quotes/mobile.css?v=4">
+          <link rel="stylesheet" href="/quotes/nav.css?v=2">
+          <header class="header"><div class="wrap headrow">
+            <a class="brand" href="${home()}" aria-label="${label('리덕트 홈페이지')}"><img src="/quotes/reduct.svg" width="164" height="22" alt="REDUCT"></a>
+            <nav aria-label="${label('주요 메뉴')}"></nav>
+            <div class="access"><div class="language"></div><div class="user"></div></div>
+          </div></header>`
+      }
       picker(shadow.querySelector('.language'),next=>{
         const search=new URLSearchParams(location.search)
         search.delete('lang')
         location.assign(servicePath(view,next)+(search.size?'?'+search:'')+location.hash)
       })
     }
-    const nav=shadow.querySelector('nav')
-    const user=shadow.querySelector('.user')
-    nav.innerHTML=[['board','견적 게시판'],[member?.admin?'inbox':'mine',member?.admin?'미확인 요청':'내 견적'],['guide','이용 안내'],['design','설계·금형'],['optimization','원가 최적화'],['cases','제조사례']].map(([key,text],i)=>{
-      const href=i===3||i===4?servicePath(key):home()+'#'+key
-      const count=i===1&&Number(unread)>0?` <span class="count">${Number(unread)}</span>`:''
-      return `<a href="${href}" data-nav="${key}" ${key===view?'aria-current="page"':''}>${label(text)}${count}</a>`
-    }).join('')
+    const user=shadow.querySelector(compact?'#user':'.user')
+    if(compact)root.touchNav.badges(member,unread)
+    else{
+      const nav=shadow.querySelector('nav')
+      nav.innerHTML=[['board','견적 게시판'],[member?.admin?'inbox':'mine',member?.admin?'미확인 요청':'내 견적'],['guide','이용 안내'],['design','설계·금형'],['optimization','원가 최적화'],['cases','제조사례']].map(([key,text],i)=>{
+        const href=i===3||i===4?servicePath(key):home()+'#'+key
+        const count=i===1&&Number(unread)>0?` <span class="count">${Number(unread)}</span>`:''
+        return `<a href="${href}" data-nav="${key}" ${key===view?'aria-current="page"':''}>${label(text)}${count}</a>`
+      }).join('')
+    }
     const person='<svg aria-hidden="true" width="18" height="18" class="ico"><use href="/quotes/icons.svg#UserRound"></use></svg>'
     if(!member){
-      user.innerHTML=`<a href="${home()}#login">${person}${label('로그인')}</a><a class="join" href="${home()}#signup">${label('회원가입')}</a>`
+      user.innerHTML=`<a href="${accountBase}#login">${person}${label('로그인')}</a><a class="join" href="${accountBase}#signup">${label('회원가입')}</a>`
       return
     }
-    user.innerHTML=`<a href="${home()}#${member.admin?'mail':'account'}">${person}<b></b></a><button>${label('로그아웃')}</button>`
+    user.innerHTML=`<a href="${accountBase}#${member.admin?'mail':'account'}">${person}<b></b></a><button>${label('로그아웃')}</button>`
     user.querySelector('b').textContent=member.admin?label('문의·메일'):member.name+(current==='ko'?' 님':current==='ja'?' 様':'')
     user.querySelector('button').onclick=async()=>{
       if(member.admin&&!member.operator&&!confirm(label('프로젝트 관리 화면에서도 함께 로그아웃됩니다.')))return
       try{
         const response=await fetch('/api/quotes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})})
         if(!response.ok)throw Error()
-        location.assign(home())
+        location.assign(accountBase)
       }catch{alert(label('로그아웃에 실패했습니다. 다시 시도해 주세요.'))}
     }
   }

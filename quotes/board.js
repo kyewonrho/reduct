@@ -73,9 +73,12 @@ let nextMailCheck=0
 let inbox={count:0,items:[]}, watching=0, opened=null, loadedFor='', lastSignal=''
 const timeLabel=ts=>dateLabel(ts)+' '+new Date(ts+32400000).toISOString().slice(11,16)
 function badges(){
-  const nav=$('[data-nav=mine]')
-  nav.innerHTML=(member?.admin?'미확인 요청':'내 견적')+(member&&inbox.count?' <span class="count">'+inbox.count+'</span>':'')
-  nav.href=member?.admin?'#inbox':'#mine'
+  if(window.redMobile)window.redTouch.board.badges(member,inbox.count)
+  else{
+    const nav=$('[data-nav=mine]')
+    nav.innerHTML=(member?.admin?'미확인 요청':'내 견적')+(member&&inbox.count?' <span class="count">'+inbox.count+'</span>':'')
+    nav.href=member?.admin?'#inbox':'#mine'
+  }
   const area=$('#updates')
   if(area){
     area.hidden=!member||inbox.count===0
@@ -192,6 +195,7 @@ const cards=`<section class="wrap services" aria-label="제작 방식별 견적 
   <a class="service" href="#write/${k}" title="${choices[k].name} 평균 납기  ${leadLabel(k)}"><span class="part ${k}" aria-hidden="true"></span><span class="serviceText"><strong>${choices[k].name}</strong><span class="sub">영업일 기준 <span>${k==='mold'?'T0 샘플 45일':leadTimes[k]}</span></span><span class="cta">견적 요청 ${icon('Plus',16)}</span></span></a>`).join('')}</section>`
 
 function board(mine){
+  if(window.redMobile)return window.redMobile.board(mine)
   document.title=mine?'내 견적 | REDUCT':'제조 견적 요청 | REDUCT'
   main.innerHTML=`${mine?'':hero+cards+'<div class="wrap payment">'+paymentInfo+'</div>'}<section class="wrap listings ${mine?'mine':''}" id="list">
     <div id="updates" hidden></div><div class="sectiontop"><h2>${mine?'내 견적':member?.admin?'견적 관리':'견적 요청 내역'}</h2>
@@ -221,12 +225,12 @@ async function loadBoard(mine){
     const data=await api('?'+new URLSearchParams({...filters,mine:mine?1:0}))
     if(!result.isConnected||id!==queryId)return
     member=data.member;isKnown=true;header()
-    if(!mine) $('.sectiontop h2').textContent=member?.admin?'견적 관리':'견적 요청 내역'
+    if(!mine&&!window.redMobile) $('.sectiontop h2').textContent=member?.admin?'견적 관리':'견적 요청 내역'
     let pages=Math.ceil(data.count/10),last=Math.min(pages,Math.max(5,filters.page+2))
     if(filters.page>Math.max(1,pages)){filters.page=1;return loadBoard(mine)}
     const pageNumbers=Array.from({length:Math.min(pages,5)},(_,i)=>Math.max(1,last-4)+i)
     const isEmpty=!data.items.length
-    result.innerHTML=`<div class="gridrow titles"><span>번호</span><span>제작 방식</span><span>제목</span><span>등록일</span><span>진행 상태</span></div>
+    result.innerHTML=window.redMobile?window.redMobile.list(data,pinned,mine,pages,pageNumbers):`<div class="gridrow titles"><span>번호</span><span>제작 방식</span><span>제목</span><span>등록일</span><span>진행 상태</span></div>
       ${pinned.map(n=>`<a class="gridrow notice" href="#guide/${notices.indexOf(n)}"><span class="noticeTag">${icon('Megaphone',17)}공지</span><span class="subject">${n.title}</span><span>운영자</span></a>`).join('')}
       ${data.items.map(row=>`<a class="gridrow record" href="#view/${row.id}"><span class="number">${num(row.id)}</span><span class="kind">${choices[row.kind].name}</span>
       <span class="subject"><small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title || '비공개 견적 요청입니다.')}</b>${row.mine?'<small>내 글</small>':''}</span>
@@ -456,6 +460,7 @@ function write(start){
     for(let i=files.length-1;i>=0;i--)if(!allows(kind,files[i].file))files.splice(i,1)
     if(files.length<before){fileList();fileError(choices[kind].name+'에 맞지 않는 파일을 제외했습니다. '+extensions(kind)+' 파일을 첨부해 주세요.')}
   })
+  if(window.redMobile)window.redMobile.processPicker(form,kinds.includes(start))
   function fileList(){
     $('#files').innerHTML=files.map(({file},i)=>`<div class="file">${icon('FileBox',20)}<b>${html(file.name)}</b><span>${sizeText(file.size)}</span><button type="button" data-i="${i}" aria-label="${html(file.name)} 제거">${icon('X',18)}</button></div>`).join('')
     form.querySelectorAll('[data-i]').forEach(btn=>btn.onclick=()=>{files.splice(+btn.dataset.i,1);$('#fileError').hidden=true;fileList()})
@@ -554,7 +559,7 @@ async function detail(id,current){
     <form id="reply" class="fields vertical">
       ${staff&&!q.order?'<div id="estimatePanel">'+estimateForm(q)+'</div>':''}
       <label>${staff?'담당자 답변':'추가 문의'}<textarea name="message" rows="4" maxlength="3000" required placeholder="${staff?'부가세 포함 여부, 견적 조건 또는 확인이 필요한 사항을 입력하세요.':'추가로 문의할 내용을 적어 주세요.'}"></textarea></label>
-      ${errorSlot}<div class="actions"><a class="btn" href="#${staff?'board':'mine'}">목록</a>${staff&&q.state===0?'<button id="review" class="btn" type="button">검토 시작</button>':''}<button class="btn primary" type="submit">${staff?'답변 등록':'문의 등록'}</button></div>
+      ${errorSlot}<div class="actions"><a class="btn" href="#${staff?(window.redMobile?'requests':'board'):'mine'}">목록</a>${staff&&q.state===0?'<button id="review" class="btn" type="button">검토 시작</button>':''}<button class="btn primary" type="submit">${staff?'답변 등록':'문의 등록'}</button></div>
     </form>`,'detail')
   bindOrder(q,current)
   acknowledge(q)
@@ -570,7 +575,7 @@ async function detail(id,current){
   $('#delete').onclick=async()=>{
     if($('#delete').hidden)return
     if(!await confirmAction('견적 글을 삭제할까요?',$('#downloadCert')?'발주 내역, 결제 확인 기록, 사업자등록증과 도면까지 모두 삭제되며 복구할 수 없습니다.':'첨부한 파일과 답변도 삭제되며 복구할 수 없습니다.','삭제',true))return
-    try{await post({action:'delete',id:q.id});go(staff?'board':'mine');toast('삭제했습니다.')}catch(err){toast(err.message)}
+    try{await post({action:'delete',id:q.id});go(staff?(window.redMobile?'requests':'board'):'mine');toast('삭제했습니다.')}catch(err){toast(err.message)}
   }
   main.querySelectorAll('[data-file]').forEach(el=>el.onclick=()=>download(q.id,q.files[el.dataset.file],el))
   const form=$('#reply')
@@ -617,19 +622,21 @@ async function render(){
   let route=location.hash.slice(1)||'board'
   const [view,part]=route.split('/')
   const needsMember=['write','account','mine','view','inbox'].includes(view)
-  if(!/^(board|cases|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password)(\/(mine|account|write|view|cases|mold|tooling|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
-  if((view==='mine'||view==='board') && previous!==view && previous!=='view')filters={kind:'',state:'',term:'',page:1}
+  if(!/^(board|requests|cases|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password)(\/(mine|account|write|view|cases|mold|tooling|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
+  if(view==='requests'&&!window.redMobile)return go('board')
+  if((view==='mine'||view==='board'||view==='requests') && previous!==view && (previous!=='view'||window.redMobile&&view==='board'))filters={kind:'',state:'',term:'',page:1}
   if(!member)header()
   previous=view
   window.scrollTo(0,0)
   main.innerHTML='<div class="loading" role="status">불러오는 중…</div>'
+  const active=view==='write'?'board':view==='inbox'?'mine':view==='view'?'requests':view
   document.querySelectorAll('[data-nav]').forEach(el=>{
-    if((view==='write'?'board':view==='inbox'?'mine':view)===el.dataset.nav)el.setAttribute('aria-current','page')
+    if(active===el.dataset.nav)el.setAttribute('aria-current','page')
     else el.removeAttribute('aria-current')
   })
   try{
     if(view==='cases')return await showCases(part,current)
-    if(view!=='board'&&(!isKnown||needsMember||view==='mail'||view==='staff'||view==='password')){
+    if(view!=='board'&&view!=='requests'&&(!isKnown||needsMember||view==='mail'||view==='staff'||view==='password')){
       const session=await api('?session=1')
       if(current!==generation)return
       member=session.member;header();isKnown=true
@@ -661,6 +668,14 @@ async function render(){
     $('#retry').onclick=render
   }
 }
+const switchLayout=$('#layoutSwitch')
+if(switchLayout)switchLayout.addEventListener('click',()=>{
+  const target=new URL(location.href)
+  target.pathname=window.redMobile?'/':'/m'
+  target.searchParams.set('layout',window.redMobile?'desktop':'mobile')
+  if(target.hash==='#requests')target.hash='#board'
+  switchLayout.href=target.href
+})
 window.addEventListener('hashchange',render)
 window.addEventListener('pageshow',e=>{if(e.persisted)render()})
 window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}})

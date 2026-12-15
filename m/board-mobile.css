@@ -1,0 +1,156 @@
+/* Dedicated phone home, board and tablet split view. */
+@media screen{
+ html{--top:calc(60px + env(safe-area-inset-top,0px));--bottom:calc(66px + env(safe-area-inset-bottom,0px));scroll-padding-block:calc(var(--top) + 14px) calc(var(--bottom) + 20px);text-size-adjust:100%;-webkit-text-size-adjust:100%}
+ body.mobile-app{--page-edge:max(18px,4.7vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));padding-bottom:var(--bottom);min-width:0;-webkit-tap-highlight-color:transparent}
+ .mobile-app :is(a,button,summary){touch-action:manipulation}
+ .mobile-app main{min-height:calc(100svh - var(--top) - var(--bottom) - 12px)}
+ .mobile-app .wrap{width:min(1080px,100% - var(--page-edge) - var(--page-edge))}
+ .mobile-app #newMessage,.mobile-app .toast{bottom:calc(var(--bottom) + 12px);z-index:18}
+ .mobile-app #newMessage{max-width:min(475px,92%);margin:auto}
+ .mobile-app #updates a{padding:13px 15px;margin:0 0 14px;font-size:14px}
+ .mobile-app #updates a b{white-space:nowrap}
+ .mobile-app #list{scroll-margin-top:10px}
+ .mobile-app .pages{gap:0;justify-content:center;flex-wrap:wrap}
+ .mobile-app .pages button{min-width:0;width:min(44px,14.28%);height:44px}
+ .mobile-app footer{padding-block:28px 30px}
+ .mobile-app footer>.wrap{align-items:flex-start;gap:15px}
+ .mobile-app footer .brand img{margin-bottom:12px;width:112px}
+ .mobile-app .footlinks{gap:0 16px;flex-wrap:wrap;align-items:center}
+ .mobile-app .footlinks :is(a,button){display:flex;align-items:center;min-height:42px;font-size:14px}
+ .mobile-app footer p{font-size:13px}
+ .mIntro{color:#fff;background:linear-gradient(90deg,#090909 0%,#090909f2 27%,#0a0a0ac0 52%,#08080830 90%),url(/quotes/hero.webp) 67% 54%/cover #121212;filter:grayscale(1)}
+ .mIntro .wrap{min-height:clamp(126px,32vw,178px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding-block:22px}
+ .mIntro h1{font-size:clamp(27px,7.25vw,36px);line-height:1.2;font-weight:745;letter-spacing:-.047em}
+ .mIntro p{font-size:clamp(14px,3.75vw,17px);margin-top:9px;letter-spacing:-.02em;color:#eee;font-weight:475;line-height:1.5;max-width:90%;text-shadow:0 1px 3px #000}
+ .mLanding{padding-block:22px 34px}
+ .mHead{display:flex;align-items:center;justify-content:space-between;column-gap:8px;row-gap:4px;flex-wrap:wrap}
+ .mHead h2{font-size:20px;font-weight:720;line-height:1.35;letter-spacing:-.035em}
+ .mHead .mAverage{display:flex;align-items:center;gap:5px;font-size:12.5px;letter-spacing:-.02em;color:#646464;font-weight:530}
+ .mProcesses{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+ .mProcess{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;overflow:hidden;
+   background:linear-gradient(142deg,#fafafa,#f1f1f1);border:1px solid #e8e8e8;border-radius:14px;
+   min-height:clamp(116px,30vw,150px);padding:15px;gap:4px;transition:background .15s,border-color .15s}
+ .mProcess:active{background:#ebebeb;border-color:#888}
+ .mProcess strong{font-size:clamp(16px,4.4vw,19px);font-weight:700;line-height:1.25;letter-spacing:-.04em;text-wrap:balance}
+ .mTime{font-size:13.25px;letter-spacing:-.01em;color:#5c5c5c;font-weight:520;line-height:1.4;font-variant-numeric:tabular-nums}
+ .mProcess .part{position:absolute;bottom:5%;right:4%;width:41%;max-width:84px;z-index:-1;mix-blend-mode:multiply}
+ .mProcess .part.tooling{mix-blend-mode:normal}
+ .mProcess .part.pcb{width:38%;right:6%}
+ .mNext{margin-top:auto;width:25px;height:25px;border:1px solid #d7d7d7;color:#242424;background:white;border-radius:50%;display:grid;place-items:center}
+ .mNext .ico{stroke-width:2;width:15px;height:15px}
+ .mMake .paymentNote{align-items:flex-start;margin-top:16px;line-height:1.52;font-size:13.5px;color:#484848;font-weight:500;padding-inline:1px}
+ .mMake .paymentNote .ico{width:18px;height:18px;margin-top:1px}
+ .mRequests{min-width:0}
+ .mLanding .mRequests{border-top:1px solid #ddd;margin-top:23px;padding-top:16px}
+ .mRequests .mHead>a:not(.btn){display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:550;color:#515151;min-height:44px}
+ .mRequests .mHead h1{font-size:clamp(26px,5vw,32px)}
+ .mRequests .mHead .btn{font-size:15px;min-height:44px;gap:5px;padding-inline:14px}
+ .mobile-app .wrap.mFull{max-width:810px;padding-block:26px 46px}
+ .mRequests #search{margin:20px 0 10px;width:100%;max-width:none}
+ .mRequests #search input{height:49px;font-size:16px;line-height:1.3;border-radius:11px;background:#f7f7f7;border:1px solid #e7e7e7}
+ .mRequests #search button{width:48px}
+ .mSelects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:18px}
+ .mSelects label{display:flex;align-items:center;position:relative}
+ .mSelects :is(select,#state){width:100%;min-height:46px;font-size:16px;font-weight:540;color:#202020;padding:0 32px 0 13px;appearance:none;background:white;border-radius:10px;border:1px solid #dedede;text-overflow:ellipsis}
+ .mSelects .ico{position:absolute;right:11px;pointer-events:none}
+ .mItems{border-top:1px solid #e2e2e2}
+ .mLanding .mItems{border:0}
+ .mRequest,.mNotice{padding:16px 0;display:flex;gap:6px;border-bottom:1px solid #e8e8e8}
+ .mRequest{flex-direction:column}
+ .mRequest:active,.mNotice:active{background:#f7f7f7}
+ .mMeta,.mSubject,.mFoot{display:flex;align-items:center;gap:8px}
+ .mMeta strong{font-size:16px;font-weight:680;letter-spacing:-.024em}
+ .mMeta .badge{margin-left:auto;font-size:12.5px;min-width:0;padding:4px 9px;white-space:normal;max-width:48%;line-height:1.35;text-align:center;flex:none}
+ .mMeta .newTag{font-size:11px;padding:3px 5px;border-radius:4px;background:#eee;color:#171717;font-weight:680;flex:none}
+ .mSubject{color:#404040;font-size:15px;gap:6px}
+ .mSubject .ico{color:#787878}
+ .mSubject b{font-weight:490;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+ .mFoot{font-size:13px;color:#696969;gap:10px;font-variant-numeric:tabular-nums}
+ .mFoot time{display:flex;align-items:center;gap:10px}
+ .mFoot time:before{content:'';height:10px;width:1px;background:#ddd}
+ .mFoot strong{font-weight:570;color:#151515}
+ .mNotice{align-items:center;gap:10px;font-size:14px;font-weight:565;line-height:1.45;color:#3c3c3c}
+ .mNotice .ico:last-child,.mGuide .ico:last-child{margin-left:auto;color:#767676}
+ .mNotice span,.mPrivate,.mMake .paymentNote span{overflow-wrap:anywhere;text-wrap:pretty}
+ .mEmpty{padding:36px 6px;display:grid;justify-items:center;gap:9px;font-size:15px;color:#666;text-align:center}
+ .mEmpty :is(a,button){color:#151515;font-weight:600;min-height:44px;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center}
+ .mPrivate{font-size:13px;margin-top:17px;line-height:1.45;display:flex;align-items:flex-start;gap:7px;color:#666}
+ .mPrivate .ico{margin-top:1px}
+ .mGuide{display:flex;align-items:center;gap:10px;background:#f6f6f6;margin-top:21px;border-radius:12px;padding:15px 16px;font-size:15px;font-weight:620}
+ html:not(:lang(ko)) .mProcess{min-height:145px;padding:13px;gap:4px}
+ html:not(:lang(ko)) .mProcess .part{max-width:62px;width:38%;right:6%;bottom:4%}
+ html:not(:lang(ko)) .mProcess strong{font-size:16px}
+ html:not(:lang(ko)) .mHead h2{font-size:18px}
+ html:not(:lang(ko)) .mHead .mAverage{font-size:12px}
+ html:lang(en) .mTime{font-size:12.5px}
+ html:lang(en) .mRequests .mHead .btn{font-size:14px}
+ html:lang(en) .mRequests .mHead h1{font-size:25px}
+}
+@media screen and (max-width:370px){
+ body.mobile-app{--page-edge:max(14px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+ .mProcess{padding:12px;min-height:109px;border-radius:12px}
+ .mProcess strong{font-size:15px}
+ .mProcess .part{width:38%}
+ .mTime{font-size:12px}
+ .mIntro p{max-width:100%;font-size:13.5px}
+ .mIntro .wrap{min-height:106px}
+ .mLanding{padding-top:17px}
+ .mHead h2{font-size:18px}
+ .mHead .mAverage{font-size:12px}
+ .mProcesses{gap:8px;margin-top:12px}
+ .mMake .paymentNote{font-size:13px}
+ html:not(:lang(ko)) .mProcess{min-height:133px;padding:11px}
+ html:not(:lang(ko)) .mProcess strong{font-size:14px}
+ html:not(:lang(ko)) .mTime{font-size:12px}
+ html:not(:lang(ko)) .mProcess .part{max-width:50px}
+}
+@media screen and (min-width:560px) and (max-width:749px){
+ .mProcesses{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .mProcess{min-height:135px}
+ .mProcess strong{font-size:17px}
+ .mIntro .wrap{min-height:142px}
+}
+@media screen and (min-width:750px){
+ .mLanding{display:grid;align-items:start;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:clamp(28px,4vw,58px);padding-block:36px 50px}
+ .mLanding .mRequests{margin:0;padding:0;border:0}
+ .mHead{min-height:44px}
+ .mHead h2{font-size:22px}
+ .mRequests .mHead>a:not(.btn){font-size:15px}
+ .mProcesses{gap:14px}
+ .mIntro .wrap{min-height:168px}
+ .mIntro h1{font-size:36px}
+ .mProcess{min-height:clamp(133px,14vw,156px);padding:17px;gap:5px}
+ .mProcess strong{font-size:19px}
+ .mTime{font-size:14px}
+ .mNext{width:28px;height:28px}
+ .mMake .paymentNote{font-size:14px;margin-top:20px}
+ .mLanding .mItems{border-top:1px solid #e2e2e2;margin-top:14px}
+ .mLanding .mRequest{padding:13px 0}
+ .mobile-app footer>.wrap{flex-direction:row;align-items:flex-start}
+ .mobile-app .footlinks{justify-content:flex-end;max-width:56%}
+}
+@media(hover:hover){
+ .mProcess:hover{background:#f1f1f1;border-color:#aaa}
+ .mProcess:hover .mNext{background:#131313;color:#fff;border-color:#131313}
+ .mNotice:hover,.mRequest:hover{background:#fafafa}
+}
+
+@media screen{
+ .mobile-app #write .mChosen{
+   display:flex;gap:10px;padding:9px 14px;align-items:center;
+   width:100%;min-height:60px;background:#f6f6f6;border-radius:12px;text-align:left;margin-bottom:13px
+ }
+ .mChosen .part{width:40px;flex:none;mix-blend-mode:multiply}
+ .mChosen strong{font-size:17px;line-height:1.3;letter-spacing:-.03em}
+ .mChosen span:last-of-type{margin-left:auto;flex:none;font-size:14px;font-weight:580}
+ .mChosen .ico{margin-left:-5px}
+ .mobile-app #write .mChosen[aria-expanded=true]{background:#ededed}
+}
+@media screen and (min-width:750px) and (max-width:835px){
+ .mLanding{gap:26px}
+ .mHead h2{font-size:20px}
+ .mProcess{padding:14px;min-height:127px}
+ .mProcess strong{font-size:17px}
+ .mProcess .part{max-width:65px}
+ .mIntro .wrap{min-height:146px}
+}

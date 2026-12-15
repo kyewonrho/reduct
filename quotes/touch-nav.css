@@ -1,0 +1,82 @@
+/* Shared touch controls for the quote app and the two service sites. */
+#touchShell,.touchRoot{
+  --edge:max(18px,4.7vw,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  font-size:16px;line-height:1.45;letter-spacing:-.02em;color:#161616
+}
+#touchShell{position:sticky;top:0;z-index:15}
+.touchHead{background:#090909;color:white;padding-top:env(safe-area-inset-top,0px)}
+.touchLine{width:min(1080px,100% - var(--edge) - var(--edge));display:flex;align-items:center;height:60px;margin:auto;gap:15px}
+.touchBrand{display:flex;align-items:center;flex:none;margin-right:auto;min-height:44px}
+.touchBrand img{filter:invert(1);width:clamp(99px,28vw,140px);height:auto}
+.touchUser{display:flex;align-items:center;gap:13px;font-size:14px;font-weight:610;min-width:0}
+.touchUser>*{min-height:44px;display:flex;align-items:center;gap:6px;white-space:nowrap;min-width:0}
+.touchUser>:last-child{flex:none}
+.touchUser b{font-size:inherit;font-weight:inherit;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;max-width:140px}
+.touchUser .join{position:relative;padding-inline:11px}
+.touchUser .join:before{content:'';position:absolute;inset:4px 0;border:1px solid #616161;border-radius:8px}
+.touchLine .language{flex:none}
+.touchLine .langPick{font-size:14px}
+.touchLine .langPick option{color:#111}
+.touchIcon{width:23px;height:23px;stroke:currentColor;stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.touchDock{
+  position:fixed;inset:auto 0 0;z-index:15;background:#fff;
+  padding:0 max(0px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px);
+  box-shadow:0 -1px 0 #15151516,0 -5px 18px #10101008
+}
+.touchDock>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,760px);margin:auto}
+.touchDock a,.touchDock button{
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;
+  min-height:66px;color:#747474;font-size:12px;font-weight:570;position:relative;letter-spacing:-.02em;
+  line-height:1.2;text-align:center;padding:7px 1px 6px;min-width:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.touchSymbol{display:flex;position:relative}
+.touchDock :is(a[aria-current],button[aria-current],button[aria-expanded=true]){color:#090909;font-weight:750}
+.touchDock [aria-current] .touchIcon,.touchDock a:active .touchIcon{stroke-width:2.15}
+.touchDock [aria-current]:before{content:'';position:absolute;inset:0 24% auto;height:3px;border-radius:0 0 5px 5px;background:currentColor}
+.touchDock a:active,.touchDock button:active{background:#f5f5f5}
+#touchCount{
+  position:absolute;top:-6px;left:65%;padding:0 4px;min-width:20px;
+  border:2px solid #fff;border-radius:16px;line-height:16px;background:#151515;color:#fff;
+  font-variant-numeric:tabular-nums;font-size:11px;font-weight:650
+}
+html.touch-menu-open{overflow:hidden}
+#touchMenu{
+  position:fixed;inset:auto 0 0;margin:0 auto;max-width:100%;width:min(560px,100%);border:0;
+  background:white;color:#131313;padding:0 22px calc(14px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0;
+  max-height:min(88dvh,700px);overflow:auto;overscroll-behavior:contain
+}
+#touchMenu::backdrop{background:#0009}
+.touchMenuHead{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;min-height:68px}
+#touchMenuTitle{font-weight:750;font-size:22px;letter-spacing:-.035em;margin:0}
+#dismissMenu{display:grid;place-items:center;width:44px;height:44px;margin-right:-10px}
+.touchMenuLinks h3{font-size:13px;font-weight:580;color:#717171;margin:0;padding:10px 0 4px}
+.touchMenuLinks h3:not(:first-child){margin-top:12px;padding-top:17px;border-top:1px solid #e6e6e6}
+.touchMenuLinks>a,#touchDiagnose{width:100%;display:flex;align-items:center;justify-content:space-between;font-weight:620;min-height:49px;font-size:17px}
+.touchMenuLinks>a[aria-current]{text-decoration:underline;text-underline-offset:4px}
+.touchMenuLinks .touchIcon{width:19px;color:#757575}
+.touchUtilities{display:flex;gap:20px;align-items:center;flex-wrap:wrap;border-top:1px solid #e6e6e6;padding-top:8px;margin-top:12px;color:#555;font-size:14px}
+.touchUtilities a{display:flex;align-items:center;min-height:44px}
+.touchUtilities .switchDesktop{margin-left:auto}
+@media(max-width:600px){
+ .touchUser .ico,.touchLine .langPick span{display:none}
+ .touchLine .langPick small{display:block}
+ .touchLine .langPick{gap:4px}
+ .touchLine{gap:12px}
+ .touchUser{gap:10px}
+}
+@media(max-width:375px){
+ #touchShell,.touchRoot{--edge:max(14px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px))}
+ .touchLine{gap:10px}.touchBrand img{width:clamp(80px,25vw,93px)}
+ .touchUser,.touchLine .langPick{font-size:13px;gap:7px}
+ .touchLine .langPick{gap:2px}
+ .touchUser .join{padding-inline:7px}
+ .touchDock :is(a,button){font-size:11px}
+}
+@media(min-width:701px){
+ #touchMenu{inset:0;margin:auto;border-radius:22px;height:max-content;max-height:90dvh;padding-inline:30px}
+ .touchDock a,.touchDock button{font-size:14px;flex-direction:row;gap:9px}
+ .touchDock .touchIcon{width:22px;height:22px}
+ .touchLine .langPick span{display:block}.touchLine .langPick small{display:none}
+}
+@media print{#touchShell,.touchRoot{display:none!important}}
