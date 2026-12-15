@@ -57,7 +57,7 @@
  .mLanding .mItems{border:0}
  .mRequest,.mNotice{padding:16px 0;display:flex;gap:6px;border-bottom:1px solid #e8e8e8}
  .mRequest{flex-direction:column}
- .mRequest:active,.mNotice:active{background:#f7f7f7}
+ a.mRequest:active,.mNotice:active{background:#f7f7f7}
  .mMeta,.mSubject,.mFoot{display:flex;align-items:center;gap:8px}
  .mMeta strong{font-size:16px;font-weight:680;letter-spacing:-.024em}
  .mMeta .badge{margin-left:auto;font-size:12.5px;min-width:0;padding:4px 9px;white-space:normal;max-width:48%;line-height:1.35;text-align:center;flex:none}
@@ -67,7 +67,7 @@
  .mSubject b{font-weight:490;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
  .mFoot{font-size:13px;color:#696969;gap:10px;font-variant-numeric:tabular-nums}
  .mFoot time{display:flex;align-items:center;gap:10px}
- .mFoot time:before{content:'';height:10px;width:1px;background:#ddd}
+ .mFoot time:not(:first-child):before{content:'';height:10px;width:1px;background:#ddd}
  .mFoot strong{font-weight:570;color:#151515}
  .mNotice{align-items:center;gap:10px;font-size:14px;font-weight:565;line-height:1.45;color:#3c3c3c}
  .mNotice .ico:last-child,.mGuide .ico:last-child{margin-left:auto;color:#767676}
@@ -132,7 +132,7 @@
 @media(hover:hover){
  .mProcess:hover{background:#f1f1f1;border-color:#aaa}
  .mProcess:hover .mNext{background:#131313;color:#fff;border-color:#131313}
- .mNotice:hover,.mRequest:hover{background:#fafafa}
+ .mNotice:hover,a.mRequest:hover{background:#fafafa}
 }
 
 @media screen{

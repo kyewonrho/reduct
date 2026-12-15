@@ -76,7 +76,7 @@
     }
     loadBoard(mine)
   }
-  function list(data,pinned,mine,pages,pageNumbers){
+  function list(data,pinned,mine,pages,pageNumbers,samples){
     const home=previous==='board'
     const info=pinned.map(n=>`<a class="mNotice" href="#guide/${notices.indexOf(n)}">${icon('Megaphone',16)}<span>${n.title}</span>${icon('ChevronRight',16)}</a>`).join('')
     const recent=home?data.items.slice(0,4):data.items
@@ -86,6 +86,11 @@
       <span class="mSubject">${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title||'비공개 견적 요청입니다.')}</b></span>
       <span class="mFoot"><span>No. ${num(row.id)}</span><time>${dateLabel(row.created)}</time>${row.mine?'<strong>내 글</strong>':''}</span>
     </a>`).join('')
+    const examples=samples.map(item=>`<div class="mRequest quoteSample">
+      <span class="mMeta"><strong>${choices[item.kind].name}</strong>${sampleTag}${badge(item.state)}</span>
+      <span class="mSubject"><b>${html(item.title)}</b></span>
+      <span class="mFoot">${sampleDate(item)}</span>
+    </div>`).join('')
     const filtered=filters.term||filters.kind||filters.stage
     const empty=`<div class="mEmpty">${icon('ClipboardList',27)}
       <p>${filtered?'조건에 맞는 견적 요청이 없습니다.':mine?'아직 작성한 견적 글이 없습니다.':'아직 등록된 견적 요청이 없습니다.'}</p>
@@ -96,7 +101,7 @@
        ${pageNumbers.map(p=>`<button data-page="${p}" aria-current="${p===filters.page?'page':'false'}">${p}</button>`).join('')}
        <button data-page="${filters.page+1}" aria-label="다음" ${filters.page===pages?'disabled':''}>${icon('ChevronRight')}</button>
     </div>`:''
-    return `<div class="mItems">${home?'':info}${posts||empty}${home?info:''}</div>${pager}`
+    return `<div class="mItems">${home?'':info}${(posts+examples)||empty}${home?info:''}</div>${pager}`
   }
   function processPicker(form,preselected){
     const options=form.querySelector('.radios')
