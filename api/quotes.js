@@ -10,6 +10,7 @@ const {failureCode} = require('../lib/quotes/outbox');
 const {Pricing} = require('../lib/quotes/pricing');
 const {Portfolio} = require('../lib/quotes/portfolio');
 const {Bank} = require('../lib/quotes/bank');
+const {MTouch,operator} = require('../lib/quotes/mtouch');
 
 const BODY_LIMIT = 1500000;
 function reject(message,status=400) {throw new HubError('bad_request',message,status);}
@@ -94,6 +95,7 @@ function createHandler(dependencies={}) {
       const members = new Members(hub,config,redis);
       const files = new Files(config,redis);
       const board = new Board(config,redis,files);
+      const mtouch = new MTouch(config,redis,dependencies.mtouch);
       const params = new URL(req.url,'https://local.invalid').searchParams;
       if (req.method === 'GET') {
         if (params.has('caseImage')) {
@@ -106,6 +108,10 @@ function createHandler(dependencies={}) {
           return res.end(data);
         }
         const actor = await members.current(req);
+        if (params.get('mtouchSetup')==='1') {
+          operator(actor);
+          return send(res,{configured:await mtouch.configured()});
+        }
         if (params.get('cases') === '1') {
           return send(res,{member:publicMember(actor),...await new Portfolio(config,redis).list()});
         }
@@ -125,6 +131,7 @@ function createHandler(dependencies={}) {
         }
         if (!actor) reject('로그인 후 이용해 주세요.',401);
         const record = await board.read(actor,params);
+        if (record.mine && !actor.admin && record.state===2 && await mtouch.configured()) record.mtouchEnabled=true;
         // Only the owner and staff can read a post. Reveal bank details only
         // for its submitted bank-transfer order, never on list or file routes.
         if (record.order?.payment==='transfer') record.order.bank=await new Bank(config,redis).read();
@@ -139,6 +146,11 @@ function createHandler(dependencies={}) {
       if (action === 'logout') return session(res,await members.logout(req));
       const actor = await members.current(req);
       if (!actor) reject('로그인 후 이용해 주세요.',401);
+      if (action==='mtouchSetup') return send(res,await mtouch.setup(req,actor,data,members));
+      if (action==='mtouchStart' || action==='mtouchVerify') {
+        await members.rate('mtouch:'+actor.id,actor.admin?120:30);
+        return send(res,action==='mtouchStart'?await mtouch.start(actor,data,board):await mtouch.verify(actor,data,board,members));
+      }
       if (['caseUpload','caseSave','caseDelete'].includes(action)) {
         if (!actor.admin || !actor.operator) reject('운영자 로그인이 필요합니다.',403);
         await members.rate('portfolio:'+actor.id,300);
@@ -161,8 +173,9 @@ function createHandler(dependencies={}) {
         return send(res,{id},201);
       }
       if (['reply','review','delete','order','confirmOrder','startProduction','confirmPayment','reportTransfer',
-        'shipOrder','completeOrder'].includes(action)) {
+        'shipOrder','completeOrder','confirmAndStart'].includes(action)) {
         await members.rate('update:'+actor.id,actor.admin ? 300 : 60);
+        if (action==='order' && data.payment==='card' && data.card?.method==='mtouch') await mtouch.required();
         if (action === 'order' && data.payment === 'transfer' && !await new Bank(config,redis).read()) {
           reject('계좌이체를 준비 중입니다. 담당자에게 문의해 주세요.',503);
         }

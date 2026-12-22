@@ -121,6 +121,15 @@
       ]
     },
     {
+      "source": "/quotes/checkout",
+      "headers": [
+        { "key": "Cache-Control", "value": "private, no-store, max-age=0" },
+        { "key": "X-Robots-Tag", "value": "noindex, noarchive, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Content-Security-Policy", "value": "default-src 'none'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; frame-src https://svcapi.mtouch.com; connect-src 'self'; worker-src 'none'; upgrade-insecure-requests" }
+      ]
+    },
+    {
       "source": "/reductai",
       "headers": [
         {
@@ -365,6 +374,9 @@
     "api/arc-chat.py": { "maxDuration": 300, "includeFiles": "reductai-lang35.bin" },
     "api/arc-voice.py": { "maxDuration": 300 },
     "api/quotes.js": {
+      "maxDuration": 30
+    },
+    "api/mtouch.js": {
       "maxDuration": 30
     },
     "api/project-hub.js": {

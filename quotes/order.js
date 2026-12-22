@@ -2,12 +2,15 @@
 
 const cancellationGuide='결제 완료 이후 제조 착수 시 취소가 불가능합니다.'
 const transferTiming='입금 후 3시간 이내에 입금을 확인하고 제작을 시작합니다.'
-const cardTiming='결제 정보 입력 후 3시간 이내에 카드 승인을 확인하고 제작을 시작합니다.'
-const cardRemoval='결제 확인 후 담당자가 ‘제조 시작’을 누르면 결제 요청에 입력한 상품명, 이름, 전화번호, 이메일(명세서 발급용 포함)이 자동 삭제됩니다. 원본 견적과 결제 금액, 처리 시각은 유지됩니다.'
+const cardTiming='카드 승인이 확인되면 즉시 제조를 시작합니다.'
+const cardRemoval='제조 시작과 동시에 결제 요청용 상품명, 이름, 전화번호와 이메일을 삭제합니다. 원본 견적과 결제 금액, 거래번호, 처리 시각은 유지됩니다.'
+const mtouchPrivacy='엠터치 결제 시 케이원피에스에 주문번호, 금액, 상품명, 이름, 전화번호와 이메일을 전달합니다. 카드번호와 유효기간은 엠터치 결제창에만 입력하며 리덕트에 저장되지 않습니다.'
+const checkoutLabel='발주하고 카드결제'
+const checkoutUrl=id=>'/quotes/checkout?lang='+window.redNav.lang+'#'+id
 const pricedReply=q=>q.replies.filter(r=>r.reviewer&&r.amount).at(-1)
 function orderEvent(q,staff){
   const o=q.order
-  return staff?Math.max(q.created,o?.created||0,o?.reportedAt||0):
+  return staff?Math.max(q.created,o?.created||0,o?.reportedAt||0,o?.card?.method==='mtouch'?o.productionAt||0:0):
     Math.max(o?.confirmedAt||0,o?.paidAt||0,o?.productionAt||0,o?.shippedAt||0,o?.completedAt||0)
 }
 const lastEvent=q=>Math.max(q.replies.at(-1)?.created||q.created,orderEvent(q,true),orderEvent(q,false))
@@ -50,9 +53,10 @@ function orderForm(q,quote){
         </div>
       </fieldset>
       <fieldset id="cardInfo" aria-describedby="cardRemovalNotice" hidden disabled>
-        <legend>카드 수기결제 요청</legend>
-        <p class="orderHint">발주 신청만으로는 결제되지 않습니다. 리덕트 담당자가 엠터치에서 수기결제를 진행합니다.</p>
-        <p class="orderHint">이 화면에서는 카드번호와 유효기간을 받지 않습니다. 견적 글이나 첨부파일에도 남기지 마세요.</p>
+        <legend>${q.mtouchEnabled?'엠터치 수기결제':'카드 수기결제 요청'}</legend>
+        ${q.mtouchEnabled?`<div class="payNotice"><strong>${icon('CreditCard',18)} 카드번호와 유효기간 입력</strong>
+          <p>발주를 확인하면 엠터치 결제창이 열립니다. 카드번호와 유효기간을 입력하고 결제를 완료해 주세요.</p></div>`:
+          '<p class="orderHint">발주 신청만으로는 결제되지 않습니다. 리덕트 담당자가 엠터치에서 수기결제를 진행합니다.</p>'}
         <div class="pair">
           <label>구매 상품명<input name="product" required maxlength="100" value="${html(q.title)}"></label>
           <label>결제금액<input readonly value="${money(quote.amount)}"></label>
@@ -67,7 +71,7 @@ function orderForm(q,quote){
           <strong>${icon('ShieldCheck',17)}결제 요청 정보 자동 삭제</strong>
           <p>${cardRemoval}</p>
         </div>
-        <div class="payNotice"><strong>${cardTiming}</strong><p>담당자가 결제 방법을 안내합니다. 승인이 거절되면 제작이 보류됩니다.</p></div>
+        <div class="payNotice"><strong>${cardTiming}</strong><p>${q.mtouchEnabled?mtouchPrivacy:'담당자가 결제 방법을 안내합니다. 승인이 거절되면 제작이 보류됩니다.'}</p></div>
       </fieldset>
       <p class="noCancel">${cancellationGuide}</p>
       <div class="consent"><label class="check"><input type="checkbox" name="agree" required>발주 조건과 개인정보 수집·이용에 동의합니다. (필수)</label>
@@ -84,6 +88,7 @@ function paymentPanel(q,staff){
   const amount=money(o.amount)
   const method=card?'카드결제 · '+(card.method==='sms'?'SMS 결제':'수기결제'):'계좌이체'
   const manual=card?.method==='manual'&&!paid&&staff
+  const online=card?.method==='mtouch'&&!paid
   let action='',next=''
   if(q.state===8 && o.shippedAt){
     if(staff){
@@ -95,11 +100,13 @@ function paymentPanel(q,staff){
       next='제품을 발송한 후 배송 시작을 눌러 주세요.'
       action='배송 시작'
     }
+  }else if(online){
+    next=staff?'엠터치 승인 대기 중입니다. 승인 확인 후 자동으로 제조를 시작합니다.':'이미 결제했다면 다시 결제하지 말고 카드사 승인 내역을 확인해 주세요.'
   }else if(card){
     if(!paid){
       if(started)next=staff?'고객에게 카드 결제를 진행하고 실제 승인 결과를 확인해 주세요.':'카드 승인 확인 중입니다.'
       else next=staff?'엠터치에서 실제 승인을 확인한 후 결제 확인을 눌러 주세요.':cardTiming
-      if(staff)action='결제 확인'
+      if(staff)action=manual&&!started?'결제 확인 및 제조 시작':'결제 확인'
     }else if(!started){
       next=staff?'명세서 발급용 이메일을 확인하고 제조를 시작해 주세요.':'카드 승인이 확인되었습니다. 제조 시작을 기다리고 있습니다.'
       if(staff)action='제조 시작'
@@ -139,14 +146,25 @@ function paymentPanel(q,staff){
         <a id="openMtouch" href="https://svc.mtouch.com/" target="_blank" rel="noopener noreferrer" class="btn">${icon('CreditCard',18)}엠터치 열기</a>
       </div>
     </div>`:''}
+    ${online&&!staff?`<div class="orderNext"><strong>${cardTiming}</strong>
+      <button id="resumeMtouch" class="btn primary" type="button">엠터치에서 결제하기</button></div>`:''}
+    ${online&&staff&&member.operator?`<details class="orderBreakdown"><summary>엠터치 승인 결과 다시 확인</summary>
+      <form id="verifyMtouch" class="fields vertical" autocomplete="off">
+        <p class="orderHint">엠터치에서 이미 승인된 거래번호만 입력해 주세요. 추가 결제는 발생하지 않습니다.</p>
+        <label>엠터치 거래번호<input id="mtouchTrx" required maxlength="13" pattern="[A-Za-z0-9_\\-]{1,13}" autocomplete="off"></label>
+        <div class="actions"><a class="btn" href="https://svc.mtouch.com/" target="_blank" rel="noopener noreferrer">엠터치 열기</a>
+        <button class="btn primary" type="submit">승인 결과 다시 확인</button></div>
+      </form></details>`:''}
     ${next?`<div class="orderNext"><strong>${next}</strong>
       ${action?`<button id="paymentAction" type="button" class="btn primary">${action}</button>`:''}</div>`:''}
-    ${card&&!paid&&!started&&staff?`<p class="orderHint">${cardTiming}</p>`:''}
+    ${card&&!online&&!paid&&!started&&staff?`<p class="orderHint">${cardTiming}</p>`:''}
     ${card&&paid&&!started?`<p class="orderHint">${cardRemoval}</p>`:''}
     ${card&&started&&!card.name?'<p class="orderHint">카드 결제 요청에 입력한 개인정보를 삭제했습니다.</p>':''}
     ${!card&&paid&&!started?transferGuide():''}
     <dl class="rows">
       ${row('발주 일시',timeLabel(o.created))}
+      ${o.trackId?row('결제 주문번호',o.trackId,true):''}
+      ${o.trxId?row('엠터치 거래번호',o.trxId,true):''}
       ${o.lead?row('예상 납기',o.lead):''}
       ${card?.name?row('구매 상품명',card.product,true)+row('고객 이름',card.name,true)+row('전화번호',card.phone)+(card.email?row('고객 이메일',card.email,true):'')+
         (card.statementEmail?row('명세서 발급용 이메일',card.statementEmail,true):''):''}
@@ -177,6 +195,22 @@ function bindOrder(q,current){
   if(!o)return bindOrderForm(q,quote,current,zone)
   const cert=$('#downloadCert')
   cert.onclick=()=>download(q.id,o.certificate,cert)
+  const resume=$('#resumeMtouch')
+  if(resume)resume.onclick=async()=>{
+    if(await confirmAction('카드 결제를 진행할까요?','이미 결제했다면 다시 결제하지 말고 카드사 승인 내역을 확인해 주세요.','엠터치에서 결제하기')&&resume.isConnected){
+      location.assign(checkoutUrl(q.id))
+    }
+  }
+  const verify=$('#verifyMtouch')
+  if(verify)verify.onsubmit=async event=>{
+    event.preventDefault()
+    if(verify.inert)return
+    verify.inert=true
+    try{
+      await post({action:'mtouchVerify',id:q.id,trxId:$('#mtouchTrx').value.trim()})
+      await refreshOrder(q.id,current,'카드 승인을 확인하고 제조를 시작했습니다.')
+    }catch(e){toast(e.message)}finally{verify.inert=false}
+  }
   const copy=$('#copyAccount')
   if(copy)copy.onclick=async()=>{
     try{await navigator.clipboard.writeText(o.bank.account.replaceAll('-',''));toast('계좌번호를 복사했습니다.')}
@@ -190,6 +224,7 @@ function bindOrder(q,current){
     q.state===3&&o.payment==='transfer'?['confirmOrder','발주 접수를 확인할까요?','고객에게 발주 확인을 알립니다. 실제 입금 확인과 제조 시작은 별도입니다.','발주를 확인했습니다.']:
     q.state===8?['completeOrder','거래를 완료할까요?','고객이 제품을 받았다면 거래완료로 표시해 주세요.','거래를 완료했습니다.']:
     q.state===5&&o.paidAt?['shipOrder','배송을 시작할까요?','제품을 발송했다면 배송중으로 표시해 주세요.','배송중으로 변경했습니다.']:
+    q.state===3&&o.card?.method==='manual'?['confirmAndStart','결제 확인 및 제조 시작',amount+'\n엠터치에서 실제 승인을 확인한 경우에만 진행하세요. 제조를 시작하면 결제 요청용 연락처가 삭제됩니다.','카드 승인을 확인하고 제조를 시작했습니다.']:
     o.card&&o.paidAt?['startProduction','제조를 시작할까요?',cardRemoval+'\n'+cancellationGuide,'제조를 시작하고 카드 결제 요청 정보를 삭제했습니다.']:
     o.paidAt?['startProduction','제조를 시작할까요?',amount+' 입금 확인이 완료되었습니다. '+cancellationGuide,'제조를 시작했습니다.']:
     ['confirmPayment',o.card?'카드 승인이 완료됐나요?':'실제 입금을 확인하셨나요?',o.card?
@@ -200,7 +235,7 @@ function bindOrder(q,current){
     button.disabled=true
     try{await post({action,id:q.id})}
     catch(err){toast(err.message);button.disabled=false;return}
-    if(action==='startProduction'&&o.card){
+    if((action==='startProduction'||action==='confirmAndStart')&&o.card){
       // Discard the temporary billing fields even if the refresh is interrupted.
       o.card={method:o.card.method}
       if(zone.isConnected)zone.textContent=done
@@ -235,7 +270,7 @@ function bindOrderForm(q,quote,current,zone){
     const card=radio.value==='card'
     cardInfo.hidden=cardInfo.disabled=!card
     $('#transferInfo').hidden=card
-    button.textContent=card?'발주 및 결제 요청':'발주 신청'
+    button.textContent=card?(q.mtouchEnabled?checkoutLabel:'발주 및 결제 요청'):'발주 신청'
     error.hidden=true
   }
   let item
@@ -251,7 +286,8 @@ function bindOrderForm(q,quote,current,zone){
     if(card&&!/^[a-z0-9_+%'-]+(?:\.[a-z0-9_+%'-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(statementEmail.trim()))return fail('명세서 발급용 이메일 주소를 확인해 주세요.')
     const summary=money(quote.amount)+' · '+(card?'카드결제\n'+cardTiming+'\n명세서 발급용 이메일\n'+statementEmail.trim():
       '계좌이체\n발주 후 표시되는 계좌로 이체해 주세요.\n'+transferTiming)
-    const label=card?'발주 및 결제 요청':'발주 신청'
+    const online=card&&q.mtouchEnabled
+    const label=card?(online?checkoutLabel:'발주 및 결제 요청'):'발주 신청'
     if(!await confirmAction('이 견적으로 발주할까요?',summary+'\n'+cancellationGuide,label)||!form.isConnected)return
     pending=true;form.inert=true;error.hidden=true
     try{
@@ -259,10 +295,11 @@ function bindOrderForm(q,quote,current,zone){
       const [certificate]=await upload([item],'certificate',n=>button.textContent='사업자등록증 전송 중 '+n+'%')
       button.textContent='발주 접수 중…'
       await post({action:'order',id:q.id,quoteAt:quote.created,certificate,payment,agree:true,
-        ...(card?{card:{method:'manual',product,name,phone,email,statementEmail:statementEmail.trim()}}:{})})
+        ...(card?{card:{method:online?'mtouch':'manual',product,name,phone,email,statementEmail:statementEmail.trim()}}:{})})
     }catch(err){fail(err.message);return}
     finally{pending=false;form.inert=false;button.textContent=label}
     button.disabled=true
+    if(online&&current===generation&&form.isConnected)return location.assign(checkoutUrl(q.id))
     try{await refreshOrder(q.id,current,card?'카드 결제를 요청했습니다. 승인 확인 후 제작을 시작합니다.':'발주를 접수했습니다. 입금 계좌를 확인해 주세요.')}
     catch{fail('발주는 접수되었습니다. 새로고침해 내역을 확인해 주세요.')}
   }

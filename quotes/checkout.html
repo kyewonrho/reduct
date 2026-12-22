@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>카드결제 | REDUCT</title>
+  <link rel="icon" href="/quotes/favicon.svg">
+  <link rel="stylesheet" href="/quotes/checkout.css?v=1">
+  <script defer src="/quotes/checkout.js?v=1"></script>
+  <script defer src="/quotes/vendor/mtouch/clientside.js" integrity="sha384-PoyP8kNtUodpo8ZdbGwWVkiGcT7OvF2GO70cLlV8dziRM+cgydCOBGYdhDtgAXG4"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="/quotes/reduct.svg" width="138" height="18" alt="REDUCT">
+      <span id="heading">카드결제</span>
+    </header>
+    <section aria-live="polite" aria-atomic="true">
+      <div class="indicator" aria-hidden="true"></div>
+      <h1 id="status">엠터치 결제창을 여는 중입니다</h1>
+      <p id="description">카드번호와 유효기간은 엠터치 결제창에 입력해 주세요.</p>
+    </section>
+    <div class="actions">
+      <button type="button" id="retryVerify" hidden>승인 결과 다시 확인</button>
+      <button type="button" id="returnOrder">발주 내역으로 돌아가기</button>
+    </div>
+    <noscript>결제하려면 JavaScript를 켜고 발주 내역으로 돌아가 주세요.</noscript>
+  </main>
+</body>
+</html>

@@ -48,7 +48,7 @@ const paymentInfo='<div class="paymentNote">'+icon('CreditCard',21)+'<span>'+pay
 const questions=[
   {title:'견적을 받은 뒤 어떻게 발주하나요?',text:'내 견적에서 금액이 등록된 글을 열고 발주하기를 누르세요. 사업자등록증을 첨부하고 계좌이체나 카드결제를 선택하세요.\n\n'+cancellationGuide},
   {title:'계좌이체 후 언제 제조를 시작하나요?',text:'발주 내역의 하나은행 계좌로 송금한 다음 이체 완료 버튼을 눌러 주세요.\n'+transferTiming},
-  {title:'카드 결제가 가능한가요?',text:paymentNote+'\n\n'+cardTiming+'\n담당자가 결제 방법을 안내합니다. 승인이 거절되면 제작이 보류됩니다.'},
+  {title:'카드 결제가 가능한가요?',text:paymentNote+'\n\n'+cardTiming+'\n카드번호와 유효기간은 엠터치 결제창에만 입력해 주세요.'},
   {title:'제작 방식별 평균 납기는 얼마인가요?',text:kinds.map(k=>choices[k].name+'　'+leadLabel(k)).join('\n')+'\n\n의뢰하신 건의 납기는 내 견적에서 확인하세요.'},
   {title:'금형 설계만 의뢰할 수 있나요?',text:toolingText+' 평균 납기는 '+leadLabel('tooling')+'입니다.'},
   {title:'사출 최적화 설계는 어떤 서비스인가요?',text:designText},
@@ -68,7 +68,7 @@ function toast(str){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,4000)
 }
 async function api(query='', data){
-  const response=await fetch('/api/quotes'+query,{cache:'no-store',credentials:'same-origin',
+  const response=await fetch('/api/quotes'+query,{cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',
     ...(data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})})
   const result=await response.json().catch(()=>null)
   if(!response.ok || !result){
@@ -283,6 +283,7 @@ const orderPrivacy='<p>발주와 정산을 위해 사업자등록증, 결제 방
 const privacyText=`<p>주식회사 리덕트는 회원 식별과 로그인에 이름, 이메일, 비밀번호를 사용합니다. 회사명은 선택 사항이며 비밀번호는 복원할 수 없는 해시로 저장합니다. 회원 정보는 탈퇴할 때 삭제합니다.</p>
 <p>견적 검토와 답변, 가입 이메일로 보내는 답변 알림을 위해 회원 정보 중 이름, 회사명, 이메일과 게시글, 제작 사양, 첨부 도면을 이용합니다. 전화번호는 선택 사항입니다. 글과 첨부파일은 글을 삭제할 때 함께 지웁니다. 등록하지 않은 임시 첨부파일은 1시간 후 만료됩니다.</p>
 ${orderPrivacy}
+<p>${mtouchPrivacy}</p>
 <p>필수 정보 제공에 동의하지 않으면 회원가입 또는 견적 요청을 할 수 없습니다. 열람·정정·삭제 문의는 <a href="mailto:contact@reduct.co.kr">contact@reduct.co.kr</a>로 보내 주세요.</p>`
 const consent=`<div class="consent"><label class="check"><input type="checkbox" name="agree" required>개인정보 수집 및 이용에 동의합니다. (필수)</label><details><summary>내용 보기</summary>${privacyText}</details></div>`
 function auth(signup,target='board'){
@@ -323,13 +324,14 @@ function auth(signup,target='board'){
   }
 }
 function staffLogin(target='board',hub=false){
-  if(member?.admin&&(target!=='cases'||member.operator))return go(target)
+  if(member?.admin&&(!['cases','payment'].includes(target)||member.operator))return go(target)
   shell(hub?'프로젝트 관리 로그인':'운영자 로그인',hub?'기존 프로젝트 관리 비밀번호를 입력해 주세요.':'견적 게시판 운영자 전용입니다.',`<form id="staff" class="fields vertical" method="post">
     ${hub?'':'<label>운영자 아이디<input name="username" maxlength="80" autocomplete="username" required></label>'}
     <label>비밀번호<input type="password" name="password" maxlength="256" autocomplete="current-password" required></label>
     ${errorSlot}<button type="submit" class="btn primary big">로그인</button>
     <button type="button" class="textbtn" id="otherLogin">${hub?'운영자 계정으로 로그인':'프로젝트 관리 비밀번호로 로그인'}</button>
     <a class="textbtn" href="#board">게시판으로 돌아가기</a></form>`,'auth')
+  $('#otherLogin').hidden=target==='payment'
   $('#otherLogin').onclick=()=>staffLogin(target,!hub)
   $('#staff').onsubmit=async e=>{
     e.preventDefault()
@@ -799,7 +801,7 @@ async function render(){
   let route=location.hash.slice(1)||'board'
   const [view,part]=route.split('/')
   const needsMember=['write','account','mine','view','inbox'].includes(view)
-  if(!/^(board|requests|cases|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password)(\/(mine|account|write|view|cases|mold|tooling|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
+  if(!/^(board|requests|cases|mine|login|signup|guide|privacy|write|view|account|inbox|staff|mail|password|payment)(\/(mine|account|write|view|cases|mold|tooling|print|cnc|design|pcb|new|\d+)){0,3}$/.test(route)){go('board');return}
   if(view==='requests'&&!window.redMobile)return go('board')
   if((view==='mine'||view==='board'||view==='requests') && previous!==view && (previous!=='view'||window.redMobile&&view==='board'))filters={kind:'',stage:'',term:'',page:1}
   if(!member)header()
@@ -813,7 +815,7 @@ async function render(){
   })
   try{
     if(view==='cases')return await showCases(part,current)
-    if(view!=='board'&&view!=='requests'&&(!isKnown||needsMember||view==='mail'||view==='staff'||view==='password')){
+    if(view!=='board'&&view!=='requests'&&(!isKnown||needsMember||view==='mail'||view==='staff'||view==='password'||view==='payment')){
       const session=await api('?session=1')
       if(current!==generation)return
       member=session.member;header();isKnown=true
@@ -825,6 +827,12 @@ async function render(){
     }
     if(view==='staff')return staffLogin(part==='cases'?'cases':/^\d+$/.test(part)?'view/'+part:'board')
     if(view==='password')return member?.admin?operatorPassword():staffLogin('password')
+    if(view==='payment'){
+      if(!member?.operator)return staffLogin('payment')
+      shell('엠터치 카드결제 설정','',`<section class="mail-queue" id="mtouchSetup"></section>
+        <div class="actions"><a href="#mail" class="btn">문의·메일</a><a class="btn" href="#board">견적 게시판</a></div>`,'mail-admin')
+      return await mtouchSetup.mount($('#mtouchSetup'))
+    }
     if(view==='mail'){
       if(!member?.admin)return staffLogin(route)
       return await showMail(/^\d+$/.test(part)?Number(part):1)

@@ -4,8 +4,8 @@
 // board continues to group requests using the existing catalog filters.
 const progressLabels=['견적문의','견적검토','제작 착수','배송중','제작완료']
 function quoteProgressIndex(q){
-  // Both payment methods wait at 7 until staff explicitly start production.
-  // Older card orders already in production retain their recorded stage.
+  // Verified MTouch orders move directly to 5. Older approvals and
+  // confirmed bank transfers can still wait for manual production at 7.
   if(!Number.isInteger(q.state))return -1
   return [0,1,1,1,1,2,1,1,3,4][q.state]??-1
 }

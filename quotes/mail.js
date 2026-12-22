@@ -153,7 +153,7 @@ async function showMail(page=1) {
         ${page<pages?`<a aria-label="다음 페이지" href="#mail/${page+1}">${icon('ChevronRight',18)}</a>`:''}
       </nav>`:''}
     </section>
-    <div class="actions">${member.operator?'<a class="btn" href="#password">운영자 비밀번호 변경</a>':''}<a class="btn" href="#board">견적 게시판</a></div>`,'mail-admin')
+    <div class="actions">${member.operator?'<a class="btn" href="#payment">엠터치 카드결제 설정</a><a class="btn" href="#password">운영자 비밀번호 변경</a>':''}<a class="btn" href="#board">견적 게시판</a></div>`,'mail-admin')
 
   const area=$('.mail-admin')
   let busy=false
