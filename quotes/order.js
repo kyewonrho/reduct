@@ -1,9 +1,8 @@
 'use strict'
 
 const cancellationGuide='결제 완료 이후 제조 착수 시 취소가 불가능합니다.'
-const transferHours='평일 09:00~18:00 · 토요일 08:00~15:00'
-const transferTiming='운영시간 내 1시간 이내에 입금을 확인합니다.'
-const cardTiming=amount=>'결제 요청 후 영업시간 기준 1~2시간 이내에 ['+money(amount)+']이 결제됩니다.'
+const transferTiming='입금 후 3시간 이내에 입금을 확인하고 제작을 시작합니다.'
+const cardTiming='결제 정보 입력 후 3시간 이내에 카드 승인을 확인하고 제작을 시작합니다.'
 const pricedReply=q=>q.replies.filter(r=>r.reviewer&&r.amount).at(-1)
 function orderEvent(q,staff){
   const o=q.order
@@ -17,7 +16,7 @@ function jumpToEvent(q){
   $(target)?.scrollIntoView({block:target==='#orderZone'?'start':'center'})
 }
 function transferGuide(){
-  return `<div class="bankHours"><strong>입금 확인 시간</strong><p>${transferHours}</p><p>${transferTiming}</p></div>`
+  return `<div class="bankHours"><strong>${transferTiming}</strong></div>`
 }
 function orderItems(q,quote){
   if(quote?.lines?.length)return quoteLines(quote)
@@ -45,7 +44,7 @@ function orderForm(q,quote){
         <div class="methodChoices"><label><input type="radio" required name="payment" value="transfer">계좌이체</label>
           <label><input type="radio" required name="payment" value="card">카드결제</label></div>
         <div id="transferInfo" hidden>
-          <p>발주 후 하나은행 입금 계좌가 표시됩니다. 이체 후 <b>이체 완료</b> 버튼을 눌러 주세요. 입금 확인 후 제조를 시작합니다.</p>
+          <p>발주 후 하나은행 입금 계좌가 표시됩니다. 이체 후 <b>이체 완료</b> 버튼을 눌러 주세요.</p>
           ${transferGuide()}
         </div>
       </fieldset>
@@ -61,9 +60,12 @@ function orderForm(q,quote){
           <label>고객 이름<input name="name" autocomplete="name" required maxlength="50" value="${html(d.name)}"></label>
           <label>고객 전화번호<input name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="010-0000-0000" value="${html(d.phone)}"></label>
         </div>
-        <label>고객 이메일 <small>선택</small><input name="email" type="email" autocomplete="email" maxlength="254" value="${html(d.email)}"></label>
-        <p class="orderHint">카드번호, 유효기간, 비밀번호는 입력하지 마세요.</p>
-        <div class="payNotice"><strong>${cardTiming(quote.amount)}</strong><p>결제 요청과 동시에 제조를 시작합니다. 카드 결제는 담당자가 별도로 진행합니다.</p></div>
+        <div class="pair">
+          <label>고객 이메일 <small>선택</small><input name="email" type="email" autocomplete="section-contact email" maxlength="254" value="${html(d.email)}"></label>
+          <label>명세서 발급용 이메일 <small>필수</small><input name="statementEmail" type="email" required autocomplete="section-statement billing email" maxlength="254" value="${html(d.email)}"></label>
+        </div>
+        <p class="orderHint">카드번호와 유효기간은 결제사 화면에서만 입력해 주세요.</p>
+        <div class="payNotice"><strong>${cardTiming}</strong><p>담당자가 결제 방법을 안내합니다. 승인이 거절되면 제작이 보류됩니다.</p></div>
       </fieldset>
       <p class="noCancel">${cancellationGuide}</p>
       <div class="consent"><label class="check"><input type="checkbox" name="agree" required>발주 조건과 개인정보 수집·이용에 동의합니다. (필수)</label>
@@ -92,8 +94,9 @@ function paymentPanel(q,staff){
     }
   }else if(card){
     if(!paid){
-      next=staff?'고객에게 카드 결제를 진행하고 실제 승인 결과를 확인해 주세요.':cardTiming(o.amount)
-      if(staff)action='결제 확인'
+      if(started)next=staff?'고객에게 카드 결제를 진행하고 실제 승인 결과를 확인해 주세요.':'카드 승인 확인 중입니다.'
+      else next=staff?'카드 승인을 확인한 뒤 제작을 시작해 주세요.':cardTiming
+      if(staff)action=started?'결제 확인':'승인 확인 및 제작 시작'
     }
   }else if(!paid){
     if(o.reportedAt){
@@ -111,7 +114,7 @@ function paymentPanel(q,staff){
     next=staff?'입금이 확인되었습니다. 제조를 시작해 주세요.':'입금이 확인되었습니다. 제조 시작을 기다리고 있습니다.'
     if(staff)action='제조 시작'
   }
-  const paymentState=paid?(card?'결제 완료':'입금 확인 완료'):card?'결제 요청 접수':o.reportedAt?'입금 확인 대기':'이체 대기'
+  const paymentState=paid?(card?'결제 완료':'입금 확인 완료'):card?'카드 승인 대기':o.reportedAt?'입금 확인 대기':'이체 대기'
   const f=o.certificate
   return `<section class="orderBox">
     <div class="orderHead"><div><h2>발주 내역</h2><strong>${amount}</strong></div>${detailBadge(q)}</div>
@@ -125,10 +128,13 @@ function paymentPanel(q,staff){
     </div>`}
     ${next?`<div class="orderNext"><strong>${next}</strong>
       ${action?`<button id="paymentAction" type="button" class="btn primary">${action}</button>`:''}</div>`:''}
+    ${card&&!paid&&!started&&staff?`<p class="orderHint">${cardTiming}</p>`:''}
+    ${!card&&paid&&!started?transferGuide():''}
     <dl class="rows">
       ${row('발주 일시',timeLabel(o.created))}
       ${o.lead?row('예상 납기',o.lead):''}
-      ${card?row('구매 상품명',card.product,true)+row('고객 이름',card.name,true)+row('전화번호',card.phone)+(card.email?row('이메일',card.email):''):''}
+      ${card?row('구매 상품명',card.product,true)+row('고객 이름',card.name,true)+row('전화번호',card.phone)+(card.email?row('고객 이메일',card.email,true):'')+
+        (card.statementEmail?row('명세서 발급용 이메일',card.statementEmail,true):''):''}
       ${o.reportedAt?row('이체 완료 알림',timeLabel(o.reportedAt)):''}
       ${paid?row(card?'결제 확인':'입금 확인',timeLabel(paid)):''}
       ${started?row('제조 시작',timeLabel(started)):''}
@@ -165,10 +171,12 @@ function bindOrder(q,current){
   const amount=money(o.amount)
   const [action,title,message,done]=!staff?
     ['reportTransfer','이체를 완료하셨나요?',amount+'을 이체하셨다면 입금 확인을 요청해 주세요.','입금 확인을 요청했습니다.']:
-    q.state===3?['confirmOrder','발주 접수를 확인할까요?','고객에게 발주 확인을 알립니다. 실제 입금 확인과 제조 시작은 별도입니다.','발주를 확인했습니다.']:
+    q.state===3&&o.payment==='transfer'?['confirmOrder','발주 접수를 확인할까요?','고객에게 발주 확인을 알립니다. 실제 입금 확인과 제조 시작은 별도입니다.','발주를 확인했습니다.']:
     q.state===8?['completeOrder','거래를 완료할까요?','고객이 제품을 받았다면 거래완료로 표시해 주세요.','거래를 완료했습니다.']:
     q.state===5&&o.paidAt?['shipOrder','배송을 시작할까요?','제품을 발송했다면 배송중으로 표시해 주세요.','배송중으로 변경했습니다.']:
     o.paidAt?['startProduction','제조를 시작할까요?',amount+' 입금 확인이 완료되었습니다. '+cancellationGuide,'제조를 시작했습니다.']:
+    o.card&&!o.productionAt?['confirmPayment','카드 승인을 확인하고 제작을 시작할까요?',
+      amount+'의 카드 승인을 확인한 경우에만 눌러 주세요. 이 버튼으로 결제가 실행되지는 않습니다.','카드 승인을 확인하고 제작을 시작했습니다.']:
     ['confirmPayment',o.card?'카드 승인이 완료됐나요?':'실제 입금을 확인하셨나요?',o.card?
       amount+'의 카드 승인을 확인한 경우에만 눌러 주세요. 이 버튼으로 결제가 실행되지는 않습니다.':
       '하나은행 계좌에 '+amount+'이 입금된 경우에만 눌러 주세요. 제조 시작은 다음 단계에서 직접 진행합니다.',o.card?'결제 완료로 표시했습니다.':'입금을 확인했습니다.']
@@ -214,12 +222,15 @@ function bindOrderForm(q,quote,current,zone){
   form.onsubmit=async e=>{
     e.preventDefault()
     if(pending)return
-    const {payment,method,product,name,phone,email}=Object.fromEntries(new FormData(form))
+    const {payment,method,product,name,phone,email,statementEmail}=Object.fromEntries(new FormData(form))
     const file=form.elements.certificate.files[0]
     if(!file?.size||file.size>5*1024*1024||!/\.(pdf|png|jpe?g)$/i.test(file.name))return fail('5MB 이하의 사업자등록증 PDF, JPG 또는 PNG 파일을 첨부해 주세요.')
     const card=payment==='card'
     if(card&&!/^\+?\d(?:[ -]?\d){7,14}$/.test(phone.trim()))return fail('고객 전화번호를 숫자 8~15자리로 입력해 주세요.')
-    const summary=card?cardTiming(quote.amount)+'\n결제 요청과 동시에 제조를 시작합니다.':money(quote.amount)+' · 계좌이체\n발주 후 표시되는 계좌로 이체해 주세요.'
+    if(card&&email.trim()&&!/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/.test(email.trim()))return fail('결제 이메일 주소를 확인해 주세요.')
+    if(card&&!/^[a-z0-9_+%'-]+(?:\.[a-z0-9_+%'-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(statementEmail.trim()))return fail('명세서 발급용 이메일 주소를 확인해 주세요.')
+    const summary=money(quote.amount)+' · '+(card?'카드결제\n'+cardTiming+'\n명세서 발급용 이메일\n'+statementEmail.trim():
+      '계좌이체\n발주 후 표시되는 계좌로 이체해 주세요.\n'+transferTiming)
     const label=card?'발주 및 결제 요청':'발주 신청'
     if(!await confirmAction('이 견적으로 발주할까요?',summary+'\n'+cancellationGuide,label)||!form.isConnected)return
     pending=true;form.inert=true;error.hidden=true
@@ -228,11 +239,11 @@ function bindOrderForm(q,quote,current,zone){
       const [certificate]=await upload([item],'certificate',n=>button.textContent='사업자등록증 전송 중 '+n+'%')
       button.textContent='발주 접수 중…'
       await post({action:'order',id:q.id,quoteAt:quote.created,certificate,payment,agree:true,
-        ...(card?{card:{method,product,name,phone,email}}:{})})
+        ...(card?{card:{method,product,name,phone,email,statementEmail:statementEmail.trim()}}:{})})
     }catch(err){fail(err.message);return}
     finally{pending=false;form.inert=false;button.textContent=label}
     button.disabled=true
-    try{await refreshOrder(q.id,current,card?'결제를 요청하고 제조를 시작했습니다.':'발주를 접수했습니다. 입금 계좌를 확인해 주세요.')}
+    try{await refreshOrder(q.id,current,card?'카드 결제를 요청했습니다. 승인 확인 후 제작을 시작합니다.':'발주를 접수했습니다. 입금 계좌를 확인해 주세요.')}
     catch{fail('발주는 접수되었습니다. 새로고침해 내역을 확인해 주세요.')}
   }
 }

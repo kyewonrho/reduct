@@ -46,9 +46,9 @@ const notices=[
 const paymentNote='모두의창업 및 기타 정부과제, 법인카드 등 모든 카드 결제가 가능합니다.'
 const paymentInfo='<div class="paymentNote">'+icon('CreditCard',21)+'<span>'+paymentNote+'</span></div>'
 const questions=[
-  {title:'견적을 받은 뒤 어떻게 발주하나요?',text:'내 견적에서 금액이 등록된 글을 열고 발주하기를 누르세요. 사업자등록증을 첨부하고 계좌이체나 카드결제를 선택하세요. 카드결제는 요청과 동시에 제조를 시작합니다.\n\n'+cancellationGuide},
-  {title:'계좌이체 후 언제 제조를 시작하나요?',text:'발주 내역의 하나은행 계좌로 송금한 다음 이체 완료 버튼을 눌러 주세요. 담당자가 입금을 확인한 후 제조를 시작합니다.\n\n입금 확인 시간　'+transferHours+'\n'+transferTiming},
-  {title:'카드 결제가 가능한가요?',text:paymentNote},
+  {title:'견적을 받은 뒤 어떻게 발주하나요?',text:'내 견적에서 금액이 등록된 글을 열고 발주하기를 누르세요. 사업자등록증을 첨부하고 계좌이체나 카드결제를 선택하세요.\n\n'+cancellationGuide},
+  {title:'계좌이체 후 언제 제조를 시작하나요?',text:'발주 내역의 하나은행 계좌로 송금한 다음 이체 완료 버튼을 눌러 주세요.\n'+transferTiming},
+  {title:'카드 결제가 가능한가요?',text:paymentNote+'\n\n'+cardTiming+'\n담당자가 결제 방법을 안내합니다. 승인이 거절되면 제작이 보류됩니다.'},
   {title:'제작 방식별 평균 납기는 얼마인가요?',text:kinds.map(k=>choices[k].name+'　'+leadLabel(k)).join('\n')+'\n\n의뢰하신 건의 납기는 내 견적에서 확인하세요.'},
   {title:'금형 설계만 의뢰할 수 있나요?',text:toolingText+' 평균 납기는 '+leadLabel('tooling')+'입니다.'},
   {title:'사출 최적화 설계는 어떤 서비스인가요?',text:designText},
@@ -273,7 +273,7 @@ function showError(message){
   if(!p)return toast(message)
   p.textContent=message;p.hidden=false;p.scrollIntoView({block:'nearest'})
 }
-const orderPrivacy='<p>발주와 정산을 위해 사업자등록증, 결제 방법, 발주 내역을 수집합니다. 카드 결제 요청 시 상품명, 고객 이름과 전화번호를 사용하며 이메일은 선택 사항입니다. 작성자와 담당자만 볼 수 있으며 글 삭제 시 함께 삭제됩니다. 동의를 거부하면 발주할 수 없습니다. 발주 후 삭제 문의는 contact@reduct.co.kr로 보내 주세요.</p>'
+const orderPrivacy='<p>발주와 정산을 위해 사업자등록증, 결제 방법, 발주 내역을 수집합니다. 카드 결제 요청에는 상품명, 고객 이름, 전화번호, 명세서 발급용 이메일이 필요합니다. 별도의 연락용 이메일은 선택 사항입니다. 작성자와 담당자만 볼 수 있으며 글 삭제 시 함께 삭제됩니다. 동의를 거부하면 발주할 수 없습니다. 발주 후 삭제 문의는 contact@reduct.co.kr로 보내 주세요.</p>'
 const privacyText=`<p>주식회사 리덕트는 회원 식별과 로그인에 이름, 이메일, 비밀번호를 사용합니다. 회사명은 선택 사항이며 비밀번호는 복원할 수 없는 해시로 저장합니다. 회원 정보는 탈퇴할 때 삭제합니다.</p>
 <p>견적 검토와 답변, 가입 이메일로 보내는 답변 알림을 위해 회원 정보 중 이름, 회사명, 이메일과 게시글, 제작 사양, 첨부 도면을 이용합니다. 전화번호는 선택 사항입니다. 글과 첨부파일은 글을 삭제할 때 함께 지웁니다. 등록하지 않은 임시 첨부파일은 1시간 후 만료됩니다.</p>
 ${orderPrivacy}
