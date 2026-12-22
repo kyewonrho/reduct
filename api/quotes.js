@@ -33,7 +33,10 @@ async function body(req) {
     if (Buffer.isBuffer(data)) data = data.toString('utf8');
     if (typeof data === 'string') data = JSON.parse(data);
     if (!data || typeof data !== 'object' || Array.isArray(data)) reject('요청 형식을 확인해 주세요.');
-    if (Buffer.byteLength(JSON.stringify(data)) > (['upload','caseUpload'].includes(data.action) ? BODY_LIMIT : 50000)) {
+    // Six independent notes of 3,000 Korean characters alone exceed 50 KB.
+    const limit = ['upload','caseUpload'].includes(data.action) ? BODY_LIMIT :
+      data.action === 'create' && Array.isArray(data.items) ? 150000 : 50000;
+    if (Buffer.byteLength(JSON.stringify(data)) > limit) {
       reject('요청 크기를 줄여 주세요.',413);
     }
     return data;

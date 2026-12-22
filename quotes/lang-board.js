@@ -1,5 +1,16 @@
 'use strict'
 Object.assign(window.redTranslations ||= {}, {
+  "견적 품목": ["Quote items","見積品目"],
+  "품목 추가": ["Add item","品目を追加"],
+  "품목 삭제": ["Remove item","品目を削除"],
+  "품목명": ["Item name","品目名"],
+  "예) 하우징 상판": ["e.g. Housing lid","例）筐体の上蓋"],
+  "품목별로 제작 방식과 사양을 입력하고 도면을 첨부해 주세요.": ["Choose a process, enter the specifications and attach drawings for each item.","品目ごとに製作方法と仕様を入力し、図面を添付してください。"],
+  "전체 첨부파일": ["All attachments","添付ファイルの合計"],
+  "전체 품목 합계 6개, 20MB": ["Up to 6 files and 20 MB across all items","全品目で最大6ファイル、合計20MB"],
+  "이 품목을 삭제할까요?": ["Remove this item?","この品目を削除しますか？"],
+  "이 품목의 사양과 첨부파일이 함께 삭제됩니다.": ["The specifications and attachments for this item will be removed.","この品目の仕様と添付ファイルが削除されます。"],
+  "품목은 1~6개까지 등록할 수 있습니다.": ["Include 1 to 6 items.","品目は1〜6件まで登録できます。"],
   "모바일 버전": ["Mobile site","モバイル版"],
   "님": ["","様"],
   "제조 견적 요청": ["Request a Quote","製造見積の依頼"],
@@ -263,6 +274,7 @@ Object.assign(window.redTranslations ||= {}, {
   "AL6061 판재 가공 · 아노다이징": ["Machined and anodized 6061 aluminum plates","AL6061板材の切削・アルマイト処理"],
 })
 ;(window.redPatterns ||= []).push(
+  [/^품목 (\d+)$/,'Item $1','品目 $1'],
   [/^사진 (\d+)$/,'Photo $1','写真$1'],
   [/^사진 (\d+)장$/,'$1 photos','写真$1枚'],
   [/^미확인 견적·발주·문의 (\d+)건$/,'Unread quotes, orders and inquiries ($1)','未確認の見積・発注・お問い合わせ $1件'],

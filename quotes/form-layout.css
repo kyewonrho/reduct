@@ -44,22 +44,6 @@
   .mobile-app .auth .switch+.switch{margin-top:0}
   .mobile-app .auth .textbtn{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
 
-  /* The three request sections use the same sequence as the keyboard focus order. */
-  .mobile-app #write{counter-reset:request-section}
-  .mobile-app #write>fieldset{
-    counter-increment:request-section;
-    min-inline-size:0;margin-bottom:var(--section-space);padding-top:var(--section-space)
-  }
-  .mobile-app #write>fieldset:first-of-type{padding-top:0;border:0}
-  .mobile-app #write>fieldset>legend{
-    display:flex;align-items:center;gap:9px;font-size:1.17rem;line-height:1.35;margin-bottom:14px
-  }
-  .mobile-app #write>fieldset>legend::before{
-    content:counter(request-section);display:grid;place-items:center;flex:none;
-    width:24px;height:24px;border-radius:50%;background:#181818;color:#fff;
-    font-size:.85rem;line-height:1;font-weight:680;letter-spacing:0
-  }
-  .mobile-app #write>fieldset>legend small{font-weight:560;font-size:.81rem;color:#666}
   .mobile-app #write .radios,.mobile-app #orderForm .methodChoices{
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px
   }
@@ -87,7 +71,7 @@
   }
   .mobile-app #write .timeline .ico{width:17px;height:17px;margin-top:2px}
   .mobile-app #write .timeline strong{font-size:inherit}
-  .mobile-app #write #timeline{font-size:inherit;text-wrap:pretty}
+  .mobile-app #write .timeline span{font-size:inherit;text-wrap:pretty}
   .mobile-app #write .info,.mobile-app #write .paymentNote{
     align-items:flex-start;gap:9px;padding:13px 14px;margin-bottom:18px;
     font-size:.92rem;line-height:1.55
@@ -95,19 +79,19 @@
   .mobile-app #write :is(.info,.paymentNote) .ico{margin-top:2px;width:19px;height:19px}
 
   /* One large tap target for the native file picker, with formats beneath it. */
-  .mobile-app #write #drop{
+  .mobile-app #write .drop{
     flex-flow:row wrap;align-items:center;justify-content:center;gap:6px 8px;
     padding:18px 10px;background:#f8f8f8;border:1px dashed #a3a3a3
   }
-  .mobile-app #write #drop>.ico{margin:0;width:23px;height:23px}
-  .mobile-app #write #drop>strong{display:none}
-  .mobile-app #write #drop>b{
+  .mobile-app #write .drop>.ico{margin:0;width:23px;height:23px}
+  .mobile-app #write .drop>strong{display:none}
+  .mobile-app #write .drop>b{
     order:1;background:transparent;border:0;padding:0;margin:0;min-height:0;
     font-size:1rem;font-weight:680
   }
-  .mobile-app #write #drop>span{order:2;flex-basis:100%;line-height:1.5}
-  .mobile-app #write #drop span{font-size:.875rem;color:#565656}
-  .mobile-app #write #drop.drag,.mobile-app #write #drop:active{border-color:#141414;background:#efefef}
+  .mobile-app #write .drop>span{order:2;flex-basis:100%;line-height:1.5}
+  .mobile-app #write .drop span{font-size:.875rem;color:#565656}
+  .mobile-app #write .drop.drag,.mobile-app #write .drop:active{border-color:#141414;background:#efefef}
   .mobile-app #write .format{margin:4px 0 -10px}
   .mobile-app #write .transfer{margin:8px 0 0}
   .mobile-app #write .muted{font-size:.91rem;line-height:1.6;margin:0 0 18px}
@@ -179,7 +163,7 @@
 @media screen and (min-width:640px){
   .mobile-app #write .radios{grid-template-columns:repeat(3,minmax(0,1fr))}
   .mobile-app #write .radios label,.mobile-app #orderForm .methodChoices label{padding:13px 16px}
-  .mobile-app #write #drop{padding-block:24px}
+  .mobile-app #write .drop{padding-block:24px}
   .mobile-app .inner:not(.mail-admin) .actions .btn{min-width:116px}
   .mobile-app .inner:not(.mail-admin) .actions .primary{min-width:185px}
 }

@@ -19,6 +19,15 @@ function jumpToEvent(q){
 function transferGuide(){
   return `<div class="bankHours"><strong>입금 확인 시간</strong><p>${transferHours}</p><p>${transferTiming}</p></div>`
 }
+function orderItems(q,quote){
+  if(quote?.lines?.length)return quoteLines(quote)
+  return `<ul class="orderItems">${(q.items||[q]).map(({kind,details:d,name})=>`<li>
+    ${name?`<b translate="no">${html(name)}</b>`:''}
+    <span>${choices[kind].name}${kind==='print'?' · '+html(d.option):''}</span>
+    <span translate="no">${html(d.material)}</span>
+    <span>${d.quantity.toLocaleString('ko-KR')}${quantityUnit(kind)}</span>
+  </li>`).join('')}</ul>`
+}
 function orderForm(q,quote){
   const d=q.details
   return `<section class="orderBox">
@@ -26,7 +35,8 @@ function orderForm(q,quote){
       <button class="btn primary" id="openOrder" aria-expanded="false" aria-controls="orderForm">발주하기</button>
     </div>
     <form class="fields" id="orderForm" hidden>
-      <p class="orderSummary">${choices[q.kind].name}${q.kind==='print'?' · '+html(d.option):''} · <span translate="no">${html(d.material)}</span> · ${d.quantity.toLocaleString('ko-KR')}${quantityUnit(q.kind)}${quote.lead?' · 납기 '+html(quote.lead):''}</p>
+      ${orderItems(q,quote)}
+      ${quote.lead?`<p class="orderSummary">예상 납기　<span translate="no">${html(quote.lead)}</span></p>`:''}
       <label>사업자등록증 <small>필수 · PDF, JPG, PNG 한 개 · 최대 5MB</small>
         <input type="file" name="certificate" required accept=".pdf,.jpeg,.jpg,.png,application/pdf,image/jpeg,image/png">
       </label>
@@ -66,6 +76,7 @@ function orderForm(q,quote){
 }
 function paymentPanel(q,staff){
   const o=q.order,card=o.card,bank=o.bank,paid=o.paidAt,started=o.productionAt
+  const quoted=q.replies.find(reply=>reply.created===o.quoteAt&&reply.amount)
   const amount=money(o.amount)
   const method=card?'카드결제 · '+(card.method==='sms'?'SMS 결제':'비인증 결제'):'계좌이체'
   let action='',next=''
@@ -105,6 +116,7 @@ function paymentPanel(q,staff){
   return `<section class="orderBox">
     <div class="orderHead"><div><h2>발주 내역</h2><strong>${amount}</strong></div>${badge(q.state)}</div>
     <p class="orderSummary">${method} · <b>${paymentState}</b></p>
+    ${quoted?.lines?.length||q.items?.length>1?`<details class="orderBreakdown"><summary>발주 품목</summary>${orderItems(q,quoted)}</details>`:''}
     ${card||paid?'':`<div class="bankPanel">
       ${bank?`<div class="bankTop"><div>${html(bank.bank)} · 예금주 ${html(bank.holder)}<strong>${html(bank.account)}</strong></div>
         <button id="copyAccount" class="btn" type="button">계좌 복사</button></div>`:

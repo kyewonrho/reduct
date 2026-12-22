@@ -29,7 +29,7 @@ Object.assign(window.redTranslations ||= {}, {
   "사출 최적화 설계는 어떤 서비스인가요?": ["What does injection molding optimization include?","射出成形向け設計最適化とはどのようなサービスですか？"],
   "PCB 제작용 거버 파일은 어떻게 준비하나요?": ["How should I prepare Gerber files for PCB fabrication?","PCB製造用のガーバーデータはどのように準備しますか？"],
   "견적은 어떻게 요청하나요?": ["How do I request a quote?","見積を依頼するにはどうすればよいですか？"],
-  "로그인 후 제작 방식을 선택하고 도면을 첨부하세요. 소재와 수량을 입력한 뒤 ‘비공개 글 등록’을 누르세요. 공법이 다르면 글을 따로 작성해 주세요.": ["Sign in, select a manufacturing process and attach your drawings. Enter the material and quantity, then select “Post privately”. Submit a separate post for each process.","ログイン後、製作方法を選んで図面を添付してください。材料と数量を入力し、「非公開で投稿」を押します。製作方法が異なる場合は、別々に投稿してください。"],
+  "로그인 후 품목별로 제작 방식, 도면, 소재와 수량을 입력하세요. ‘품목 추가’로 다른 공법의 품목도 함께 작성할 수 있습니다. 전체 첨부파일은 최대 6개, 합계 20MB입니다. 확인 후 ‘비공개 글 등록’을 누르세요.": ["Sign in and enter the process, drawings, material and quantity for each item. Use “Add item” to include different processes in one request. Attach up to 6 files totaling 20 MB, then select “Post privately”.","ログインして品目ごとに製作方法、図面、材料、数量を入力します。「品目を追加」で異なる製作方法もまとめて依頼できます。添付は全体で最大6ファイル、合計20MBまでです。確認後、「非公開で投稿」を押してください。"],
   "도면과 견적 금액은 누가 볼 수 있나요?": ["Who can see my drawings and quoted price?","図面と見積金額は誰が閲覧できますか？"],
   "신청자와 담당자만 제목, 본문, 첨부파일, 답변을 볼 수 있습니다. 전체 목록에는 접수번호, 제작 방식, 등록일, 진행 상태가 표시됩니다.": ["Only you and REDUCT staff can see the title, message, attachments and replies. The public list shows the request number, manufacturing process, submission date and status.","件名、本文、添付ファイル、返信は依頼者と担当者のみ閲覧できます。公開一覧には受付番号、製作方法、投稿日、進捗状況が表示されます。"],
   "견적 답변은 어디에서 확인하나요?": ["Where can I see the response to my quote request?","見積の回答はどこで確認できますか？"],

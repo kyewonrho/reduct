@@ -3,6 +3,7 @@
 Object.assign(window.redTranslations ||= {}, {
   // Orders and payments
   '발주 금액':['Order total','発注金額'],
+  '발주 품목':['Order items','発注品目'],
   '발주하기':['Place order','発注する'],
   '사업자등록증':['Business registration certificate','事業者登録証'],
   '필수 · PDF, JPG, PNG 한 개 · 최대 5MB':['Required · One PDF, JPG or PNG · Up to 5 MB','必須 · PDF、JPG、PNGのいずれか1ファイル · 5 MBまで'],
@@ -106,6 +107,23 @@ Object.assign(window.redTranslations ||= {}, {
   '견적 계산':['Quote calculator','見積計算'],
   '담당자 전용':['Staff only','担当者専用'],
   '견적 금액 입력 방식':['Quote pricing method','見積金額の入力方法'],
+  '품목별 입력':['By item','品目別入力'],
+  '품목별 견적':['Itemized quote','品目別見積'],
+  '품목명 입력 또는 선택':['Type or select','入力または選択'],
+  '품목명은 첨부파일 이름에서 선택하거나 직접 입력하세요.':['Choose a name from the attached files or enter an item name.','品目名は添付ファイル名から選択するか、直接入力してください。'],
+  '견적 품목은 1~30개까지 등록할 수 있습니다.':['Include 1 to 30 items per quote.','見積品目は1〜30件まで登録できます。'],
+  '품목별 금액의 합계와 견적 금액이 일치하지 않습니다.':['Item subtotals do not match the quote total.','品目の小計の合算が見積金額と一致しません。'],
+  '단가: 올바른 범위의 숫자를 입력하세요.':['Enter a valid unit price.','単価は有効な範囲の数値を入力してください。'],
+  '단가':['Unit price','単価'],
+  '단가 (원)':['Unit price (KRW)','単価（ウォン）'],
+  '소계':['Subtotal','小計'],
+  '합계':['Total','合計'],
+  '품목별로 수량과 단가를 입력할 수 있습니다.':['Enter a quantity and unit price for each item.','品目ごとに数量と単価を入力できます。'],
+  '전체 품목의 예상 납기를 입력해 주세요.':['Enter the lead time for all items.','全品目の予定納期を入力してください。'],
+  '모든 품목의 수량을 반영한 견적 총액을 입력하세요.':['Enter the total for all items and quantities.','全品目の数量を含む見積総額を入力してください。'],
+  '품목명을 입력해 주세요.':['Enter the item name.','品目名を入力してください。'],
+  '품목명, 수량, 단가와 견적 합계를 확인해 주세요.':['Check item names, quantities, unit prices and the total.','品目名、数量、単価と見積合計をご確認ください。'],
+  '견적 합계는 999,999,999,999원까지 입력할 수 있습니다.':['The quote total cannot exceed KRW 999,999,999,999.','見積合計の上限は999,999,999,999ウォンです。'],
   '달러 총액 환산':['Convert USD total','米ドル総額を換算'],
   '원화 직접 입력':['Enter KRW','ウォンで直接入力'],
   '공급사 견적 총액 (USD)':['Supplier total (USD)','仕入先の見積総額（USD）'],
@@ -247,6 +265,7 @@ Object.assign(window.redTranslations ||= {}, {
 });
 
 (window.redPatterns ||= []).push(
+  [/^견적 품목 (\d+)$/,'Quote item $1','見積品目$1'],
   // Preserve the actual account holder and any custom lead-time text.
   [/^납기 (.+)$/,'Lead time $1','納期 $1'],
   [/^예금주 (.+)$/,'Account holder $1','口座名義 $1'],

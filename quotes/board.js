@@ -50,7 +50,7 @@ const questions=[
   {title:'금형 설계만 의뢰할 수 있나요?',text:toolingText+' 평균 납기는 '+leadLabel('tooling')+'입니다.'},
   {title:'사출 최적화 설계는 어떤 서비스인가요?',text:designText},
   {title:'PCB 제작용 거버 파일은 어떻게 준비하나요?',text:pcbText},
-  {title:'견적은 어떻게 요청하나요?',text:'로그인 후 제작 방식을 선택하고 도면을 첨부하세요. 소재와 수량을 입력한 뒤 ‘비공개 글 등록’을 누르세요. 공법이 다르면 글을 따로 작성해 주세요.'},
+  {title:'견적은 어떻게 요청하나요?',text:'로그인 후 품목별로 제작 방식, 도면, 소재와 수량을 입력하세요. ‘품목 추가’로 다른 공법의 품목도 함께 작성할 수 있습니다. 전체 첨부파일은 최대 6개, 합계 20MB입니다. 확인 후 ‘비공개 글 등록’을 누르세요.'},
   {title:'도면과 견적 금액은 누가 볼 수 있나요?',text:'신청자와 담당자만 제목, 본문, 첨부파일, 답변을 볼 수 있습니다. 전체 목록에는 접수번호, 제작 방식, 등록일, 진행 상태가 표시됩니다.'},
   {title:'견적 답변은 어디에서 확인하나요?',text:'로그인 후 내 견적에서 작성한 글을 여세요. 견적이 완료되면 해당 글에서 금액, 납기와 답변을 확인할 수 있습니다. 새 답변은 게시판을 열어 두면 자동으로 표시되고, 다시 로그인하면 내 견적에서도 확인할 수 있습니다. 추가로 궁금한 사항은 같은 글에 댓글로 남겨 주세요.'},
   {title:'소재가 정해지지 않아도 되나요?',text:'소재란에 ‘협의 필요’라고 입력해 주세요. 요청 사항에는 부품의 용도와 사용 환경, 필요한 강도나 내열성 등을 적어 주세요.'},
@@ -201,6 +201,10 @@ const hero=`<section class="hero"><div class="wrap">
 const cards=`<section class="wrap services" aria-label="제작 방식별 견적 요청">${kinds.map(k=>`
   <a class="service" href="#write/${k}" title="${choices[k].name} 평균 납기  ${leadLabel(k)}"><span class="part ${k}" aria-hidden="true"></span><span class="serviceText"><strong>${choices[k].name}</strong><span class="sub">영업일 기준 <span>${k==='mold'?'T0 샘플 45일':leadTimes[k]}</span></span><span class="cta">견적 요청 ${icon('Plus',16)}</span></span></a>`).join('')}</section>`
 
+function processLabel(row){
+  const kind=row.kinds?.includes(filters.kind)?filters.kind:row.kind
+  return choices[kind].name+(row.kinds?.length>1?' <small>+'+(row.kinds.length-1)+'</small>':'')
+}
 function board(mine){
   if(window.redMobile)return window.redMobile.board(mine)
   document.title=mine?'내 견적 | REDUCT':'제조 견적 요청 | REDUCT'
@@ -239,7 +243,7 @@ async function loadBoard(mine){
     const isEmpty=!data.items.length
     result.innerHTML=window.redMobile?window.redMobile.list(data,pinned,mine,pages,pageNumbers):`<div class="gridrow titles"><span>번호</span><span>제작 방식</span><span>제목</span><span>등록일</span><span>진행 상태</span></div>
       ${pinned.map(n=>`<a class="gridrow notice" href="#guide/${notices.indexOf(n)}"><span class="noticeTag">${icon('Megaphone',17)}공지</span><span class="subject">${n.title}</span><span>운영자</span></a>`).join('')}
-      ${data.items.map(row=>`<a class="gridrow record" href="#view/${row.id}"><span class="number">${num(row.id)}</span><span class="kind">${choices[row.kind].name}</span>
+      ${data.items.map(row=>`<a class="gridrow record" href="#view/${row.id}"><span class="number">${num(row.id)}</span><span class="kind">${processLabel(row)}</span>
       <span class="subject"><small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title || '비공개 견적 요청입니다.')}</b>${row.mine?'<small>내 글</small>':''}</span>
       <time>${dateLabel(row.created)}</time><span>${badge(row.state)}</span></a>`).join('')}
       ${isEmpty?`<div class="empty">${icon('ClipboardList',32)}<p>${filters.term||filters.stage||filters.kind?'조건에 맞는 견적 요청이 없습니다.':mine?'아직 작성한 견적 글이 없습니다.':'아직 등록된 견적 요청이 없습니다.'}</p>${filters.term||filters.stage||filters.kind?'<button class="textbtn" id="reset">검색 조건 초기화</button>':'<a class="textbtn" href="#write">첫 견적 요청하기</a>'}</div>`:''}
@@ -257,7 +261,7 @@ async function loadBoard(mine){
 
 const errorSlot='<p class="error" role="alert" hidden></p>'
 function showError(message){
-  const p=$('.error')
+  const p=$('#write > .error')||$('.error')
   if(!p)return toast(message)
   p.textContent=message;p.hidden=false;p.scrollIntoView({block:'nearest'})
 }
@@ -372,9 +376,9 @@ function guide(selected){
 const optionField=(title,name,options)=>`<div><label>${title}<select name="${name}" required>
   <option value="">선택해 주세요</option>${[...options,'협의 필요','직접 입력'].map(v=>`<option>${v}</option>`).join('')}</select></label>
   <input class="custom" aria-label="${title} 직접 입력" name="${name}Text" maxlength="100" hidden placeholder="직접 입력해 주세요"></div>`
-function printMethodField(){
+function printMethodField(id){
   return `<fieldset class="printMethods"><legend>출력 방식 <small>필수</small></legend>
-    <div class="radios">${printMethods.map(code=>`<label><input type="radio" name="option" value="${code}" required>${code}</label>`).join('')}</div>
+    <div class="radios">${printMethods.map(code=>`<label><input type="radio" name="method${id}" value="${code}" required>${code}</label>`).join('')}</div>
   </fieldset>`
 }
 const chunkBytes=1048576
@@ -389,10 +393,11 @@ async function upload(items,kind,report){
   let sent=0
   for(const item of items){
     const {file,key}=item
+    item.attempted=true
     if(!item.sent || Date.now()-item.sent>3000000){
       for(let offset=0,index=0;offset<file.size;offset+=chunkBytes,index++){
         const slice=file.slice(offset,offset+chunkBytes)
-        await post({action:'upload',kind,key,name:file.name,size:file.size,index,data:await dataOf(slice)})
+        await post({action:'upload',kind:kind||item.kind,key,name:file.name,size:file.size,index,data:await dataOf(slice)})
         sent+=slice.size;report(Math.floor(sent*100/total))
       }
       item.sent=Date.now()
@@ -401,134 +406,244 @@ async function upload(items,kind,report){
   return items.map(x=>x.key)
 }
 function write(start){
-  let kind=kinds.includes(start)?start:'mold'
+  const initial=kinds.includes(start)?start:'mold'
   shell('견적 글쓰기','작성자와 담당자만 열람할 수 있는 비공개 글입니다.',`
   <form id="write" class="fields">
-    <fieldset><legend>제작 방식</legend>
-      <div class="radios">${kinds.map(k=>`<label><input type="radio" name="kind" value="${k}" ${k===kind?'checked':''}>${choices[k].name}</label>`).join('')}</div>
-      <div class="timeline">${icon("Clock",19)} <strong>평균 납기</strong> <span id="timeline"></span></div>
-      <div class="info" id="moldInfo" hidden>${icon('Box',22)}<p></p></div>
+    <div class="pair requestContact">
       <label>제목<input name="title" required maxlength="100" placeholder="예) 센서 하우징 시제품 견적 요청"></label>
-    </fieldset>
-    <fieldset><legend><span id="dataLabel">3D 데이터</span> <small>필수</small></legend>
-      <input type="file" id="attachments" multiple hidden>
-      <button type="button" id="drop">${icon('CloudUpload',34)}<strong>파일을 선택하거나 끌어 놓으세요</strong><span><span id="ext"></span>　·　최대 6개, 합계 20MB</span><b>파일 선택</b></button>
-      <p id="fileError" class="error" hidden role="alert"></p>
-      <div id="files"></div>
-      <details class="format"><summary>지원 파일 형식 전체 보기</summary><p>${formatGuide}</p></details>
-    </fieldset>
-    <fieldset><legend>제작 사양</legend><div id="specs"></div>
-      <div class="pair"><label>희망 납기일 <small>미정이면 협의</small><input type="date" name="due" min="${day()}"></label>
-      <label>연락처 <small>선택</small><input name="phone" type="tel" maxlength="40" placeholder="010-0000-0000" autocomplete="tel"></label></div>
-      <label>요청 사항 <small>선택</small><textarea name="note" rows="5" maxlength="3000" placeholder="제품 용도, 주요 치수와 공차, 색상 등 검토에 필요한 내용을 남겨 주세요."></textarea></label>
-    </fieldset>
+      <label>연락처 <small>선택</small><input name="phone" type="tel" maxlength="40" placeholder="010-0000-0000" autocomplete="tel"></label>
+    </div>
+    <div class="itemTools">
+      <h2>견적 품목 <span id="itemCount" aria-live="polite"></span></h2>
+      <button type="button" class="btn primary" data-add-item>${icon('Plus',18)}품목 추가</button>
+    </div>
+    <p class="itemHelp">품목별로 제작 방식과 사양을 입력하고 도면을 첨부해 주세요.</p>
+    <div id="requestItems"></div>
+    <button type="button" class="btn addItem" data-add-item>${icon('Plus',20)}품목 추가</button>
+    <div class="fileUsage"><span>전체 첨부파일</span><output id="fileUsage"></output></div>
     ${paymentInfo}
     <div class="author">${icon('UserRound',18)}${html(member.name)} <span>${html(member.email)}</span></div>
     ${consent}${errorSlot}
     <div class="actions"><a href="#board" class="btn">취소</a><button type="submit" class="btn primary">${icon('LockKeyhole',17)}비공개 글 등록</button></div>
   </form>`)
-  const form=$('#write'),fileInput=$('#attachments'),drop=$('#drop'),files=[],fields=form.elements
-  function specs(){
-    const mode=choices[kind],mold=kind==='mold',print=kind==='print',cnc=kind==='cnc'
-    const design=kind==='design',pcb=kind==='pcb',tooling=kind==='tooling'
-    const description={tooling:toolingText,design:designText,pcb:pcbText}[kind]
-    $('#moldInfo').hidden=!description
-    $('#moldInfo p').textContent=description||''
-    $('#ext').textContent=extensions(kind)
-    $('#dataLabel').textContent=pcb?'거버 파일 (ZIP)':'3D 데이터'
-    $('#timeline').textContent=leadLabel(kind)
-    // Mobile document pickers may hide CAD extensions they do not recognize.
-    // add() and the server both enforce the actual format rules.
-    if(matchMedia('(pointer: coarse)').matches)fileInput.removeAttribute('accept')
-    else fileInput.accept=formats(kind).flatMap(f=>['.'+f,'.'+f.toUpperCase()]).join(',')
-    fields.title.placeholder=({tooling:'예) 센서 하우징 2캐비티 금형 설계 요청',design:'예) 커버 사출 시 변형 개선 설계 요청',pcb:'예) 센서 보드 4층 PCB 제작 요청',mold:'예) 하우징 사출 금형 제작 요청',cnc:'예) 알루미늄 브래킷 CNC 가공 요청',print:'예) 센서 커버 시제품 출력 요청'})[kind]
-    fields.note.placeholder=tooling?'사출기 사양, 금형 구조, 희망 도면 형식 등 설계 조건을 적어 주세요.':pcb?'솔더 마스크 색상, 동박 두께, 임피던스 등 추가 사양을 적어 주세요.':design?'개선하려는 부위와 변경할 수 없는 치수, 현재 문제를 알려 주세요.':'제품 용도, 주요 치수와 공차, 색상 등 검토에 필요한 내용을 남겨 주세요.'
-    const materialLabel=mold||tooling||design?'사출 소재':pcb?'기판 소재':'소재'
-    $('#specs').innerHTML=`${print?printMethodField():''}<div class="pair">
-      <label>${materialLabel}<input type="text" name="material" maxlength="100" required placeholder="소재명이나 등급을 입력해 주세요"></label>
-      <label>${mold?'금형 수량 (세트)':tooling?'설계할 금형 수량 (세트)':design?'예상 생산 수량 (개)':pcb?'제작 수량 (장)':'제작 수량 (개)'}<input type="number" name="quantity" inputmode="numeric" min="1" max="99999999" step="1" value="1" required></label>
-      ${print?'<label class="wideSpec">출력 색상 <small>선택</small><input type="text" name="printColor" maxlength="100" placeholder="원하는 색상을 입력해 주세요"></label>'
-        :cnc?'<label class="wideSpec">표면 처리 <small>선택</small><input type="text" name="option" maxlength="100" placeholder="원하는 표면 처리를 입력해 주세요"></label>'
-        :optionField(pcb?'층수':mode.opt,'option',mode.options)}
-      ${pcb?optionField('기판 두께','thickness',['0.4 mm','0.6 mm','0.8 mm','1.0 mm','1.2 mm','1.6 mm','2.0 mm','2.4 mm'])+optionField('표면 처리','finish',['무연 HASL','HASL','무전해 금도금 (ENIG)','OSP','침지 은도금']):''}
-      ${mold?`<label>부식(에칭) 여부<select name="etching" required><option value="">선택해 주세요</option><option>필요</option><option>불필요</option><option>협의</option></select></label>`:''}</div>
-      ${mold?`<label id="texture" hidden>부식 부위 및 패턴 <small>선택</small><input name="texture" maxlength="150" placeholder="예) 제품 외관 전체, 지정 패턴 번호"></label>
-      <label class="check transfer"><input name="transfer" type="checkbox">금형 이관 필요</label>
-      <p class="muted">금형을 지정한 업체로 이관하려면 체크하고 요청 사항에 이관 장소를 적어 주세요.</p>`:''}`
-    for(const select of form.querySelectorAll('#specs select')){
-      const custom=fields[select.name+'Text']
-      if(!custom)continue
-      select.onchange=()=>{
-        custom.hidden=select.value!=='직접 입력'
-        custom.required=!custom.hidden
-        if(!custom.hidden)custom.focus()
+  const form=$('#write'),list=$('#requestItems'),items=[],buttons=form.querySelectorAll('[data-add-item]')
+  let serial=0
+  const allFiles=()=>items.flatMap(item=>item.files)
+  const totalBytes=files=>files.reduce((n,x)=>n+x.file.size,0)
+  function refreshItems(){
+    const files=allFiles()
+    $('#fileUsage').textContent=files.length+' / 6　·　'+(files.length?sizeText(totalBytes(files)):'0 MB')+' / 20 MB'
+    $('#itemCount').textContent=items.length+' / 6'
+    for(const button of buttons)button.disabled=items.length>=6
+    items.forEach(({panel},index)=>{
+      $('.itemNumber',panel).textContent='품목 '+(index+1)
+      $('.removeItem',panel).hidden=items.length===1
+    })
+  }
+  function addItem(kind,first=false){
+    if(pending||items.length>=6)return
+    const id=++serial, files=[]
+    const panel=document.createElement('section')
+    panel.className='requestItem'
+    panel.innerHTML=`<details open class="itemFold">
+      <summary><strong class="itemNumber"></strong><span class="itemName" translate="no"></span><span class="itemShort"></span>${icon('ChevronDown',19)}</summary>
+      <fieldset class="itemBody">
+        <legend class="itemLegend">제작 사양</legend>
+        <div class="pair">
+          <label>품목명 <small>선택</small><input name="itemName" maxlength="100" placeholder="예) 하우징 상판"></label>
+          <label>희망 납기일 <small>미정이면 협의</small><input type="date" name="due" min="${day()}"></label>
+        </div>
+        <fieldset class="process"><legend>제작 방식</legend>
+          <div class="radios">${kinds.map(k=>`<label><input type="radio" name="kind${id}" value="${k}" ${k===kind?'checked':''}>${choices[k].name}</label>`).join('')}</div>
+          <div class="timeline">${icon("Clock",19)} <strong>평균 납기</strong> <span></span></div>
+          <div class="info" hidden>${icon('Box',22)}<p></p></div>
+        </fieldset>
+        <div class="specs"></div>
+        <fieldset class="itemDrawing"><legend><span class="dataLabel"></span> <small>필수</small></legend>
+          <input type="file" multiple hidden>
+          <button type="button" class="drop">${icon('CloudUpload',28)}<strong>파일을 선택하거나 끌어 놓으세요</strong><span><span class="ext"></span>　·　전체 품목 합계 6개, 20MB</span><b>파일 선택</b></button>
+          <p class="fileError error" hidden role="alert"></p>
+          <div class="files"></div>
+          <details class="format"><summary>지원 파일 형식 전체 보기</summary><p>${formatGuide}</p></details>
+        </fieldset>
+        <label>요청 사항 <small>선택</small><textarea name="note" rows="3" maxlength="3000"></textarea></label>
+        <p class="itemError error" hidden role="alert"></p>
+      </fieldset>
+    </details>
+    <button type="button" class="removeItem" aria-label="품목 삭제" title="품목 삭제">${icon('Trash2',18)}</button>`
+    const find=selector=>$(selector,panel)
+    const fold=find('.itemFold'),fields=find('.itemBody').elements
+    const fileInput=find('input[type=file]'),drop=find('.drop'),fileWarning=find('.fileError')
+    const item={panel,files,read,get kind(){return kind}}
+    items.push(item)
+    list.append(panel)
+    function preview(){
+      find('.itemName').textContent=fields.itemName.value.trim()||files[0]?.file.name||''
+      find('.itemShort').textContent=choices[kind].name+(fields.quantity.value?' · '+fields.quantity.value+quantityUnit(kind):'')
+    }
+    function specs(){
+      const mode=choices[kind],mold=kind==='mold',print=kind==='print',cnc=kind==='cnc'
+      const design=kind==='design',pcb=kind==='pcb',tooling=kind==='tooling'
+      const description={tooling:toolingText,design:designText,pcb:pcbText}[kind]
+      find('.info').hidden=!description
+      find('.info p').textContent=description||''
+      find('.ext').textContent=extensions(kind)
+      find('.dataLabel').textContent=pcb?'거버 파일 (ZIP)':'3D 데이터'
+      find('.timeline span').textContent=leadLabel(kind)
+      // Mobile document pickers may hide CAD extensions they do not recognize.
+      // add() and the server both enforce the actual format rules.
+      if(matchMedia('(pointer: coarse)').matches)fileInput.removeAttribute('accept')
+      else fileInput.accept=formats(kind).flatMap(f=>['.'+f,'.'+f.toUpperCase()]).join(',')
+      if(item===items[0])form.elements.title.placeholder=({tooling:'예) 센서 하우징 2캐비티 금형 설계 요청',design:'예) 커버 사출 시 변형 개선 설계 요청',pcb:'예) 센서 보드 4층 PCB 제작 요청',mold:'예) 하우징 사출 금형 제작 요청',cnc:'예) 알루미늄 브래킷 CNC 가공 요청',print:'예) 센서 커버 시제품 출력 요청'})[kind]
+      fields.note.placeholder=tooling?'사출기 사양, 금형 구조, 희망 도면 형식 등 설계 조건을 적어 주세요.':pcb?'솔더 마스크 색상, 동박 두께, 임피던스 등 추가 사양을 적어 주세요.':design?'개선하려는 부위와 변경할 수 없는 치수, 현재 문제를 알려 주세요.':'제품 용도, 주요 치수와 공차, 색상 등 검토에 필요한 내용을 남겨 주세요.'
+      const materialLabel=mold||tooling||design?'사출 소재':pcb?'기판 소재':'소재'
+      find('.specs').innerHTML=`${print?printMethodField(id):''}<div class="pair">
+        <label>${materialLabel}<input type="text" name="material" maxlength="100" required placeholder="소재명이나 등급을 입력해 주세요"></label>
+        <label>${mold?'금형 수량 (세트)':tooling?'설계할 금형 수량 (세트)':design?'예상 생산 수량 (개)':pcb?'제작 수량 (장)':'제작 수량 (개)'}<input type="number" name="quantity" inputmode="numeric" min="1" max="99999999" step="1" value="1" required></label>
+        ${print?'<label class="wideSpec">출력 색상 <small>선택</small><input type="text" name="printColor" maxlength="100" placeholder="원하는 색상을 입력해 주세요"></label>'
+          :cnc?'<label class="wideSpec">표면 처리 <small>선택</small><input type="text" name="option" maxlength="100" placeholder="원하는 표면 처리를 입력해 주세요"></label>'
+          :optionField(pcb?'층수':mode.opt,'option',mode.options)}
+        ${pcb?optionField('기판 두께','thickness',['0.4 mm','0.6 mm','0.8 mm','1.0 mm','1.2 mm','1.6 mm','2.0 mm','2.4 mm'])+optionField('표면 처리','finish',['무연 HASL','HASL','무전해 금도금 (ENIG)','OSP','침지 은도금']):''}
+        ${mold?`<label>부식(에칭) 여부<select name="etching" required><option value="">선택해 주세요</option><option>필요</option><option>불필요</option><option>협의</option></select></label>`:''}</div>
+        ${mold?`<label class="texture" hidden>부식 부위 및 패턴 <small>선택</small><input name="texture" maxlength="150" placeholder="예) 제품 외관 전체, 지정 패턴 번호"></label>
+        <label class="check transfer"><input name="transfer" type="checkbox">금형 이관 필요</label>
+        <p class="muted">금형을 지정한 업체로 이관하려면 체크하고 요청 사항에 이관 장소를 적어 주세요.</p>`:''}`
+      for(const select of panel.querySelectorAll('.specs select')){
+        const custom=fields[select.name+'Text']
+        if(!custom)continue
+        select.onchange=()=>{
+          custom.hidden=select.value!=='직접 입력'
+          custom.required=!custom.hidden
+          if(!custom.hidden)custom.focus()
+        }
       }
+      if(mold)fields.etching.onchange=()=>find('.texture').hidden=fields.etching.value!=='필요'
     }
-    if(mold)fields.etching.onchange=()=>$('#texture').hidden=fields.etching.value!=='필요'
-  }
-  specs()
-  form.querySelectorAll('[name=kind]').forEach(r=>r.onchange=()=>{
-    kind=r.value;specs();$('#fileError').hidden=true
-    const before=files.length
-    for(let i=files.length-1;i>=0;i--)if(!allows(kind,files[i].file))files.splice(i,1)
-    if(files.length<before){fileList();fileError(choices[kind].name+'에 맞지 않는 파일을 제외했습니다. '+extensions(kind)+' 파일을 첨부해 주세요.')}
-  })
-  if(window.redMobile)window.redMobile.processPicker(form,kinds.includes(start))
-  function fileList(){
-    $('#files').innerHTML=files.map(({file},i)=>`<div class="file">${icon('FileBox',20)}<b>${html(file.name)}</b><span>${sizeText(file.size)}</span><button type="button" data-i="${i}" aria-label="${html(file.name)} 제거">${icon('X',18)}</button></div>`).join('')
-    form.querySelectorAll('[data-i]').forEach(btn=>btn.onclick=()=>{files.splice(+btn.dataset.i,1);$('#fileError').hidden=true;fileList()})
-  }
-  function fileError(message){
-    const box=$('#fileError');box.textContent=message;box.hidden=false;box.scrollIntoView({block:'center'})
-  }
-  function add(input){
-    $('#fileError').hidden=true
-    for(const file of input){
-      if(files.length>=6 || files.reduce((n,x)=>n+x.file.size,0)+file.size>20*chunkBytes){fileError('최대 6개, 합계 20MB까지 첨부할 수 있습니다.');break}
-      if(!file.size || file.name.length>180 || !allows(kind,file)){fileError(file.name+' 파일을 첨부할 수 없습니다. '+choices[kind].name+(['cnc','design','tooling'].includes(kind)?'는 ':'은 ')+extensions(kind)+' 형식의 파일을 첨부해 주세요.');continue}
-      if(files.some(x=>x.file.name===file.name&&x.file.size===file.size)){fileError('같은 이름과 크기의 파일이 이미 있습니다.');continue}
-      files.push({file,key:crypto.randomUUID()})
+    specs()
+    preview()
+    panel.addEventListener('input',preview)
+    panel.addEventListener('invalid',()=>{fold.open=true},true)
+    find('.process .radios').onchange=e=>{
+      kind=e.target.value
+      specs()
+      fileWarning.hidden=true
+      const before=files.length
+      for(let i=files.length-1;i>=0;i--){
+        if(!allows(kind,files[i].file))files.splice(i,1)
+        else if(files[i].attempted)files[i]={file:files[i].file,key:crypto.randomUUID(),kind}
+        else files[i].kind=kind
+      }
+      fileList()
+      if(files.length<before)fileError(choices[kind].name+'에 맞지 않는 파일을 제외했습니다. '+extensions(kind)+' 파일을 첨부해 주세요.')
     }
-    fileList()
+    window.redMobile?.processPicker(panel,first?kinds.includes(start):true,id)
+    function fileList(){
+      find('.files').innerHTML=files.map(({file},i)=>`<div class="file">${icon('FileBox',20)}<b>${html(file.name)}</b><span>${sizeText(file.size)}</span><button type="button" data-i="${i}" aria-label="${html(file.name)} 제거">${icon('X',18)}</button></div>`).join('')
+      panel.querySelectorAll('[data-i]').forEach(btn=>btn.onclick=()=>{
+        files.splice(+btn.dataset.i,1)
+        fileWarning.hidden=true
+        fileList()
+      })
+      preview()
+      refreshItems()
+    }
+    function warn(box,message){
+      fold.open=true
+      box.textContent=message
+      box.hidden=false
+      box.scrollIntoView({block:'center'})
+    }
+    const fileError=message=>warn(fileWarning,message)
+    function add(input){
+      fileWarning.hidden=true
+      for(const file of input){
+        const current=allFiles()
+        if(current.length>=6 || totalBytes(current)+file.size>20*chunkBytes){fileError('최대 6개, 합계 20MB까지 첨부할 수 있습니다.');break}
+        if(!file.size || file.name.length>180 || !allows(kind,file)){fileError(file.name+' 파일을 첨부할 수 없습니다. '+choices[kind].name+(['cnc','design','tooling'].includes(kind)?'는 ':'은 ')+extensions(kind)+' 형식의 파일을 첨부해 주세요.');continue}
+        if(files.some(x=>x.file.name===file.name&&x.file.size===file.size)){fileError('같은 이름과 크기의 파일이 이미 있습니다.');continue}
+        files.push({file,key:crypto.randomUUID(),kind})
+      }
+      fileList()
+      form.dispatchEvent(new Event('change'))
+    }
+    fileInput.onchange=()=>{add(fileInput.files);fileInput.value=''}
+    drop.onclick=()=>fileInput.click()
+    drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')}
+    drop.ondragleave=()=>drop.classList.remove('drag')
+    drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');if(!pending)add(e.dataTransfer.files)}
+    find('.removeItem').onclick=async()=>{
+      if(items.length===1||pending)return
+      if(!await confirmAction('이 품목을 삭제할까요?','이 품목의 사양과 첨부파일이 함께 삭제됩니다.','삭제',true))return
+      const index=items.indexOf(item)
+      items.splice(index,1)
+      panel.remove()
+      refreshItems()
+      const target=items[Math.min(index,items.length-1)].panel
+      if(items.length===1)$('.itemFold',target).open=true
+      $('summary',target).focus()
+    }
+    function read(){
+      const box=find('.itemError')
+      box.hidden=fileWarning.hidden=true
+      if(!files.length)return fileError(kind==='pcb'?'거버 ZIP 파일을 첨부해 주세요.':'3D 데이터를 한 개 이상 첨부해 주세요.')
+      const value=key=>fields[key].value.trim()
+      const option=key=>value(key)==='직접 입력'&&fields[key+'Text']?value(key+'Text'):value(key)
+      const details={material:value('material'),quantity:Number(value('quantity')),option:kind==='print'?find('.printMethods input:checked')?.value:option('option'),due:value('due'),note:value('note')}
+      if(kind==='print'&&!printMethods.includes(details.option))return warn(box,'출력 방식을 선택해 주세요')
+      if(!details.material || (kind!=='cnc'&&!details.option))return warn(box,'제목과 제작 사양을 확인해 주세요.')
+      if(kind==='print'&&value('printColor')){
+        details.material+=' · '+value('printColor')
+        if(details.material.length>100)return warn(box,'소재와 색상을 합쳐 97자 이내로 입력해 주세요.')
+      }
+      if(kind==='pcb'){
+        const options=[details.option,option('thickness'),option('finish')]
+        if(options.some(s=>!s)||options.join(' / ').length>100)return warn(box,'층수, 기판 두께, 표면 처리 항목을 합계 94자 이내로 입력해 주세요.')
+        details.option=options.join(' / ')
+      }
+      if(kind==='mold')Object.assign(details,{transfer:fields.transfer.checked,etching:value('etching'),texture:value('etching')==='필요'?value('texture'):''})
+      return {name:value('itemName'),kind,details,files:files.map(f=>f.key)}
+    }
+    refreshItems()
+    if(!first){
+      for(const other of items)if(other!==item)$('.itemFold',other.panel).open=false
+      form.dispatchEvent(new Event('change'))
+      panel.scrollIntoView({block:'start'})
+      fields.itemName.focus({preventScroll:true})
+    }
   }
-  fileInput.onchange=()=>{add(fileInput.files);fileInput.value=''}
-  drop.onclick=()=>fileInput.click()
-  drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')}
-  drop.ondragleave=()=>drop.classList.remove('drag')
-  drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');if(!pending)add(e.dataTransfer.files)}
+  addItem(initial,true)
+  for(const button of buttons)button.onclick=()=>addItem(items.at(-1).kind)
+  window.redMobile?.guardRequest(form)
   form.onsubmit=async e=>{
     e.preventDefault()
     if(pending)return
-    if(files.length===0)return fileError(kind==='pcb'?'거버 ZIP 파일을 첨부해 주세요.':'3D 데이터를 한 개 이상 첨부해 주세요.')
-    const v=Object.fromEntries(new FormData(form))
-    const option=v.optionText!==undefined && v.option==='직접 입력'?v.optionText:v.option
-    const details={material:v.material.trim(),quantity:Number(v.quantity),option:option?.trim()||'',due:v.due,note:v.note,phone:v.phone}
-    if(kind==='print'&&!printMethods.includes(details.option))return showError('출력 방식을 선택해 주세요')
-    if(!v.title.trim() || !details.material || (kind!=='cnc'&&!details.option))return showError('제목과 제작 사양을 확인해 주세요.')
-    if(kind==='print'&&v.printColor.trim()){
-      details.material+=' · '+v.printColor.trim()
-      if(details.material.length>100)return showError('소재와 색상을 합쳐 97자 이내로 입력해 주세요.')
+    const title=form.elements.title.value.trim()
+    if(!title)return showError('제목과 제작 사양을 확인해 주세요.')
+    const data=[],message=document.createDocumentFragment()
+    for(const item of items){
+      const entry=item.read()
+      if(!entry)return
+      data.push(entry)
+      const {kind,details:d,name}=entry
+      const summary=document.createElement('span')
+      summary.translate=false
+      summary.className='itemConfirm'
+      summary.textContent=data.length+'. '+(name||item.files[0].file.name)+'\n'+
+        [window.redText(choices[kind].name),d.material,kind==='cnc'?d.option:window.redText(d.option),
+          window.redText(d.quantity+quantityUnit(kind)),d.due].filter(Boolean).join(' · ')+
+        (kind==='mold'?'\n'+window.redText('부식 '+d.etching+' · 이관 '+(d.transfer?'필요':'불필요')):'')
+      message.append(summary)
     }
-    if(kind==='pcb'){
-      const options=[details.option,...['thickness','finish'].map(key=>v[key]==='직접 입력'?v[key+'Text']:v[key])]
-      if(options.some(s=>!s.trim())||options.join(' / ').length>100)return showError('층수, 기판 두께, 표면 처리 항목을 합계 94자 이내로 입력해 주세요.')
-      details.option=options.join(' / ')
-    }
-    if(kind==='mold')Object.assign(details,{transfer:!!v.transfer,etching:v.etching,texture:v.etching==='필요'?v.texture:''})
-    const summary=document.createElement('span')
-    summary.translate=false
-    summary.textContent=[window.redText(choices[kind].name),kind==='print'?details.option:'',
-      details.material,kind==='cnc'?details.option:'',window.redText(details.quantity+quantityUnit(kind))].filter(Boolean).join(' · ')
-    const message=document.createDocumentFragment()
-    message.append(summary,`\n${kind==='mold'?'부식 '+v.etching+' · 이관 '+(v.transfer?'필요':'불필요')+'\n':''}첨부파일 ${files.length}개와 함께 비공개로 등록합니다.`)
-    if(!await confirmAction('견적 글을 등록할까요?',message,'등록하기'))return
+    const files=allFiles()
+    message.append(`첨부파일 ${files.length}개와 함께 비공개로 등록합니다.`)
+    if(!await confirmAction('견적 글을 등록할까요?',message,'등록하기')||!form.isConnected)return
     const submit=$('[type=submit]',form)
-    pending=true;form.inert=true;$('.error').hidden=true
+    pending=true;form.inert=true;$('#write > .error').hidden=true
     submit.textContent='파일 전송 중 0%'
     try{
-      const keys=await upload(files,kind,n=>submit.textContent='파일 전송 중 '+n+'%')
+      await upload(files,null,n=>submit.textContent='파일 전송 중 '+n+'%')
       submit.textContent='등록 중…'
-      const result=await post({action:'create',language:document.documentElement.lang,kind,title:v.title,details,files:keys,agree:!!v.agree})
+      const result=await post({action:'create',language:document.documentElement.lang,title,phone:form.elements.phone.value,items:data,agree:form.elements.agree.checked})
       filters={kind:'',stage:'',term:'',page:1}
       go('view/'+result.id);toast('견적 요청을 접수했습니다.')
     }catch(err){showError(err.message)}
@@ -560,23 +675,34 @@ async function download(id,file,button){
 function replyText(q){
   return q.replies.map(reply=>`<article class="answer ${reply.amount?'price':''}"><div>${reply.reviewer?'담당자':'작성자'}<time>${timeLabel(reply.created)}</time></div>
     ${reply.amount?`<h3>견적 금액 <strong>${money(reply.amount)}</strong></h3>${reply.lead?`<p>예상 납기　${html(reply.lead)}</p>`:''}`:''}
-    <p translate="no">${html(reply.message)}</p></article>`).join('')
+    ${quoteLines(reply)}<p translate="no">${html(reply.message)}</p></article>`).join('')
 ||'<p class="muted">아직 등록된 답변이 없습니다.</p>'
 }
+function requestDetails(q){
+  const d=q.details
+  const contact=row('의뢰인',[d.name,d.company].filter(Boolean).join(' · '),true)+row('연락처',[d.email,d.phone].filter(Boolean).join(' · '),true)
+  const items=q.items||[{kind:q.kind,details:d,files:q.files.map(f=>f.key)}]
+  const multi=items.length>1
+  return `<h2>제작 사양</h2>${multi?`<dl class="rows">${contact}</dl>`:''}`+items.map(({kind,name,details:s,files},i)=>{
+    const mold=kind==='mold',tooling=kind==='tooling'
+    const drawing=q.files.map((f,index)=>files.includes(f.key)?`<button class="file" data-file="${index}" aria-label="${html(f.name)} 다운로드">${icon('Paperclip',18)}<b>${html(f.name)}</b><span>${sizeText(f.size)}</span>${icon('Download',19)}</button>`:'').join('')
+    return `<section class="itemDetail">${multi?`<h3><span>품목 ${i+1}</span> <span translate="no">${html(name)}</span></h3>`:''}
+      <dl class="rows">${multi?row('제작 방식',choices[kind].name):contact+(name?row('품목명',name,true):'')}
+      ${row(mold||tooling||kind==='design'?'사출 소재':kind==='pcb'?'기판 소재':'소재',s.material,true)}${row(mold?'금형 수량':tooling?'설계할 금형 수량':kind==='design'?'예상 생산 수량':'수량',s.quantity.toLocaleString('ko-KR')+quantityUnit(kind))}
+      ${s.option?row(choices[kind].opt,s.option,kind==='cnc'):''}${mold?row('부식(에칭)',[s.etching,s.texture].filter(Boolean).join(' · '))+row('금형 이관',s.transfer?'필요':'불필요'):''}
+      ${row('평균 납기',leadLabel(kind))+row('희망 납기일',s.due||'협의')+row('요청 사항',s.note||'없음',!!s.note)}</dl>
+      ${multi?'<h4>첨부파일</h4>':'<h2>첨부파일</h2>'}${drawing}</section>`
+  }).join('')
+}
+
 async function detail(id,current){
   const q=await api('?id='+id)
   if(current!==generation)return
   opened={id:q.id,latest:lastEvent(q)}
-  const d=q.details,mold=q.kind==='mold',tooling=q.kind==='tooling',staff=member.admin
-  shell(q.title,`<span class="meta">${badge(q.state)} ${choices[q.kind].name} <i></i> No. ${num(q.id)} <i></i> ${dateLabel(q.created)}</span>`,`
+  const staff=member.admin
+  shell(q.title,`<span class="meta">${badge(q.state)} ${(q.kinds||[q.kind]).map(k=>choices[k].name).join(' · ')} <i></i> No. ${num(q.id)} <i></i> ${dateLabel(q.created)}</span>`,`
     <div class="docTools"><button id="jump" class="btn primary">${icon('MessageSquareText',17)}${staff?'답변 작성':q.replies.length?'답변 확인':'추가 문의'}</button><button id="print">${icon('Printer',17)}인쇄</button><button id="delete">${icon('Trash2',17)}글 삭제</button></div>
-    <h2>제작 사양</h2><dl class="rows">
-    ${row('의뢰인',[d.name,d.company].filter(Boolean).join(' · '),true)}${row('연락처',[d.email,d.phone].filter(Boolean).join(' · '))}
-    ${row(mold||tooling||q.kind==='design'?'사출 소재':q.kind==='pcb'?'기판 소재':'소재',d.material,true)}${row(mold?'금형 수량':tooling?'설계할 금형 수량':q.kind==='design'?'예상 생산 수량':'수량',d.quantity.toLocaleString('ko-KR')+quantityUnit(q.kind))}
-    ${d.option?row(choices[q.kind].opt,d.option,q.kind==='cnc'):''}${mold?row('부식(에칭)',[d.etching,d.texture].filter(Boolean).join(' · '))+row('금형 이관',d.transfer?'필요':'불필요'):''}
-    ${row('평균 납기',leadLabel(q.kind))+row('희망 납기일',d.due||'협의')+row('요청 사항',d.note||'없음',!!d.note)}</dl>
-
-    <h2>첨부파일</h2>${q.files.map((f,i)=>`<button class="file" data-file="${i}" aria-label="${html(f.name)} 다운로드">${icon('Paperclip',18)}<b>${html(f.name)}</b><span>${sizeText(f.size)}</span>${icon('Download',19)}</button>`).join('')}
+    ${requestDetails(q)}
     <h2>견적 및 답변</h2><div id="answers" aria-live="polite">${replyText(q)}</div>
     <div id="orderZone" aria-live="polite"></div>
     <form id="reply" class="fields vertical">
@@ -609,7 +735,16 @@ async function detail(id,current){
     if(staff&&data.quote){
       try{Object.assign(payload,getPrice())}catch(err){return showError(err.message)}
       payload.lead=data.lead
-      if(!await confirmAction('견적 답변 등록',money(payload.amount)+'으로 견적을 등록하고 검토완료로 표시합니다.','등록'))return
+      const preview=document.createDocumentFragment()
+      for(const {name,quantity,unitPrice} of payload.lines||[]){
+        const line=document.createElement('span')
+        line.translate=false
+        line.className='itemConfirm'
+        line.textContent=name+'\n'+quantity.toLocaleString('ko-KR')+' × '+window.redText(money(unitPrice))+' = '+window.redText(money(quantity*unitPrice))
+        preview.append(line)
+      }
+      preview.append(money(payload.amount)+'으로 견적을 등록하고 검토완료로 표시합니다.')
+      if(!await confirmAction('견적 답변 등록',preview,'등록')||!form.isConnected)return
     }
     form.inert=true
     try{

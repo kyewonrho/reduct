@@ -1,5 +1,5 @@
-#specs #printExtra{margin:0 0 20px;font-size:.9rem;line-height:1.65}
-#specs select{text-overflow:ellipsis}
+.specs #printExtra{margin:0 0 20px;font-size:.9rem;line-height:1.65}
+.specs select{text-overflow:ellipsis}
 .rateBox{border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:20px;background:#f8f8f8}
 .rateHead,.rateMode{display:flex;align-items:center;gap:10px}
 .rateHead{justify-content:space-between;margin-bottom:16px}
@@ -14,7 +14,60 @@
 #calcRule{margin:4px 0 0;font-variant-numeric:tabular-nums}
 .converted{font-weight:620;min-width:0}
 #converted{display:block;font-size:1.47rem;font-weight:720;margin-top:9px;line-height:48px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-#krwField[hidden]+label{grid-column:1/-1}
+#krwField{margin-top:19px}
+#lineGuide{margin-top:15px;font-size:.91rem;color:var(--muted)}
+#quoteLines{margin:0;border:0;padding:0}
+.quoteLine,.quoteFoot{display:grid;align-items:end;gap:12px;font-variant-numeric:tabular-nums}
+.quoteLine{grid-template-columns:minmax(0,1fr) 12% 19% 20% 40px;padding-top:16px}
+.quoteLine+.quoteLine{margin-top:16px;border-top:1px solid var(--line)}
+#quoteLines label,.lineAmount{font-size:.91rem;font-weight:610;line-height:1.4}
+#quoteLines input[type=number]{text-align:right;padding-inline:9px;appearance:textfield}
+#quoteLines input::-webkit-inner-spin-button,#quoteLines input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.lineAmount{text-align:right;min-width:0}
+.lineAmount output{display:grid;align-items:center;min-height:48px;font-size:1.04rem;margin-top:8px}
+[data-remove-line]{display:grid;place-items:center;color:var(--muted);min-height:48px;border-radius:7px}
+[data-remove-line]:hover{color:#9c1826;background:#fff1f2}
+[data-remove-line]:disabled{visibility:hidden}
+.quoteFoot{grid-template-columns:auto minmax(0,1fr);align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+#addQuoteLine{padding-inline:14px;gap:6px}
+#addQuoteLine:disabled{cursor:not-allowed}
+#lineHint{font-size:.91rem;color:var(--muted)}
+#lineSummary{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px 12px;align-items:center;font-weight:620}
+#quoteTotal{font-size:1.4rem;font-weight:730;text-align:right}
+#lineLimit{color:#a12113;margin-top:10px;font-size:.94rem}
+.quotedLines{margin:14px 0;width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.quotedLines :is(th,td){padding:10px 7px;text-align:right;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.quotedLines th:first-child{width:37%;padding-left:0;text-align:left;font-weight:600}
+.quotedLines th:nth-child(2){width:13%}
+.quotedLines :is(td,th):last-child{padding-right:0;font-weight:650}
+.quotedLines thead th{font-size:.89rem;color:var(--muted);font-weight:580}
+.quotedLines td span{display:none}
+@media screen and (max-width:760px){
+  .quoteLine{grid-template-columns:40% minmax(0,1fr) 44px;gap:12px 8px;align-items:end}
+  .quoteLine label:first-child{grid-column:1/3}
+  .quoteLine label:nth-child(3){grid-column:2/-1}
+  [data-remove-line]{grid-column:3;grid-row:1}
+  .lineAmount{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .lineAmount output{min-height:0;margin:0}
+  .quotedLines,.quotedLines tbody{display:block}
+  .quotedLines thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .quotedLines tr{display:grid;grid-template-columns:2fr 3fr;gap:4px 12px;border-bottom:1px solid var(--line);padding:11px 0}
+  .quotedLines tbody tr:first-child{border-top:1px solid var(--line)}
+  .quotedLines tbody :is(th,td){border:none;width:auto;padding:0;min-width:0;text-align:left}
+  .quotedLines th:first-child,.quotedLines td:last-child{grid-column:1/-1;width:auto}
+  .quotedLines td{font-size:.95rem}
+  .quotedLines td span{display:block;font-size:.83rem;font-weight:500;color:var(--muted)}
+  .quotedLines td:last-child{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:1.05rem}
+}
+@media screen and (max-width:460px){
+  .quoteFoot{grid-template-columns:minmax(0,1fr);gap:10px}
+  #lineSummary{justify-content:space-between;grid-row:1}
+  #lineHint{text-align:center}
+}
+@media print{
+  .answer:has(.quotedLines){break-inside:auto}
+  .quotedLines tr{break-inside:avoid}
+}
 @media(max-width:650px){.rateBox{padding:16px}.rateMode button{font-size:.86rem}#conversion .pair{gap:14px}#converted{line-height:1.3;margin-top:4px}}
 
 #installInfo h3{margin:18px 0 4px;font-size:1rem}

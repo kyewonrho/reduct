@@ -8,6 +8,15 @@
 .orderHead .btn,.orderNext .btn{min-height:48px;min-width:140px}
 .orderSummary{margin:8px 0 22px;color:#555}
 .orderSummary b{color:#111}
+.orderItems{list-style:none;margin:12px 0 18px;padding:0}
+.orderItems li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;color:#555}
+.orderItems li+li{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.orderItems b{color:var(--ink)}
+.orderItems span:last-child{font-weight:620;margin-inline-start:auto}
+.orderBreakdown{margin-bottom:16px}
+.orderBreakdown summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;border-block:1px solid var(--line);font-weight:620}
+.orderBreakdown summary::after{content:"+";font-size:1.2rem}
+.orderBreakdown[open] summary::after{content:"−"}
 .orderBox .orderHint{font-size:.9rem;color:#595959;margin:8px 0 0}
 .orderBox fieldset{margin:23px 0 0;padding-top:20px}
 .orderBox .methodChoices{display:grid;grid-template-columns:1fr 1fr;gap:10px}

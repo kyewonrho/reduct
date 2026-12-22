@@ -82,7 +82,7 @@
     const recent=home?data.items.slice(0,4):data.items
     const posts=recent.map(row=>`<a class="mRequest" href="#view/${row.id}">
       <span class="mMeta"><small class="newTag" data-post="${row.id}" hidden>${member?.admin?'미확인':'새 알림'}</small>
-        <strong>${choices[row.kind].name}</strong>${badge(row.state)}</span>
+        <strong>${processLabel(row)}</strong>${badge(row.state)}</span>
       <span class="mSubject">${icon('LockKeyhole',15)}<b ${row.title?'translate="no"':''}>${html(row.title||'비공개 견적 요청입니다.')}</b></span>
       <span class="mFoot"><span>No. ${num(row.id)}</span><time>${dateLabel(row.created)}</time>${row.mine?'<strong>내 글</strong>':''}</span>
     </a>`).join('')
@@ -98,16 +98,16 @@
     </div>`:''
     return `<div class="mItems">${home?'':info}${posts||empty}${home?info:''}</div>${pager}`
   }
-  function processPicker(form,preselected){
-    const options=form.querySelector('.radios')
+  function processPicker(panel,preselected,id){
+    const options=panel.querySelector('.process .radios')
     const summary=document.createElement('button')
-    options.id='processOptions'
+    options.id='processOptions'+id
     summary.type='button'
     summary.className='mChosen'
     summary.setAttribute('aria-controls',options.id)
     options.before(summary)
     function expand(open){
-      const kind=form.elements.kind.value
+      const kind=options.querySelector('input:checked').value
       options.hidden=!open
       summary.setAttribute('aria-expanded',String(open))
       summary.innerHTML='<span class="part '+kind+'" aria-hidden="true"></span><strong>'+choices[kind].name+
@@ -116,6 +116,8 @@
     summary.onclick=()=>expand(options.hidden)
     options.addEventListener('change',()=>{expand(false);summary.focus({preventScroll:true})})
     expand(!preselected)
+  }
+  function guardRequest(form){
     // A tap on the dock should never discard a partly completed request by accident.
     let dirty=false
     form.addEventListener('input',()=>{dirty=true})
@@ -135,5 +137,5 @@
       }
     },{signal:controller.signal})
   }
-  window.redMobile={board,list,processPicker}
+  window.redMobile={board,list,processPicker,guardRequest}
 })()
