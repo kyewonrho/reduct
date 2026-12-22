@@ -261,7 +261,7 @@ async function loadBoard(mine){
 
 const errorSlot='<p class="error" role="alert" hidden></p>'
 function showError(message){
-  const p=$('#write > .error')||$('.error')
+  const p=$('#write > .error, #reply > .error')||$('.error')
   if(!p)return toast(message)
   p.textContent=message;p.hidden=false;p.scrollIntoView({block:'nearest'})
 }
@@ -729,6 +729,7 @@ async function detail(id,current){
   main.querySelectorAll('[data-file]').forEach(el=>el.onclick=()=>download(q.id,q.files[el.dataset.file],el))
   const form=$('#reply')
   const getPrice=staff&&!q.order?bindEstimate(form):null
+  if(getPrice)bindQuotePdf(form,getPrice)
   form.onsubmit=async e=>{
     e.preventDefault()
     const data=Object.fromEntries(new FormData(form)), payload={action:'reply',id:q.id,message:data.message}
@@ -742,6 +743,13 @@ async function detail(id,current){
         line.className='itemConfirm'
         line.textContent=name+'\n'+quantity.toLocaleString('ko-KR')+' × '+window.redText(money(unitPrice))+' = '+window.redText(money(quantity*unitPrice))
         preview.append(line)
+      }
+      if(payload.vat!==undefined||payload.discount!==undefined){
+        const adjustments=document.createElement('span')
+        adjustments.className='itemConfirm'
+        adjustments.translate=false
+        adjustments.textContent=window.redText('부가세')+' '+window.redText(money(payload.vat||0))+' · '+window.redText('할인(네고)')+' '+window.redText(money(payload.discount||0))
+        preview.append(adjustments)
       }
       preview.append(money(payload.amount)+'으로 견적을 등록하고 검토완료로 표시합니다.')
       if(!await confirmAction('견적 답변 등록',preview,'등록')||!form.isConnected)return

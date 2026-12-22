@@ -1,5 +1,22 @@
 'use strict'
 Object.assign(window.redTranslations ||= {}, {
+  "견적서 PDF 자동 입력": ["Fill from a quote PDF","見積書PDFから自動入力"],
+  "리덕트 견적서 PDF를 끌어 놓거나 선택하세요.": ["Drop a REDUCT quote PDF here or choose a file.","REDUCTの見積書PDFをドロップするか、ファイルを選択してください。"],
+  "PDF 선택": ["Choose PDF","PDFを選択"],
+  "이 기기에서만 읽으며 원본 파일은 전송되지 않습니다.": ["The PDF is read on this device. The original file stays here.","この端末で読み取ります。元のファイルは送信されません。"],
+  "견적서의 품목과 금액을 확인하고 있습니다.": ["Checking items and totals…","品目と金額を確認中です。"],
+  "PDF의 견적으로 바꿀까요?": ["Replace items and prices with this PDF?","PDFの見積に置き換えますか？"],
+  "현재 입력한 품목과 금액이 PDF 내용으로 바뀝니다. 직접 작성한 답변과 납기는 유지됩니다.": ["The PDF will replace the items and amounts. Your typed reply and lead time will stay in place.","品目と金額をPDFの内容に置き換えます。入力済みの返信と納期は保持されます。"],
+  "불러오기": ["Import","読み込む"],
+  "기존 견적을 유지했습니다.": ["Kept the current quote.","現在の見積を保持しました。"],
+  "불러온 견적을 수정했습니다. 부가세와 최종 금액을 다시 확인해 주세요.": ["Quote edited. Check the VAT and total again.","見積が変更されました。付加価値税と合計を再確認してください。"],
+  "20MB 이하의 견적서 PDF 한 개를 선택해 주세요.": ["Select one quote PDF up to 20 MB.","20MB以下の見積書PDFを1件選択してください。"],
+  "리덕트 견적서의 품목 표와 총액을 찾을 수 없습니다. 문자 선택이 가능한 PDF를 사용해 주세요.": ["Cannot find the REDUCT item table and total. Choose a PDF with selectable text.","REDUCTの品目表と総額が見つかりません。文字を選択できるPDFを使用してください。"],
+  "PDF의 수량, 단가, 부가세와 총액이 일치하지 않습니다. 원본을 확인해 주세요.": ["The quantities, prices, VAT and total do not reconcile. Check the PDF.","数量、単価、付加価値税と総額が一致しません。元のPDFを確認してください。"],
+  "읽지 못한 품목이 있습니다. PDF의 품목명, 수량과 금액을 확인해 주세요.": ["Could not read all items. Check the names, quantities and prices in the PDF.","読み込めない品目があります。PDFの品目名、数量と金額を確認してください。"],
+  "PDF 파일을 읽을 수 없습니다. 파일 형식과 암호 설정을 확인해 주세요.": ["Cannot read this PDF. Check the format and password settings.","PDFを読み取れません。形式とパスワード設定を確認してください。"],
+  "PDF를 읽지 못했습니다. 암호가 없는 10쪽 이내의 견적서인지 확인해 주세요.": ["Use an unencrypted quote PDF of up to 10 pages.","パスワードのない10ページ以内の見積書PDFを使用してください。"],
+  "PDF 총액과 일치합니다. 등록 전에 내용을 확인해 주세요.": ["The total matches the PDF. Review before posting.","PDFの総額と一致しました。登録前に内容を確認してください。"],
   "견적 품목": ["Quote items","見積品目"],
   "품목 추가": ["Add item","品目を追加"],
   "품목 삭제": ["Remove item","品目を削除"],
@@ -274,6 +291,7 @@ Object.assign(window.redTranslations ||= {}, {
   "AL6061 판재 가공 · 아노다이징": ["Machined and anodized 6061 aluminum plates","AL6061板材の切削・アルマイト処理"],
 })
 ;(window.redPatterns ||= []).push(
+  [/^품목 (\d+)개$/,'$1 items','品目数 $1'],
   [/^품목 (\d+)$/,'Item $1','品目 $1'],
   [/^사진 (\d+)$/,'Photo $1','写真$1'],
   [/^사진 (\d+)장$/,'$1 photos','写真$1枚'],

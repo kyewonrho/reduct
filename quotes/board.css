@@ -374,3 +374,21 @@ dialog p{margin-top:12px;color:var(--muted);white-space:pre-line}
   .fileUsage{font-size:.86rem;gap:4px 8px}
   #write .itemDrawing .format{margin-bottom:0}
 }
+
+/* Only staff preparing a reply see the local PDF reader. */
+.quotePdf{margin-bottom:18px}
+#quotePdfDrop{width:100%;display:flex;align-items:center;text-align:left;gap:16px;padding:18px 20px;border:1px dashed #969696;border-radius:12px;background:#fafafa}
+#quotePdfDrop>*{pointer-events:none}
+#quotePdfDrop span{display:grid;gap:3px}
+#quotePdfDrop strong{font-size:1.04rem}
+#quotePdfDrop small,#quotePdfStatus{color:var(--muted);font-size:.91rem;line-height:1.5}
+#quotePdfDrop b{margin-left:auto;flex:none;border:1px solid var(--line);border-radius:8px;padding:8px 14px;background:white;font-size:.94rem;font-weight:620}
+#quotePdfDrop:hover,#quotePdfDrop.drag{background:#f0f3f8;border-color:var(--ink)}
+#quotePdfDrop.drag{outline:2px solid var(--ink);outline-offset:2px}
+#quotePdfStatus{margin-top:8px}
+#quotePdfStatus.error{color:#a12113}
+#quotePdfStatus.matched{color:#126048;font-weight:630}
+@media(max-width:540px){
+  #quotePdfDrop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:15px}
+  #quotePdfDrop b{grid-column:1/-1;justify-self:stretch;text-align:center;margin:0}
+}
