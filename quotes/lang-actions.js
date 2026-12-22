@@ -21,7 +21,8 @@ Object.assign(window.redTranslations ||= {}, {
 
   // Orders and payments
   '고객에게 전화':['Call customer','お客様に電話'],
-  '제조 시작 시 결제 요청에 입력한 상품명, 고객 이름, 전화번호와 이메일을 삭제합니다. 원본 견적과 결제 금액, 처리 시각은 유지합니다.':["Starting production removes the item name, customer name, phone number and email addresses entered for this payment request. The original quote, amount and timestamps are retained.","製造を開始すると決済依頼用に入力した商品名、氏名、電話番号、メールアドレスを削除します。元の見積と決済額、処理日時は保持します。"],
+  '결제 요청 정보 자동 삭제':["Automatic deletion of payment request details","決済依頼情報の自動削除"],
+  '결제 확인 후 담당자가 ‘제조 시작’을 누르면 결제 요청에 입력한 상품명, 이름, 전화번호, 이메일(명세서 발급용 포함)이 자동 삭제됩니다. 원본 견적과 결제 금액, 처리 시각은 유지됩니다.':["After confirming payment, staff select “Start production”. This automatically deletes the item name, customer name, phone number and email addresses (including the statement email) entered for this payment request. We keep the original quote, amount and timestamps.","決済確認後に担当者が「製造開始」を押すと、決済依頼用に入力した商品名、氏名、電話番号、メールアドレス（明細書送付先を含む）が自動的に削除されます。元の見積、決済額、処理日時は保持されます。"],
   '엠터치에서 실제 승인을 확인한 후 결제 확인을 눌러 주세요.':["Select Confirm payment only after checking approval in MTouch.","MTouchで実際の承認を確認後、「決済確認」を押してください。"],
   '명세서 발급용 이메일을 확인하고 제조를 시작해 주세요.':["Check the statement email address before starting production.","明細書送付先を確認してから製造を開始してください。"],
   '카드 승인이 확인되었습니다. 제조 시작을 기다리고 있습니다.':["Card payment approved. Waiting for production to start.","カード承認を確認しました。製造開始をお待ちください。"],
@@ -33,8 +34,8 @@ Object.assign(window.redTranslations ||= {}, {
   '카드 수기결제 요청':["Manual card payment request","カード手入力決済の依頼"],
   '카드결제 · 수기결제 ·':["Card payment · Manual entry ·","カード決済 · 手入力決済 ·"],
   '수기결제':["Manual card payment","手入力決済"],
-  '리덕트 담당자가 엠터치에서 직접 결제합니다. 발주 신청만으로는 결제되지 않습니다.':["REDUCT staff process your payment manually in MTouch. Placing your order does not charge your card.","リダクトの担当者がMTouchで手動決済します。発注のみでは課金されません。"],
-  '카드번호나 유효기간을 견적 글이나 첨부파일에 남기지 마세요.':["Keep card numbers and expiration dates out of posts and attachments.","見積の投稿や添付ファイルにカード番号や有効期限を記載しないでください。"],
+  '발주 신청만으로는 결제되지 않습니다. 리덕트 담당자가 엠터치에서 수기결제를 진행합니다.':["Placing your order does not charge your card. REDUCT staff process payment manually in MTouch.","発注のみでは課金されません。リダクトの担当者がMTouchで手動決済します。"],
+  '이 화면에서는 카드번호와 유효기간을 받지 않습니다. 견적 글이나 첨부파일에도 남기지 마세요.':["This form does not collect your card number or expiration date. Keep them out of quote requests and attachments too.","この画面ではカード番号と有効期限を取得しません。見積の投稿や添付ファイルにも記載しないでください。"],
   '엠터치 수기결제':["Manual payment in MTouch","MTouchでの手入力決済"],
   '승인 금액과 발주 금액이 일치하는지 확인해 주세요.':["Check that the approved amount matches the order total.","承認額が発注金額と一致することをご確認ください。"],
   '엠터치 열기':["Open MTouch","MTouchを開く"],

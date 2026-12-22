@@ -3,7 +3,7 @@
 const cancellationGuide='결제 완료 이후 제조 착수 시 취소가 불가능합니다.'
 const transferTiming='입금 후 3시간 이내에 입금을 확인하고 제작을 시작합니다.'
 const cardTiming='결제 정보 입력 후 3시간 이내에 카드 승인을 확인하고 제작을 시작합니다.'
-const cardRemoval='제조 시작 시 결제 요청에 입력한 상품명, 고객 이름, 전화번호와 이메일을 삭제합니다. 원본 견적과 결제 금액, 처리 시각은 유지합니다.'
+const cardRemoval='결제 확인 후 담당자가 ‘제조 시작’을 누르면 결제 요청에 입력한 상품명, 이름, 전화번호, 이메일(명세서 발급용 포함)이 자동 삭제됩니다. 원본 견적과 결제 금액, 처리 시각은 유지됩니다.'
 const pricedReply=q=>q.replies.filter(r=>r.reviewer&&r.amount).at(-1)
 function orderEvent(q,staff){
   const o=q.order
@@ -49,9 +49,10 @@ function orderForm(q,quote){
           ${transferGuide()}
         </div>
       </fieldset>
-      <fieldset id="cardInfo" hidden disabled>
+      <fieldset id="cardInfo" aria-describedby="cardRemovalNotice" hidden disabled>
         <legend>카드 수기결제 요청</legend>
-        <p class="orderHint">리덕트 담당자가 엠터치에서 직접 결제합니다. 발주 신청만으로는 결제되지 않습니다.</p>
+        <p class="orderHint">발주 신청만으로는 결제되지 않습니다. 리덕트 담당자가 엠터치에서 수기결제를 진행합니다.</p>
+        <p class="orderHint">이 화면에서는 카드번호와 유효기간을 받지 않습니다. 견적 글이나 첨부파일에도 남기지 마세요.</p>
         <div class="pair">
           <label>구매 상품명<input name="product" required maxlength="100" value="${html(q.title)}"></label>
           <label>결제금액<input readonly value="${money(quote.amount)}"></label>
@@ -62,8 +63,10 @@ function orderForm(q,quote){
           <label>고객 이메일 <small>선택</small><input name="email" type="email" autocomplete="section-contact email" maxlength="254" value="${html(d.email)}"></label>
           <label>명세서 발급용 이메일 <small>필수</small><input name="statementEmail" type="email" required autocomplete="section-statement billing email" maxlength="254" value="${html(d.email)}"></label>
         </div>
-        <p class="orderHint">카드번호나 유효기간을 견적 글이나 첨부파일에 남기지 마세요.</p>
-        <p class="orderHint">${cardRemoval}</p>
+        <div class="cardRemovalNotice" id="cardRemovalNotice">
+          <strong>${icon('ShieldCheck',17)}결제 요청 정보 자동 삭제</strong>
+          <p>${cardRemoval}</p>
+        </div>
         <div class="payNotice"><strong>${cardTiming}</strong><p>담당자가 결제 방법을 안내합니다. 승인이 거절되면 제작이 보류됩니다.</p></div>
       </fieldset>
       <p class="noCancel">${cancellationGuide}</p>
