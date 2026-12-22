@@ -4,8 +4,8 @@
 // board continues to group requests using the existing catalog filters.
 const progressLabels=['견적문의','견적검토','제작 착수','배송중','제작완료']
 function quoteProgressIndex(q){
-  // Pending cards stay at 3 until approval. Older cards that already
-  // started at 5 retain that history. Transfers start explicitly after 7.
+  // Both payment methods wait at 7 until staff explicitly start production.
+  // Older card orders already in production retain their recorded stage.
   if(!Number.isInteger(q.state))return -1
   return [0,1,1,1,1,2,1,1,3,4][q.state]??-1
 }
@@ -59,7 +59,7 @@ function quoteProgress(q){
     ['발주 확인',order.confirmedAt],
     ['제작 시작',order.productionAt],
     ['이체 완료 알림',order.reportedAt],
-    ['입금 확인 완료',order.paidAt],
+    [order.payment==='card'?'카드 승인 완료':'입금 확인 완료',order.paidAt],
     ['제품 발송',order.shippedAt],
     ['완료 확인',order.completedAt]
   ][q.state]

@@ -3,6 +3,7 @@
 const cancellationGuide='결제 완료 이후 제조 착수 시 취소가 불가능합니다.'
 const transferTiming='입금 후 3시간 이내에 입금을 확인하고 제작을 시작합니다.'
 const cardTiming='결제 정보 입력 후 3시간 이내에 카드 승인을 확인하고 제작을 시작합니다.'
+const cardRemoval='제조 시작 시 결제 요청에 입력한 상품명, 고객 이름, 전화번호와 이메일을 삭제합니다. 원본 견적과 결제 금액, 처리 시각은 유지합니다.'
 const pricedReply=q=>q.replies.filter(r=>r.reviewer&&r.amount).at(-1)
 function orderEvent(q,staff){
   const o=q.order
@@ -49,11 +50,8 @@ function orderForm(q,quote){
         </div>
       </fieldset>
       <fieldset id="cardInfo" hidden disabled>
-        <legend>카드 결제 요청</legend>
-        <div class="methodChoices">
-          <label><input type="radio" name="method" value="manual" checked>비인증 결제</label>
-          <label><input type="radio" name="method" value="sms">SMS 결제</label>
-        </div>
+        <legend>카드 수기결제 요청</legend>
+        <p class="orderHint">리덕트 담당자가 엠터치에서 직접 결제합니다. 발주 신청만으로는 결제되지 않습니다.</p>
         <div class="pair">
           <label>구매 상품명<input name="product" required maxlength="100" value="${html(q.title)}"></label>
           <label>결제금액<input readonly value="${money(quote.amount)}"></label>
@@ -64,7 +62,8 @@ function orderForm(q,quote){
           <label>고객 이메일 <small>선택</small><input name="email" type="email" autocomplete="section-contact email" maxlength="254" value="${html(d.email)}"></label>
           <label>명세서 발급용 이메일 <small>필수</small><input name="statementEmail" type="email" required autocomplete="section-statement billing email" maxlength="254" value="${html(d.email)}"></label>
         </div>
-        <p class="orderHint">카드번호와 유효기간은 결제사 화면에서만 입력해 주세요.</p>
+        <p class="orderHint">카드번호나 유효기간을 견적 글이나 첨부파일에 남기지 마세요.</p>
+        <p class="orderHint">${cardRemoval}</p>
         <div class="payNotice"><strong>${cardTiming}</strong><p>담당자가 결제 방법을 안내합니다. 승인이 거절되면 제작이 보류됩니다.</p></div>
       </fieldset>
       <p class="noCancel">${cancellationGuide}</p>
@@ -80,7 +79,8 @@ function paymentPanel(q,staff){
   const o=q.order,card=o.card,bank=o.bank,paid=o.paidAt,started=o.productionAt
   const quoted=q.replies.find(reply=>reply.created===o.quoteAt&&reply.amount)
   const amount=money(o.amount)
-  const method=card?'카드결제 · '+(card.method==='sms'?'SMS 결제':'비인증 결제'):'계좌이체'
+  const method=card?'카드결제 · '+(card.method==='sms'?'SMS 결제':'수기결제'):'계좌이체'
+  const manual=card?.method==='manual'&&!paid&&staff
   let action='',next=''
   if(q.state===8 && o.shippedAt){
     if(staff){
@@ -95,8 +95,11 @@ function paymentPanel(q,staff){
   }else if(card){
     if(!paid){
       if(started)next=staff?'고객에게 카드 결제를 진행하고 실제 승인 결과를 확인해 주세요.':'카드 승인 확인 중입니다.'
-      else next=staff?'카드 승인을 확인한 뒤 제작을 시작해 주세요.':cardTiming
-      if(staff)action=started?'결제 확인':'승인 확인 및 제작 시작'
+      else next=staff?'엠터치에서 실제 승인을 확인한 후 결제 확인을 눌러 주세요.':cardTiming
+      if(staff)action='결제 확인'
+    }else if(!started){
+      next=staff?'명세서 발급용 이메일을 확인하고 제조를 시작해 주세요.':'카드 승인이 확인되었습니다. 제조 시작을 기다리고 있습니다.'
+      if(staff)action='제조 시작'
     }
   }else if(!paid){
     if(o.reportedAt){
@@ -126,14 +129,23 @@ function paymentPanel(q,staff){
         '<p>입금 계좌를 불러오지 못했습니다. 담당자에게 문의해 주세요.</p>'}
       ${transferGuide()}
     </div>`}
+    ${manual?`<div class="manualPayment">
+      <div><strong>엠터치 수기결제</strong><p>승인 금액과 발주 금액이 일치하는지 확인해 주세요.</p></div>
+      <div class="manualTools">
+        <a href="tel:${card.phone.replace(/[^+0-9]/g,'')}" class="btn">고객에게 전화</a>
+        <a id="openMtouch" href="https://svc.mtouch.com/" target="_blank" rel="noopener noreferrer" class="btn">${icon('CreditCard',18)}엠터치 열기</a>
+      </div>
+    </div>`:''}
     ${next?`<div class="orderNext"><strong>${next}</strong>
       ${action?`<button id="paymentAction" type="button" class="btn primary">${action}</button>`:''}</div>`:''}
     ${card&&!paid&&!started&&staff?`<p class="orderHint">${cardTiming}</p>`:''}
+    ${card&&paid&&!started?`<p class="orderHint">${cardRemoval}</p>`:''}
+    ${card&&started&&!card.name?'<p class="orderHint">카드 결제 요청에 입력한 개인정보를 삭제했습니다.</p>':''}
     ${!card&&paid&&!started?transferGuide():''}
     <dl class="rows">
       ${row('발주 일시',timeLabel(o.created))}
       ${o.lead?row('예상 납기',o.lead):''}
-      ${card?row('구매 상품명',card.product,true)+row('고객 이름',card.name,true)+row('전화번호',card.phone)+(card.email?row('고객 이메일',card.email,true):'')+
+      ${card?.name?row('구매 상품명',card.product,true)+row('고객 이름',card.name,true)+row('전화번호',card.phone)+(card.email?row('고객 이메일',card.email,true):'')+
         (card.statementEmail?row('명세서 발급용 이메일',card.statementEmail,true):''):''}
       ${o.reportedAt?row('이체 완료 알림',timeLabel(o.reportedAt)):''}
       ${paid?row(card?'결제 확인':'입금 확인',timeLabel(paid)):''}
@@ -147,6 +159,7 @@ function paymentPanel(q,staff){
   </section>`
 }
 function bindOrder(q,current){
+  if(opened?.id===q.id)opened.billingOpen=!!(q.order?.card?.name&&!q.order.productionAt)
   bindQuoteProgress(q,current)
   bindQuoteDocuments(q,current)
   const zone=$('#orderZone'),staff=member.admin,quote=pricedReply(q),o=q.order
@@ -174,9 +187,8 @@ function bindOrder(q,current){
     q.state===3&&o.payment==='transfer'?['confirmOrder','발주 접수를 확인할까요?','고객에게 발주 확인을 알립니다. 실제 입금 확인과 제조 시작은 별도입니다.','발주를 확인했습니다.']:
     q.state===8?['completeOrder','거래를 완료할까요?','고객이 제품을 받았다면 거래완료로 표시해 주세요.','거래를 완료했습니다.']:
     q.state===5&&o.paidAt?['shipOrder','배송을 시작할까요?','제품을 발송했다면 배송중으로 표시해 주세요.','배송중으로 변경했습니다.']:
+    o.card&&o.paidAt?['startProduction','제조를 시작할까요?',cardRemoval+'\n'+cancellationGuide,'제조를 시작하고 카드 결제 요청 정보를 삭제했습니다.']:
     o.paidAt?['startProduction','제조를 시작할까요?',amount+' 입금 확인이 완료되었습니다. '+cancellationGuide,'제조를 시작했습니다.']:
-    o.card&&!o.productionAt?['confirmPayment','카드 승인을 확인하고 제작을 시작할까요?',
-      amount+'의 카드 승인을 확인한 경우에만 눌러 주세요. 이 버튼으로 결제가 실행되지는 않습니다.','카드 승인을 확인하고 제작을 시작했습니다.']:
     ['confirmPayment',o.card?'카드 승인이 완료됐나요?':'실제 입금을 확인하셨나요?',o.card?
       amount+'의 카드 승인을 확인한 경우에만 눌러 주세요. 이 버튼으로 결제가 실행되지는 않습니다.':
       '하나은행 계좌에 '+amount+'이 입금된 경우에만 눌러 주세요. 제조 시작은 다음 단계에서 직접 진행합니다.',o.card?'결제 완료로 표시했습니다.':'입금을 확인했습니다.']
@@ -185,6 +197,11 @@ function bindOrder(q,current){
     button.disabled=true
     try{await post({action,id:q.id})}
     catch(err){toast(err.message);button.disabled=false;return}
+    if(action==='startProduction'&&o.card){
+      // Discard the temporary billing fields even if the refresh is interrupted.
+      o.card={method:o.card.method}
+      if(zone.isConnected)zone.textContent=done
+    }
     try{await refreshOrder(q.id,current,done)}
     catch{toast(done+' 새로고침해 내역을 확인해 주세요.')}
   }
@@ -222,7 +239,7 @@ function bindOrderForm(q,quote,current,zone){
   form.onsubmit=async e=>{
     e.preventDefault()
     if(pending)return
-    const {payment,method,product,name,phone,email,statementEmail}=Object.fromEntries(new FormData(form))
+    const {payment,product,name,phone,email,statementEmail}=Object.fromEntries(new FormData(form))
     const file=form.elements.certificate.files[0]
     if(!file?.size||file.size>5*1024*1024||!/\.(pdf|png|jpe?g)$/i.test(file.name))return fail('5MB 이하의 사업자등록증 PDF, JPG 또는 PNG 파일을 첨부해 주세요.')
     const card=payment==='card'
@@ -239,7 +256,7 @@ function bindOrderForm(q,quote,current,zone){
       const [certificate]=await upload([item],'certificate',n=>button.textContent='사업자등록증 전송 중 '+n+'%')
       button.textContent='발주 접수 중…'
       await post({action:'order',id:q.id,quoteAt:quote.created,certificate,payment,agree:true,
-        ...(card?{card:{method,product,name,phone,email,statementEmail:statementEmail.trim()}}:{})})
+        ...(card?{card:{method:'manual',product,name,phone,email,statementEmail:statementEmail.trim()}}:{})})
     }catch(err){fail(err.message);return}
     finally{pending=false;form.inert=false;button.textContent=label}
     button.disabled=true

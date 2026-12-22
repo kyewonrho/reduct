@@ -143,14 +143,15 @@ async function checkUpdates(quiet=false){
     }
     if(opened){
       const event=inbox.items.find(x=>x.id===opened.id)
-      // Starting review is silent. Poll only an open, unanswered request
-      // until staff start reviewing it, without interrupting the draft.
+      // A review can start silently. A different staff tab can also start
+      // production and clear the temporary card request without an inbox event.
       const reviewDue=opened.reviewCheck&&Date.now()>=opened.reviewCheck
-      if(!pending && (reviewDue||event&&event.at>opened.latest)){
+      if(!pending && (opened.billingOpen||reviewDue||event&&event.at>opened.latest)){
         const detailNow=opened,record=await api('?id='+opened.id)
         if(detailNow!==opened||pending||!member||run!==watching||lastEvent(record)<opened.latest)return
         opened.reviewCheck=!member.admin&&record.state===0?Date.now()+30000:0
         if(reviewDue&&record.state===0&&lastEvent(record)===opened.latest)return
+        if(opened.billingOpen&&record.order?.card?.name&&lastEvent(record)===opened.latest)return
         $('#answers').innerHTML=replyText(record)
         $('.meta .badge').outerHTML=detailBadge(record)
         if(!member.admin&&record.replies.length)$('#jump').innerHTML=icon('MessageSquareText',17)+'답변 확인'
@@ -195,7 +196,12 @@ function confirmAction(title, message, action, danger=false){
   $('p',box).append(message)
   box.returnValue=''
   box.showModal()
-  return new Promise(resolve=>box.onclose=()=>resolve(box.returnValue==='yes'))
+  return new Promise(resolve=>box.onclose=()=>{
+    const confirmed=box.returnValue==='yes'
+    box.onclose=null
+    box.replaceChildren()
+    resolve(confirmed)
+  })
 }
 function shell(title,subtitle,body,cls=''){
   document.title=title+' | REDUCT'
@@ -273,7 +279,7 @@ function showError(message){
   if(!p)return toast(message)
   p.textContent=message;p.hidden=false;p.scrollIntoView({block:'nearest'})
 }
-const orderPrivacy='<p>발주와 정산을 위해 사업자등록증, 결제 방법, 발주 내역을 수집합니다. 카드 결제 요청에는 상품명, 고객 이름, 전화번호, 명세서 발급용 이메일이 필요합니다. 별도의 연락용 이메일은 선택 사항입니다. 작성자와 담당자만 볼 수 있으며 글 삭제 시 함께 삭제됩니다. 동의를 거부하면 발주할 수 없습니다. 발주 후 삭제 문의는 contact@reduct.co.kr로 보내 주세요.</p>'
+const orderPrivacy='<p>발주와 정산을 위해 사업자등록증, 결제 방법, 발주 내역을 수집합니다. 수기결제 요청에는 상품명, 고객 이름, 전화번호, 명세서 발급용 이메일이 필요하며 별도 연락용 이메일은 선택 사항입니다. 이 결제 요청용 입력값은 제조 시작 또는 글 삭제 시 삭제합니다. 원래 견적과 발주 기록은 글 삭제 시까지 보관합니다. 작성자와 담당자만 열람할 수 있습니다. 동의를 거부하면 발주할 수 없습니다. 발주 후 삭제 문의는 contact@reduct.co.kr로 보내 주세요.</p>'
 const privacyText=`<p>주식회사 리덕트는 회원 식별과 로그인에 이름, 이메일, 비밀번호를 사용합니다. 회사명은 선택 사항이며 비밀번호는 복원할 수 없는 해시로 저장합니다. 회원 정보는 탈퇴할 때 삭제합니다.</p>
 <p>견적 검토와 답변, 가입 이메일로 보내는 답변 알림을 위해 회원 정보 중 이름, 회사명, 이메일과 게시글, 제작 사양, 첨부 도면을 이용합니다. 전화번호는 선택 사항입니다. 글과 첨부파일은 글을 삭제할 때 함께 지웁니다. 등록하지 않은 임시 첨부파일은 1시간 후 만료됩니다.</p>
 ${orderPrivacy}
