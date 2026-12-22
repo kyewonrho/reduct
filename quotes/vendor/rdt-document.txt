@@ -1,0 +1,9 @@
+RDT Document is a static 440 weight instance of the site's Pretendard Variable
+font, renamed for PDF embedding. The upstream copyright and SIL Open Font
+License are in ../pretendard-license.txt. This modified font remains under
+the same license. The original webfont is ../pretendard.woff2.
+
+RDT Document JP is a static 430 weight instance of Noto Sans JP from
+https://github.com/google/fonts/tree/main/ofl/notosansjp, renamed and
+subset to the Basic Multilingual Plane for the PDF writer. It is available
+under the SIL Open Font License in noto-jp-license.txt.

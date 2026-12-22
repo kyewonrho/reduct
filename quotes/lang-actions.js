@@ -1,6 +1,24 @@
 'use strict';
 
 Object.assign(window.redTranslations ||= {}, {
+  // Private quote progress
+  '진행 현황':['Progress','進捗状況'],
+  '견적문의':['Inquiry','見積依頼'],
+  '견적검토':['Review','見積確認'],
+  '제작 착수':['Production','製作開始'],
+  '제작완료':['Complete','製作完了'],
+  '문의 접수':['Request received','依頼受付'],
+  '검토 중':['Under review','確認中'],
+  '검토 시작':['Start review','確認開始'],
+  '검토 상태를 저장했습니다. 새로고침 후 확인해 주세요.':['Review status saved. Refresh the page to check it.','確認状況を保存しました。ページを更新してご確認ください。'],
+  '견적 등록':['Quote issued','見積提示'],
+  '제작 시작':['Production started','製作開始'],
+  '제품 발송':['Shipped','発送済み'],
+  '완료 확인':['Completion confirmed','完了確認'],
+  '완료 단계':['Completed step','完了した段階'],
+  '현재 단계':['Current step','現在の段階'],
+  '예정 단계':['Upcoming step','今後の段階'],
+
   // Orders and payments
   '발주 금액':['Order total','発注金額'],
   '발주 품목':['Order items','発注品目'],

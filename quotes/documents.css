@@ -1,0 +1,30 @@
+#quoteDocuments:not([hidden]){
+  display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;justify-content:space-between;
+  padding:17px 21px;background:#f6f7f8;border-radius:12px;margin-top:10px
+}
+.documentSummary>div,.documentLinks,.documentLinks button{display:flex;align-items:center;gap:9px}
+.documentSummary strong{font-size:1.16rem;font-weight:710;letter-spacing:-.02em}
+.documentSummary small,.documentSummary time{font-size:.87rem;color:#585f67}
+.documentSummary small{display:block;margin-top:4px;line-height:1.45}
+.documentLinks button{
+  min-height:45px;justify-content:center;gap:7px;font-size:.94rem;font-weight:620;
+  background:#fff;border:1px solid #d8dce1;border-radius:8px;padding:10px 15px;line-height:1.35
+}
+.documentLinks b{font-size:.7rem;color:#646c76;letter-spacing:.02em}
+.documentLinks button:hover{border-color:#494f57}
+.documentLinks [aria-busy]{cursor:progress}
+.documentLinks button:disabled{opacity:.6}
+@media screen and (max-width:740px){
+  #quoteDocuments:not([hidden]){padding:15px;gap:12px}
+  .documentLinks{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:7px}
+  .documentLinks button{padding:10px 4px;gap:5px;font-size:.88rem;word-break:keep-all}
+  .documentLinks button svg{flex:none}
+  .documentLinks b{display:none}
+}
+@media screen and (max-width:370px){
+  .documentLinks{grid-template-columns:1fr}
+}
+@media screen and (max-width:450px){
+  .documentLinks:lang(ja),.documentLinks:lang(en){grid-template-columns:1fr}
+}
+@media print{#quoteDocuments{display:none!important}}

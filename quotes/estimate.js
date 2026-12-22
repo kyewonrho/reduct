@@ -243,13 +243,14 @@ function bindEstimate(form){
     if(!amount)throw new Error('공급사 견적 총액을 확인해 주세요.')
     return {usdTotal,amount}
   }
-  price.importQuote=({lines,vat=0,discount=0})=>{
+  price.importQuote=({lines,vat,discount})=>{
     if(!Array.isArray(lines)||!lines.length||lines.length>maxQuoteLines)throw new Error('견적 품목은 1~30개까지 등록할 수 있습니다.')
     editor.innerHTML=lines.map(quoteLineInput).join('')
     mode=linesButton
-    f.quote.checked=adjust.checked=true
-    f.vat.value=vat
-    f.discount.value=discount
+    f.quote.checked=true
+    adjust.checked=vat!=null||discount!=null
+    f.vat.value=vat??0
+    f.discount.value=discount??0
     numberRows()
     sync()
   }

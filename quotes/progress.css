@@ -1,0 +1,63 @@
+#quoteProgress{
+  margin:22px 0 0;padding:20px 24px 23px;border:1px solid var(--line);border-radius:13px;
+  --mark:30px;--active:#191919;--halo:#eceeef;break-inside:avoid
+}
+#quoteProgress:empty{display:none}
+#quoteProgress .progressHead,#quoteProgress .progressEvent{
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px
+}
+#quoteProgress .progressHead{justify-content:space-between;margin-bottom:23px}
+#quoteProgress .progressHead:has(#startReview){align-items:center}
+#quoteProgress .progressHead:has(#startReview) .progressEvent{margin-left:auto}
+#quoteProgress #startReview{font-size:.91rem;min-height:38px;padding:7px 15px}
+#quoteProgress h2{margin:0;font-size:1.09rem;font-weight:700}
+#quoteProgress .progressEvent{color:#494949;font-size:.94rem;font-weight:580}
+#quoteProgress time{color:var(--muted);font-size:.91rem;font-weight:450;font-variant-numeric:tabular-nums}
+#quoteProgress ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0;list-style:none}
+#quoteProgress [data-stage="3"]{--active:#6845a3;--halo:#f0eaff}
+#quoteProgress [data-stage="4"]{--active:#126538;--halo:#e2f6ea}
+#quoteProgress [data-stage="5"]{--active:#1959aa;--halo:#e6efff}
+#quoteProgress li{
+  position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;
+  color:#444;font-weight:560;font-size:.98rem;line-height:1.35;text-align:center;overflow-wrap:normal
+}
+#quoteProgress li+li::before{
+  content:"";position:absolute;top:calc(var(--mark) / 2 - 1px);left:calc(-50% + var(--mark) / 2 + 7px);
+  width:calc(100% - var(--mark) - 14px);height:2px;background:currentColor
+}
+#quoteProgress .progressMark{
+  display:grid;place-items:center;width:var(--mark);height:var(--mark);border-radius:50%;
+  color:white;background:#353535;border:1px solid #353535;font-size:.89rem;font-weight:690;line-height:1
+}
+#quoteProgress .progressMark svg{stroke-width:2.6}
+#quoteProgress .upcoming{color:#696969;font-weight:490}
+#quoteProgress .upcoming::before{color:#dedede}
+#quoteProgress .upcoming .progressMark{color:#6b6b6b;background:white;border-color:#d6d6d6}
+#quoteProgress [aria-current]{color:var(--active);font-weight:730}
+#quoteProgress [aria-current] .progressMark{
+  background:var(--active);border-color:var(--active);box-shadow:0 0 0 5px var(--halo)
+}
+@media screen and (max-width:600px){
+  #quoteProgress{--mark:26px;margin-top:14px;padding:16px 8px 17px}
+  #quoteProgress .progressHead{margin:0 7px 19px}
+  #quoteProgress .progressHead:has(#startReview){display:grid;grid-template-columns:minmax(0,1fr) auto}
+  #quoteProgress .progressHead:has(#startReview) .progressEvent{margin-left:0}
+  #quoteProgress #startReview{grid-area:1/2/3/3;min-height:44px}
+  #quoteProgress h2{font-size:1rem}
+  #quoteProgress .progressEvent,#quoteProgress time{font-size:.85rem;gap:4px 7px}
+  #quoteProgress li{font-size:clamp(.78rem,3.6vw,.93rem);gap:9px}
+  #quoteProgress:lang(en) li{font-size:clamp(.68rem,3.5vw,.93rem)}
+  #quoteProgress .progressMark{font-size:.8rem}
+  #quoteProgress [aria-current] .progressMark{box-shadow:0 0 0 4px var(--halo)}
+}
+@media screen and (max-width:385px){
+  #quoteProgress{padding-inline:4px}
+}
+@media print{
+  #quoteProgress #startReview{display:none}
+  #quoteProgress{margin:15px 0;padding:14px 18px}
+  #quoteProgress .progressHead{margin-bottom:14px}
+  #quoteProgress .progressMark{color:black!important;background:white!important;box-shadow:none!important}
+  #quoteProgress [aria-current] .progressMark{border:2px solid currentColor}
+  #quoteProgress li+li::before{border-top:1px solid currentColor;height:0}
+}

@@ -1,5 +1,12 @@
 'use strict'
 Object.assign(window.redTranslations ||= {}, {
+  "견적서 다운로드": ["Download quote","見積書をダウンロード"],
+  "거래명세표 다운로드": ["Download statement","取引明細書をダウンロード"],
+  "발주한 견적 기준입니다.": ["Based on the accepted quote.","発注時の見積内容に基づきます。"],
+  "발주 전 거래명세표는 미리보기로 제공됩니다.": ["The statement is a preview until you place an order.","発注前の取引明細書はプレビューです。"],
+  "PDF 준비 중": ["Creating PDF","PDFを作成中"],
+  "견적이 변경되었습니다. 새로고침 후 다시 확인해 주세요.": ["The quote has changed. Refresh to see the latest version.","見積が変更されました。再読み込みしてご確認ください。"],
+  "PDF를 만들 수 없습니다. 로그인과 연결 상태를 확인하고 다시 시도해 주세요.": ["Unable to create a PDF. Check your sign-in and connection and try again.","PDFを作成できません。ログインと接続状況を確認し、もう一度お試しください。"],
   "견적서 PDF 자동 입력": ["Fill from a quote PDF","見積書PDFから自動入力"],
   "리덕트 견적서 PDF를 끌어 놓거나 선택하세요.": ["Drop a REDUCT quote PDF here or choose a file.","REDUCTの見積書PDFをドロップするか、ファイルを選択してください。"],
   "PDF 선택": ["Choose PDF","PDFを選択"],
@@ -301,5 +308,5 @@ Object.assign(window.redTranslations ||= {}, {
   [/^(.+) 다운로드$/,'Download $1','$1をダウンロード'],
   [/^첨부파일 (\d+)개와 함께 비공개로 등록합니다\.$/,'Submit privately with $1 attachment(s).','添付ファイル$1件とともに非公開で投稿します。'],
   [/^파일 전송 중 (\d+)%$/,'Uploading $1%','アップロード中 $1%'],
-  [/^([\d,]+)원으로 견적을 등록하고 검토완료로 표시합니다\.$/,'Submit the quote for KRW $1 and mark the inquiry as reviewed.','$1ウォンで見積を登録し、確認済みに変更します。']
+  [/^([\d,]+)원으로 견적을 등록합니다\. 고객이 견적서와 거래명세표를 내려받을 수 있습니다\.$/,'Submit the quote for KRW $1. The customer can download the quote and statement.','$1ウォンで見積を登録します。お客様は見積書と取引明細書をダウンロードできます。']
 )

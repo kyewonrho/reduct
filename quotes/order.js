@@ -114,7 +114,7 @@ function paymentPanel(q,staff){
   const paymentState=paid?(card?'결제 완료':'입금 확인 완료'):card?'결제 요청 접수':o.reportedAt?'입금 확인 대기':'이체 대기'
   const f=o.certificate
   return `<section class="orderBox">
-    <div class="orderHead"><div><h2>발주 내역</h2><strong>${amount}</strong></div>${badge(q.state)}</div>
+    <div class="orderHead"><div><h2>발주 내역</h2><strong>${amount}</strong></div>${detailBadge(q)}</div>
     <p class="orderSummary">${method} · <b>${paymentState}</b></p>
     ${quoted?.lines?.length||q.items?.length>1?`<details class="orderBreakdown"><summary>발주 품목</summary>${orderItems(q,quoted)}</details>`:''}
     ${card||paid?'':`<div class="bankPanel">
@@ -141,6 +141,8 @@ function paymentPanel(q,staff){
   </section>`
 }
 function bindOrder(q,current){
+  bindQuoteProgress(q,current)
+  bindQuoteDocuments(q,current)
   const zone=$('#orderZone'),staff=member.admin,quote=pricedReply(q),o=q.order
   $('#delete').hidden=!!o&&!staff
   if(o)$('#estimatePanel')?.remove()

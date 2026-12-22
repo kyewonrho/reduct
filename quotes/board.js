@@ -29,6 +29,9 @@ function badge(state){
   const stage=quoteStages.findIndex(item=>item.states.includes(state))
   return stage<0?'':`<span class="badge s${stage}">${quoteStages[stage].label}</span>`
 }
+function detailBadge(q){
+  return `<span class="badge s${quoteProgressIndex(q)}">${quoteStageLabel(q)}</span>`
+}
 function stageOptions(){
   return '<option value="">전체 상태</option>'+quoteStages.map(({label},i)=>
     `<option value="${i}" ${filters.stage===String(i)?'selected':''}>${label}</option>`).join('')
@@ -128,7 +131,7 @@ async function checkUpdates(quiet=false){
           const q=await api('?id='+started.id)
           if(started!==opened)return
           $('#answers').innerHTML=replyText(q)
-          $('.meta .badge').outerHTML=badge(q.state)
+          $('.meta .badge').outerHTML=detailBadge(q)
           opened.latest=lastEvent(q)
           bindOrder(q,generation)
           jumpToEvent(q)
@@ -140,12 +143,17 @@ async function checkUpdates(quiet=false){
     }
     if(opened){
       const event=inbox.items.find(x=>x.id===opened.id)
-      if(!pending && event && event.at>opened.latest){
+      // Starting review is silent. Poll only an open, unanswered request
+      // until staff start reviewing it, without interrupting the draft.
+      const reviewDue=opened.reviewCheck&&Date.now()>=opened.reviewCheck
+      if(!pending && (reviewDue||event&&event.at>opened.latest)){
         const detailNow=opened,record=await api('?id='+opened.id)
-        if(detailNow!==opened||pending)return
+        if(detailNow!==opened||pending||!member||run!==watching||lastEvent(record)<opened.latest)return
+        opened.reviewCheck=!member.admin&&record.state===0?Date.now()+30000:0
+        if(reviewDue&&record.state===0&&lastEvent(record)===opened.latest)return
         $('#answers').innerHTML=replyText(record)
-        $('.meta .badge').outerHTML=badge(record.state)
-        if(!member.admin)$('#jump').innerHTML=icon('MessageSquareText',17)+'답변 확인'
+        $('.meta .badge').outerHTML=detailBadge(record)
+        if(!member.admin&&record.replies.length)$('#jump').innerHTML=icon('MessageSquareText',17)+'답변 확인'
         opened.latest=lastEvent(record)
         bindOrder(record,generation)
       }
@@ -698,10 +706,12 @@ function requestDetails(q){
 async function detail(id,current){
   const q=await api('?id='+id)
   if(current!==generation)return
-  opened={id:q.id,latest:lastEvent(q)}
   const staff=member.admin
-  shell(q.title,`<span class="meta">${badge(q.state)} ${(q.kinds||[q.kind]).map(k=>choices[k].name).join(' · ')} <i></i> No. ${num(q.id)} <i></i> ${dateLabel(q.created)}</span>`,`
+  opened={id:q.id,latest:lastEvent(q),reviewCheck:!staff&&q.state===0?Date.now()+30000:0}
+  shell(q.title,`<span class="meta">${detailBadge(q)} ${(q.kinds||[q.kind]).map(k=>choices[k].name).join(' · ')} <i></i> No. ${num(q.id)} <i></i> ${dateLabel(q.created)}</span>`,`
     <div class="docTools"><button id="jump" class="btn primary">${icon('MessageSquareText',17)}${staff?'답변 작성':q.replies.length?'답변 확인':'추가 문의'}</button><button id="print">${icon('Printer',17)}인쇄</button><button id="delete">${icon('Trash2',17)}글 삭제</button></div>
+    <div id="quoteProgress" aria-live="polite"></div>
+    <div id="quoteDocuments" hidden></div>
     ${requestDetails(q)}
     <h2>견적 및 답변</h2><div id="answers" aria-live="polite">${replyText(q)}</div>
     <div id="orderZone" aria-live="polite"></div>
@@ -751,7 +761,7 @@ async function detail(id,current){
         adjustments.textContent=window.redText('부가세')+' '+window.redText(money(payload.vat||0))+' · '+window.redText('할인(네고)')+' '+window.redText(money(payload.discount||0))
         preview.append(adjustments)
       }
-      preview.append(money(payload.amount)+'으로 견적을 등록하고 검토완료로 표시합니다.')
+      preview.append(money(payload.amount)+'으로 견적을 등록합니다. 고객이 견적서와 거래명세표를 내려받을 수 있습니다.')
       if(!await confirmAction('견적 답변 등록',preview,'등록')||!form.isConnected)return
     }
     form.inert=true

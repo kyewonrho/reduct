@@ -1,5 +1,80 @@
 'use strict'
 
+// The web form has fixed A4 columns, variable-height names and a copy of
+// the grand total on every page. Read the visible cells and check each copy.
+function parseSiteQuote(pages,number,invalid,mismatch){
+  const lines=[],notes=[]
+  let id='',totals='',supply=0,vat=0,discount=0,amount=0,lead='',mode='',taxes=0,section='',continued=false
+  for(const [p,page] of pages.entries()){
+    const cells=page.filter(t=>t.str?.trim()).map(t=>({
+      x:t.transform[4],y:841.89-t.transform[5],value:t.str.trim().normalize('NFC')
+    })).sort((a,b)=>Math.abs(a.y-b.y)<1?a.x-b.x:a.y-b.y)
+    const box=(x,right,y,bottom)=>cells.filter(t=>t.x>=x&&t.x<right&&t.y>=y&&t.y<bottom)
+    const join=list=>list.map(t=>t.value).join('')
+    const footer=join(box(45,400,805,816)).replace(/\s/g,'')
+    const counter=join(box(400,535,805,816)).replace(/\s/g,'')
+    if(!/^REDUCT\/No\.\d+\/\d{4}\.\d{2}\.\d{2}\d{2}:\d{2}$/.test(footer)||
+       (p&&footer!==id)||counter!==(p+1)+'/'+pages.length)throw new Error(invalid)
+    id=footer
+    const appendix=join(box(48,500,70,96)).includes('비고 계속')
+    if(appendix){
+      if(!lines.length)throw new Error(invalid)
+      continued=true
+    }else{
+      if(continued||join(box(50,532,255,277)).replace(/\s/g,'')!=='No세부내용수량단가금액세액')throw new Error(invalid)
+      const body=box(50,533,277,563)
+      const indices=body.filter(t=>t.x<88)
+      if(!indices.length||indices.length>13)throw new Error(invalid)
+      let top=277
+      for(const index of indices){
+        // Row number is centered vertically over one or more 22 pt slots.
+        const slots=Math.round((index.y-top-2.92)/11)
+        const end=top+22*slots
+        if(slots<1||end>563||Math.abs(index.y-top-2.92-slots*11)>1||
+           index.value!==String(lines.length+1)||lines.length>=30)throw new Error(invalid)
+        const cell=(a,b)=>join(box(a,b,top,end))
+        const units=cell(282,325),value=number(cell(392,463)),tax=cell(463,533)
+        const quantity=number(units.replace(/\s*(EA|식)$/,'')),unitPrice=number(cell(325,392))
+        let name=cell(88,282)
+        if(/식$/.test(units))name=name.replace(/ \(일괄\)$/,'')
+        if(!name||name.length>100||/[\x00-\x1f\x7f]/.test(name)||quantity<1||quantity>99999999)throw new Error(invalid)
+        if(quantity*unitPrice!==value)throw new Error(mismatch)
+        const kind=tax==='—'?'none':tax==='합산'?'aggregate':'individual'
+        if(mode&&mode!==kind)throw new Error(mismatch)
+        mode=kind
+        if(kind==='individual')taxes+=number(tax)
+        supply+=value
+        lines.push({name,quantity,unitPrice})
+        top=end
+      }
+      if(body.some(t=>t.y>=top))throw new Error(invalid)
+      const values=Array.from({length:5},(_,i)=>join(box(426,533,594+i*17,611+i*17)))
+      const [base,tax,subtotal,cut,final]=values
+      if(p&&totals!==values.join('|'))throw new Error(mismatch)
+      totals=values.join('|')
+      vat=tax==='미구분'?null:number(tax)
+      discount=number(cut)
+      amount=number(final)
+      if((mode==='none')!==(vat===null)||(!vat&&mode==='none'&&discount)||
+         number(base)!==number(join(box(392,463,563,584)))||
+         join(box(463,533,563,584))!==(vat==null?'—':tax)||
+         number(base)+(vat??0)!==number(subtotal)||number(subtotal)-discount!==amount||
+         number(join(box(340,470,208,240)))!==amount)throw new Error(mismatch)
+    }
+    const y=appendix?100:705
+    for(let i=0;i<(appendix?40:4);i++){
+      const top=y+i*17,label=join(box(50,139,top,top+17)),text=join(box(139,533,top,top+17))
+      if(label)section=label
+      if(!text)continue
+      if(section==='납기')lead+=text
+      if(section==='견적 조건')notes.push(text)
+    }
+  }
+  if(!amount||supply!==number(totals.split('|')[0])||vat>supply||mode==='individual'&&taxes!==vat)throw new Error(mismatch)
+  const message=notes.join('\n')
+  return {lines,amount,...(vat===null?{}:{vat,discount}),lead:lead.length<=80?lead:'',message:message.length<=3000?message:''}
+}
+
 function parseQuotePages(pages){
   const mismatch='PDF의 수량, 단가, 부가세와 총액이 일치하지 않습니다. 원본을 확인해 주세요.'
   const unsupported='리덕트 견적서의 품목 표와 총액을 찾을 수 없습니다. 문자 선택이 가능한 PDF를 사용해 주세요.'
@@ -13,6 +88,9 @@ function parseQuotePages(pages){
     const n=Number(digits.replaceAll(',',''))
     if(!Number.isSafeInteger(n)||n>max)throw new Error(invalid)
     return n
+  }
+  if(pages[0]?.some(t=>t.str?.trim().startsWith('REDUCT')&&Math.abs(t.transform[5]-31)<4)){
+    return parseSiteQuote(pages,number,invalid,mismatch)
   }
   function record(key,raw){
     const n=number(raw)
