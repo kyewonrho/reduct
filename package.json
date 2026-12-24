@@ -2,7 +2,6 @@
   "name": "reduct-website",
   "private": true,
   "scripts": {
-    "postinstall": "node -e \"if(process.env.VERCEL==='1')import('./lib/drawing/build.mjs')\"",
     "drawing:build": "node lib/drawing/build.mjs"
   },
   "dependencies": {

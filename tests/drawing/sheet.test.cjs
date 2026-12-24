@@ -80,3 +80,24 @@ test('diameter-class annotation on an exterior shaft is separate from bore toler
   assert(labels.includes('0.000 / -0.019'))
   assert(!doc.holes[0].callout.includes('h6'))
 })
+test('thin parts keep the height outside both elevations and the hole schedule',()=>{
+  function elevation(w,h){
+    return {visible:[[[0,0],[w,0],[w,h],[0,h],[0,0]]],hidden:[]}
+  }
+  for(const angle of ['1','3'])for(const [w,d,h] of [[125,9,64],[130,4,60],[250,18,128]]) {
+    const block={min:[0,0,0],max:[w,d,h],holes:[],faces:[],views:{
+      top:elevation(w,d),front:elevation(w,h),right:elevation(d,h),
+      iso:{visible:[[[0,0],[w,d],[w,d+h],[0,h],[0,0]]],hidden:[]}
+    }}
+    const doc=run({angle,datums:[],holes:{}},block)
+    verify(doc)
+    assert.equal(doc.scale,w===250 ? .5 : 1)
+    const page=doc.pages[0]
+    const z=page.find(o=>o.layer==='DIMENSION'&&o.type==='text'&&o.angle===-90)
+    assert.equal(z.text,String(h))
+    const minX=Math.min(...page.filter(o=>o.layer==='VISIBLE').flatMap(o=>o.points.map(p=>p[0])))
+    assert(z.x-z.size/2>6 && z.x+z.size/2<minX)
+    for(const o of page.filter(o=>o.layer==='DIMENSION'&&o.type==='line'))
+      assert(o.points.every(([x])=>x>6&&x<190))
+  }
+})

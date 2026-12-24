@@ -200,7 +200,9 @@
       const ax=model.round?.axis
       dim(frontX,y,w,size[0],false,first?-1:1,ax===1||ax===2)
       if(ax!==2)dim(views[0].x,y,d,size[1],false,first?-1:1,ax===0)
-      if(ax===undefined||ax===2)dim(first?frontX+w:frontX,frontY,h,size[2],true,first?1:-1)
+      // Both elevations share the Z extent. Keep the height at the left of
+      // the leftmost elevation so its text never reaches the hole schedule.
+      if(ax===undefined||ax===2)dim(left,frontY,h,size[2],true,-1)
       datums.forEach((f,i)=>{
         const k=f.axis===2?1:2, [x,y]=xy(k,uv[k].map(a=>f.center[a]))
         let dx=f.axis===0?f.side:0,dy=f.axis===0?0:-f.side
