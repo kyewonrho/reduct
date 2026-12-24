@@ -1,4 +1,4 @@
-// Local STEP path for a single analytic rectangular solid. A missing proof
+// Local STEP path for one rectangular or round analytic solid. A missing proof
 // (split arcs, another placement, a slot, intersecting cuts, etc.) is a miss,
 // never a request to infer dimensions from a tessellation or bounding box.
 ;(function (scope) {
@@ -9,7 +9,7 @@
   const distance = (a,b,k) => Math.hypot(...uv(k).map(i => a[i]-b[i]))
   const copyAt = (point,k,value) => point.map((x,i)=>i===k?value:x)
   function requireTrue(condition) {
-    if (!condition) throw new Error('로컬 분석 범위를 벗어난 STEP입니다. 단일 mm 직육면체와 일반 원통 홀만 지원합니다.')
+    if (!condition) throw new Error('로컬 분석 범위를 벗어난 STEP입니다. mm 단위 직육면체의 일반 홀과 원통의 동축 홀만 지원합니다.')
   }
   function one(items) {
     requireTrue(items.length===1)
@@ -130,37 +130,69 @@
             face.rect=loop.map(e=>e.p)
           }
         }
-        requireTrue(face.rect || face.openings.length===1)
-        requireTrue(face.openings.every(rim=>rim.normal===face.side*(face.rect?-1:1)))
+        if (!face.rect) {
+          requireTrue(face.openings.length===1 || face.openings.length===2)
+          face.openings.sort((a,b)=>b.r-a.r)
+        }
+        requireTrue(face.openings.every((rim,i)=>rim.normal===face.side*(!face.rect && i===0?1:-1)))
         planes.push(face)
       } else {
-        requireTrue(sense(f)===-1)
         const edges=one(loops), circles=edges.filter(e=>e.r), lines=edges.filter(e=>!e.r)
         const r=radius(surface)
         requireTrue(circles.length===2 && lines.length===2 && lines[0].edge===lines[1].edge &&
           lines[0].axis===axis && circles.every(e=>e.axis===axis && near(e.r,r) && distance(e.at,at,axis)<=eps))
-        cylinders.push({axis,r,circles:circles.sort((a,b)=>a.at[axis]-b.at[axis])})
+        cylinders.push({axis,r,external:sense(f)===1,circles:circles.sort((a,b)=>a.at[axis]-b.at[axis])})
       }
     }
     requireTrue(uses.size===find('EDGE_CURVE').length && [...uses.values()].every(u=>u.length===2 && u[0]===-u[1]))
     const outside=planes.filter(f=>f.rect)
-    requireTrue(outside.length===6 && cylinders.length<=32)
-    const extent=side=>axes.map(k=>one(outside.filter(f=>f.axis===k && f.side===side)).at)
-    const min=extent(-1), max=extent(1)
-    requireTrue(axes.every(i=>max[i]-min[i]>=0.001 && max[i]-min[i]<=10000))
-    for (const f of outside) {
-      const [u,v]=uv(f.axis)
-      for (const a of [min[u],max[u]]) for (const b of [min[v],max[v]]) {
-        requireTrue(f.rect.some(p=>near(p[u],a) && near(p[v],b)))
+    let min,max,round
+    if (outside.length) {
+      requireTrue(outside.length===6 && cylinders.length<=32 && !cylinders.some(c=>c.external))
+      requireTrue(planes.every(f=>f.rect || f.openings.length===1))
+      const extent=side=>axes.map(k=>one(outside.filter(f=>f.axis===k && f.side===side)).at)
+      min=extent(-1)
+      max=extent(1)
+      for (const f of outside) {
+        const [u,v]=uv(f.axis)
+        for (const a of [min[u],max[u]]) for (const b of [min[v],max[v]]) {
+          requireTrue(f.rect.some(p=>near(p[u],a) && near(p[v],b)))
+        }
       }
+    } else {
+      // Only one external barrel and, optionally, a single coaxial bore.
+      // Its two outer circular edges must be the outer loops of the end faces.
+      requireTrue(cylinders.length<=2)
+      const {axis:k,r,circles}=one(cylinders.filter(c=>c.external))
+      const [lo,hi]=circles.map(c=>c.at[k]), center=copyAt(circles[0].at,k,(lo+hi)/2)
+      round={id:'S1',axis:k,center,r,lo,hi,external:true}
+      min=axes.map(i=>i===k?lo:center[i]-r)
+      max=axes.map(i=>i===k?hi:center[i]+r)
+      for (const [i,c] of circles.entries()) {
+        const face=rims.get(c.edge)?.face
+        requireTrue(face && face.axis===k && face.side===2*i-1 && face.openings[0].edge===c.edge)
+        face.openings.shift()
+        face.outer=round
+        outside.push(face)
+        rims.delete(c.edge)
+      }
+      requireTrue(planes.every(f=>f.outer || f.openings.length===1))
     }
+    requireTrue(axes.every(i=>max[i]-min[i]>=0.001 && max[i]-min[i]<=10000))
     const bores=[]
-    for (const {axis:k,r,circles} of cylinders) {
+    for (const {axis:k,r,circles} of cylinders.filter(c=>!c.external)) {
       const [lo,hi]=circles.map(c=>c.at[k]), center=copyAt(circles[0].at,k,(lo+hi)/2)
       const [base,top]=circles.map(c=>rims.get(c.edge)?.face)
-      requireTrue(base && top && (base.rect || top.rect) && hi-lo>eps && lo>=min[k]-eps && hi<=max[k]+eps)
-      const entry=base.rect?(top.rect?0:-1):1
-      requireTrue(base.side===(base.rect?-1:1) && top.side===(top.rect?1:-1))
+      if (round) {
+        requireTrue(k===round.axis && r+2*eps<round.r && distance(center,round.center,k)<=eps)
+        // Snap only STEP export noise within the coaxiality test tolerance.
+        for (const i of uv(k)) center[i]=round.center[i]
+      }
+      const lower=outside.includes(base), upper=outside.includes(top)
+      requireTrue(base && top && (lower || upper) && hi-lo>eps && lo>=min[k]-eps && hi<=max[k]+eps)
+      const entry=lower?(upper?0:-1):1
+      requireTrue(base.side===(lower?-1:1) && top.side===(upper?1:-1))
+      requireTrue((lower || lo>min[k]+eps) && (upper || hi<max[k]-eps))
       requireTrue(uv(k).every(i=>center[i]-r>min[i]+eps && center[i]+r<max[i]-eps))
       const bore={axis:k,r,center,lo,hi,entry}
       for (const c of circles) {
@@ -176,7 +208,7 @@
       bores.push(bore)
     }
     requireTrue(!rims.size)
-    return {min,max,outside,bores}
+    return {min,max,outside,bores,round}
   }
   // Only the viewport and curved vector paths use sampled circles.
   // Face area, solid volume, diameters and depths use the analytic radii.
@@ -220,12 +252,23 @@
   }
 
   function wallMesh(h) {
-    const shape=patch(h.id,1), low=arc(h,h.lo,0,tau,n), high=arc(h,h.hi,0,tau,n)
+    const shape=patch(h.id,h.external?-1:1), low=arc(h,h.lo,0,tau,n), high=arc(h,h.hi,0,tau,n)
     const floor=copyAt(h.center,h.axis,h.entry>0?h.lo:h.hi)
     for (let i=0;i<n;i++) {
       shape.quad(low[i],high[i],high[i+1],low[i+1])
       if (h.entry>0) shape.triangle(floor,low[i],low[i+1])
       if (h.entry<0) shape.triangle(floor,high[i+1],high[i])
+    }
+    return shape.data
+  }
+
+  function endMesh(f) {
+    const shape=patch(f.id,f.side), ring=arc(f.outer,f.at,0,tau,n)
+    const inside=f.openings[0]?.bore, c=copyAt(f.outer.center,f.axis,f.at)
+    const hole=inside && arc(inside,f.at,0,tau,n)
+    for (let i=0;i<n;i++) {
+      if (hole) shape.quad(ring[i],ring[i+1],hole[i+1],hole[i])
+      else shape.triangle(c,ring[i],ring[i+1])
     }
     return shape.data
   }
@@ -270,6 +313,12 @@
 
   function faceData(f,min,max) {
     const {id,axis:k,at,side,openings}=f, [u,v]=axes.filter(i=>i!==k)
+    if (f.outer) {
+      const r=f.outer.r, bore=openings[0]?.bore.r||0
+      const center=copyAt(f.outer.center,k,at)
+      if (bore) center[u]+=(r+bore)/2
+      return {id,axis:k,side,at,area:Math.PI*(r-bore)*(r+bore),center}
+    }
     const w=max[u]-min[u], h=max[v]-min[v], a=w*h
     const area=a-openings.reduce((s,b)=>s+Math.PI*b.r*b.r,0)
     const center=axes.map(i=>i===k?at:(a*(max[i]+min[i])/2-
@@ -291,9 +340,10 @@
     return {id,axis:k,side,at,area,center}
   }
   const look=[1,-1,1]
-  function orthographic(min,max,bores,u,v,k) {
+  function orthographic(min,max,bores,u,v,k,round) {
     const pick=p=>[p[u],p[v]]
     const visible=[[pick(min),[max[u],min[v]],pick(max),[min[u],max[v]],pick(min)]]
+    if (round && round.axis===k) visible[0]=arc(round,round.lo).map(pick)
     const hidden=[],spans=new Map()
     // Coalesce coincident hidden lines in repeated rows of bores.
     function addLine(p,q) {
@@ -328,10 +378,18 @@
     return {visible,hidden}
   }
 
-  function iso(min,max,bores) {
+  function iso(min,max,bores,round) {
     const project=([x,y,z])=>[(x+y)/Math.SQRT2,(2*z+y-x)/Math.sqrt(6)]
     const visible=[]
-    for (const k of axes) {
+    if (round) {
+      const k=round.axis, [u,v]=uv(k)
+      const front=look[k]>0?round.hi:round.lo, back=look[k]>0?round.lo:round.hi
+      // The far circular rim shows only on the camera-facing half.
+      const start=Math.atan2(look[v],look[u])-Math.PI/2
+      visible.push(arc(round,front).map(project),arc(round,back,start,Math.PI).map(project))
+      for (const angle of [start,start+Math.PI])
+        visible.push([front,back].map(t=>project(pointOn(round,t,angle))))
+    } else for (const k of axes) {
       const [u,v]=uv(k)
       for (const su of [-1,1]) for (const sv of [-1,1]) {
         if (su!==look[u] && sv!==look[v]) continue
@@ -354,29 +412,40 @@
     return {visible,hidden:[]}
   }
   function analyze(text) {
-    const {min,max,outside,bores}=readSolid(text)
+    const {min,max,outside,bores,round}=readSolid(text)
     const size=axes.map(i=>max[i]-min[i])
-    let volume=size[0]*size[1]*size[2]
+    let volume=round?Math.PI*round.r**2*size[round.axis]:size[0]*size[1]*size[2]
     const chord=Math.max(.00001,Math.min(.01,Math.max(...size)/8000))
+    const sampleCount=r=>Math.max(n,4*Math.ceil(Math.PI/(4*Math.acos(1-Math.min(chord/r,1)))))
     const faces=outside.sort((a,b)=>a.axis-b.axis || a.side-b.side).map((f,i)=>{
       f.id='F'+(i+1)
       return faceData(f,min,max)
     })
     let area=faces.reduce((s,f)=>s+f.area,0)
+    if (round) {
+      area+=tau*round.r*size[round.axis]
+      round.samples=sampleCount(round.r)
+    }
     bores.sort((a,b)=>a.axis-b.axis || a.center[1]-b.center[1] || a.center[0]-b.center[0] ||
       b.r-a.r || a.center[2]-b.center[2])
     const holes=bores.map((b,i)=>{
       const {axis,center,entry,r}=b, depth=b.hi-b.lo
       b.id='H'+(i+1)
-      b.samples=Math.max(n,4*Math.ceil(Math.PI/(4*Math.acos(1-Math.min(chord/r,1)))))
+      b.samples=sampleCount(r)
       volume-=Math.PI*r*r*depth
       area+=tau*r*depth+(entry?Math.PI*r*r:0)
       return {id:b.id,axis,center,diameter:r*2,depth,through:!entry,entry}
     })
-    const views={top:orthographic(min,max,bores,0,1,2),front:orthographic(min,max,bores,0,2,1),
-      right:orthographic(min,max,bores,1,2,0),iso:iso(min,max,bores)}
-    const mesh=[...outside.map(f=>flatMesh(f,min,max)),...bores.map(wallMesh)]
-    return {min,max,volume,area,faces,holes,views,mesh,warnings:[]}
+    const ortho=(u,v,k)=>orthographic(min,max,bores,u,v,k,round)
+    const views={top:ortho(0,1,2),front:ortho(0,2,1),right:ortho(1,2,0),iso:iso(min,max,bores,round)}
+    const mesh=[...outside.map(f=>round?endMesh(f):flatMesh(f,min,max)),...bores.map(wallMesh)]
+    const result={min,max,volume,area,faces,holes,views,mesh,warnings:[]}
+    if (round) {
+      mesh.push(wallMesh(round))
+      result.round={axis:round.axis,diameter:2*round.r,center:round.center}
+      result.warnings.push('원통 양 끝의 평면만 데이텀 후보입니다. 축 데이텀과 외경 공차는 별도로 검토하세요.')
+    }
+    return result
   }
   const api=Object.freeze({analyze})
   if(typeof module==='object' && module.exports) module.exports=api

@@ -121,7 +121,9 @@
       '<h2>좌표 기준</h2><p>각 축은 선택한 면에서 부품 안쪽으로 측정합니다. 미지정 축은 모델 외곽 최솟값을 기준으로 표시합니다.</p><p>외곽의 직교 평면에만 적용합니다. 원통 축이나 공통 데이텀은 별도 검토가 필요합니다.</p>'
   }
   function titleUI(){
-    return '<h3>표제란</h3>'+input('name','품명',spec.name,'maxlength="36"')+
+    const d=model.round?.diameter
+    const od=d&&d>=1&&d<=180?'<h3>외경 Ø'+mm(d)+'</h3>'+select('outerFit','외경 축 등급',spec.outerFit||'',[['','미지정'],...ReductFits.shafts])+divider:''
+    return od+'<h3>표제란</h3>'+input('name','품명',spec.name,'maxlength="36"')+
       input('number','도면 번호',spec.number,'maxlength="30"')+
       row(input('rev','개정 번호',spec.rev,'maxlength="6"'),select('angle','투상법',spec.angle,[['3','제3각법'],['1','제1각법']]))+
       input('material','재질',spec.material,'maxlength="24" list="materials" placeholder="직접 입력 또는 선택"')+
@@ -190,6 +192,7 @@
   }
   function selectFeature(id){
     if(!model)return
+    if(id==='S1'&&model.round){viewer.select(id);show('title');return}
     if(model.faces.some(f=>f.id===id)){
       selectedFace=id;viewer.select(id);show('datum')
     }else if(model.holes.some(h=>h.id===id)){
@@ -213,7 +216,7 @@
     const b=e.target.closest('button')
     if(!b)return
     if(b.dataset.id)selectFeature(b.dataset.id)
-    if(b.id==='refEdit'||b.dataset.letter){
+    if(model&&(b.id==='refEdit'||b.dataset.letter)){
       show('datum')
       if(b.dataset.letter)$('[data-field=datum'+b.dataset.letter+']').focus()
     }
@@ -349,7 +352,7 @@
     '<p><a href="https://www.iso.org/standard/87855.html" target="_blank" rel="noopener">ISO 5459:2024</a> · <a href="https://www.iso.org/standard/66777.html" target="_blank" rel="noopener">ISO 1101:2017</a></p>'+
     '<p>직교 외곽 평면에 대한 기준 설정과 단순 홀 위치도 표기를 지원합니다. 기능상 적합성, 실측 데이텀의 설정 및 규격 전체의 준수 여부는 설계자가 확인해야 합니다.</p>'+
     '<p>각도 홀, 나사 형상, 단차와 자유곡면은 자동 치수가 누락될 수 있습니다. 투상 곡선은 선분으로 근사하며 모든 가공 치수를 보증하지 않습니다. 표시 치수는 mm 소수 다섯째 자리까지 반올림합니다.</p>'+
-    '<p>기본 형상은 브라우저 안에서 처리합니다. 웹 버전에서는 mm 단위 직육면체와 축 방향 단순 홀을 지원합니다. 정밀 분석 서버를 연결한 환경에서만 동의 후 복잡한 부품을 전송합니다.</p>')
+    '<p>기본 형상은 브라우저 안에서 처리합니다. 웹 버전은 복잡한 부품을 브라우저용 Open CASCADE로 분석합니다. 별도 설치형 서버 환경에서만 동의 후 부품을 서버로 전송합니다.</p>')
   function newSpec(m,f,example){
     const s={angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
     for(const h of m.holes)s.holes[h.id]={role:'일반',fit:'',shaft:'',position:'',part:''}
@@ -359,11 +362,26 @@
     }
     return s
   }
+  function wasmModel(f){
+    return new Promise((resolve,reject)=>{
+      const worker=new Worker('/drawing/worker.mjs',{type:'module'})
+      const end=()=>{clearTimeout(timer);worker.terminate()}
+      const timer=setTimeout(()=>{end();reject(Error('분석 시간 초과입니다. 형상을 단순화해 주세요.'))},60000)
+      worker.onmessage=e=>{
+        end()
+        if(e.data.error)reject(Error(e.data.error))
+        else resolve(e.data.model)
+      }
+      worker.onerror=()=>{end();reject(Error('브라우저용 정밀 분석 엔진을 시작하지 못했습니다. 새로고침 후 다시 시도하세요.'))}
+      worker.postMessage(f)
+    })
+  }
   async function analyze(f,example=false){
     if(working||!f)return
     if(!/\.(stp|step)$/i.test(f.name)||!f.size||f.size>4194304)return status('4 MiB 이하의 STEP 또는 STP 파일을 선택하세요.',true)
     if(dirty&&!confirm('현재 설정을 지우고 새 파일을 열까요?'))return
     working=true
+    dom('busy').textContent='STEP 형상을 확인하고 있습니다.'
     dom('busy').hidden=false
     dom('download').disabled=true
     dom('fields').inert=true
@@ -374,13 +392,19 @@
       let m,engine
       try{m=ReductLocal.analyze(text);engine='브라우저 분석'}
       catch{
-        if (!document.querySelector('meta[name="red-native"]'))throw Error('현재 웹 버전은 mm 단위 직육면체와 축 방향 단순 홀을 지원합니다. 그 외 형상은 정밀 분석 서버가 필요합니다.')
+        if(!document.querySelector('meta[name="red-native"]')){
+          dom('busy').textContent='브라우저에서 정밀 분석 엔진을 실행합니다…'
+          m=await wasmModel(f)
+          engine='Open CASCADE'
+        }else{
         if(!confirm('이 형상은 브라우저 분석 범위를 벗어납니다. 리덕트 서버로 원본 STEP을 전송해 정밀 분석할까요? 분석이 끝나면 임시 파일을 삭제합니다.'))return
         const res=await fetch('/api/drawing/analyze',{method:'POST',mode:'same-origin',redirect:'error',headers:{'Content-Type':'application/step','X-Reduct-Drawing':'1'},body:f,signal:AbortSignal.timeout(40000)})
         m=await res.json().catch(()=>null)
         if(!res.ok||!m?.views)throw Error(m?.error||'정밀 분석을 완료하지 못했습니다. 파일 형식과 연결 상태를 확인하세요.')
         engine='Open CASCADE'
+        }
       }
+      if(m.round)m.warnings=['원통 양 끝의 평면을 기준면으로 지정할 수 있습니다. 축 데이텀은 지원하지 않습니다.']
       const initial=newSpec(m,f,example)
       model=m;file=f;spec=initial;dirty=false;selectedFace=null;idx=0
       active=example?'H3':m.holes[0]?.id

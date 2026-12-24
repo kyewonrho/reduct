@@ -115,6 +115,7 @@ try:
 except ModuleNotFoundError:
     raise SystemExit(77)
 box=cq.Workplane("XY").box(80,50,12,centered=(False,False,False))
+disk=cq.Workplane("XY").circle(25).extrude(18)
 models=[
     box,
     box.faces(">Z").workplane().center(40,25).hole(22,5),
@@ -122,8 +123,15 @@ models=[
     box.faces(">X").workplane().center(20,5).hole(5),
     box.faces(">Y").workplane().center(-45,5).hole(5),
     box.faces(">Z").workplane().center(40,25).cboreHole(10,22,5),
-    box.edges("|Z").fillet(2)
+    box.edges("|Z").fillet(2),
+    disk.faces(">Z").workplane().hole(25),
+    disk,
+    cq.Workplane("YZ").circle(12).circle(8).extrude(9).translate((3,5,-9)),
+    cq.Workplane("XZ").circle(19).extrude(11).faces(">Y").workplane().hole(14,7),
+    disk.faces(">Z").workplane().center(5,0).hole(7),
+    disk.faces(">Z").workplane().cboreHole(9,14,3),
 ]
+
 out=[]
 with tempfile.TemporaryDirectory() as temp:
     p=Path(temp)/'part.step'
@@ -145,5 +153,50 @@ print(json.dumps(out))
   assert.deepEqual(supported.slice(1).map(p=>[p.holes[0].axis,p.holes[0].entry,p.holes[0].depth]),
     [[2,1,5],[2,-1,4],[0,0,80],[1,0,50]])
   assert.equal(supported[2].views.top.hidden.length,1)
-  for (const [step] of parts.slice(5)) assert.throws(()=>analyze(step))
+  for (const i of [5,6,11,12]) assert.throws(()=>analyze(parts[i][0]))
+  const [ring,disk,xpart,ypart]=parts.slice(7,11).map(([step,volume,area])=>{
+    const result=analyze(step)
+    close(result.volume,volume,1e-6)
+    close(result.area,area,1e-6)
+    assert.equal(result.faces.length,2)
+    for (const f of result.faces) {
+      assert.equal(f.axis,result.round.axis)
+      const radial=Math.hypot(...f.center.map((x,i)=>i===f.axis?0:x-result.round.center[i]))
+      assert.ok(radial<result.round.diameter/2)
+      if (result.holes[0]?.through) assert.ok(radial>result.holes[0].diameter/2)
+    }
+    return result
+  })
+  assert.deepEqual(ring.round,{axis:2,diameter:50,center:[0,0,9]})
+  assert.deepEqual(ring.holes,[{id:'H1',axis:2,diameter:25,center:[0,0,9],entry:0,through:true,depth:18}])
+  assert.deepEqual(ring.min,[-25,-25,0])
+  assert.deepEqual(ring.max,[25,25,18])
+  assert.deepEqual(ring.faces.map(f=>f.center),[[18.75,0,0],[18.75,0,18]])
+  assert.deepEqual(ring.mesh.map(p=>p.id),['F1','F2','H1','S1'])
+  for (const patch of ring.mesh) {
+    for(let i=0;i<patch.triangles.length;i+=3) {
+      const [a,b,c]=patch.triangles.slice(i,i+3).map(j=>patch.vertices.slice(j*3,j*3+3))
+      const u=b.map((x,j)=>x-a[j]),v=c.map((x,j)=>x-a[j])
+      const normal=[0,1,2].map(j=>u[(j+1)%3]*v[(j+2)%3]-u[(j+2)%3]*v[(j+1)%3])
+      const radial=normal[0]*a[0]+normal[1]*a[1]
+      assert.ok(({F1:-normal[2],F2:normal[2],H1:-radial,S1:radial})[patch.id]>0)
+    }
+  }
+  const {top,front,right,iso}=ring.views
+  assert.equal(top.visible.length,2)
+  for(const [i,curve] of top.visible.entries()) {
+    for(const [x,y] of curve) close(Math.hypot(x,y),i===0?25:12.5)
+  }
+  for(const view of [front,right]) {
+    assert.deepEqual(view.hidden,[[[-12.5,0],[-12.5,18]],[[12.5,0],[12.5,18]]])
+  }
+  assert.equal(iso.visible.length,5)
+  assert.equal(disk.holes.length,0)
+  assert.equal(disk.views.top.visible.length,1)
+  assert.deepEqual(xpart.round,{axis:0,diameter:24,center:[7.5,5,-9]})
+  assert.equal(xpart.views.right.visible.length,2)
+  assert.equal(xpart.views.iso.visible.length,6)
+  assert.equal(ypart.holes[0].entry,1)
+  assert.equal(ypart.holes[0].depth,7)
+  assert.equal(ypart.views.front.hidden.length,1)
 })

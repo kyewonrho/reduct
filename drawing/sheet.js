@@ -162,7 +162,7 @@
       text(9,182,'NOTE',2.4,20,'start')
       text(9,186.5,'1. 치수는 mm 단위입니다. 축척으로 치수를 판독하지 마십시오. 미지시 형상은 원본 STEP과 대조하십시오.',2.22,177,'start')
       text(9,191,'2. 공차 미지정 치수는 설계자 확인이 필요합니다.  SEG = 원통 구간 길이, T = 유효 나사 깊이.',2.22,177,'start')
-      text(191,155,holes.some(f=>spec.holes[f.id]?.fit)?'LIMITS   /   ISO 286-2:2010 + Cor 1:2013  (mm)':'LIMITS   /   INDIVIDUAL INDICATIONS ONLY',2.35,98,'start')
+      text(191,155,(spec.outerFit||holes.some(f=>spec.holes[f.id]?.fit))?'LIMITS   /   ISO 286-2:2010 + Cor 1:2013  (mm)':'LIMITS   /   INDIVIDUAL INDICATIONS ONLY',2.35,98,'start')
       text(191,160,'GENERAL TOL.   /   '+(spec.general||'지정 없음'),2.45,98,'start')
     }
     function viewsAndDims(){
@@ -176,9 +176,9 @@
       const z=Math.min(78/(high[0]-low[0]),36/(high[1]-low[1]))
       for(const p of iso)line(p.map(([x,y])=>[240.5+(x-(high[0]+low[0])/2)*z,44-(y-(high[1]+low[1])/2)*z]),'ISO_VIEW',.26)
       text(240.5,66,'ISOMETRIC   /   NTS',2.2)
-      function dim(x,y,length,num,vertical=false,dir=1){
+      function dim(x,y,length,num,vertical=false,dir=1,od=false){
         const pt=(u,v)=>vertical?[x+dir*v,y+u]:[x+u,y+dir*v]
-        const l='DIMENSION',offset=vertical?0:9
+        const l='DIMENSION',offset=vertical?0:od?5:9
         for(const u of [0,length])line([pt(u,1),pt(u,11.4+offset)],l,.16)
         const outer=length<9, r=outer?4:0
         line([pt(-r,10+offset),pt(length+r,10+offset)],l)
@@ -187,13 +187,20 @@
           line([pt(u,10+offset),pt(end,9.56+offset),pt(end,10.44+offset)],l,.1,{fill:true})
         }
         const t=pt(length/2,13.2+offset)
-        text(...t,mm(num),3.2,Math.min(26,length+12),'middle',l,vertical?-90:0)
+        const odCode=od&&spec.outerFit
+        text(...t,(od?'Ø':'')+mm(num)+(odCode?' '+odCode:''),3.2,Math.min(32,length+12),'middle',l,vertical?-90:0)
+        if(odCode){
+          if(!fits.shafts.includes(odCode))throw Error('외경 축 등급을 확인하세요.')
+          const limit=fits.limits(num,odCode)
+          text(...pt(length/2,17.05+offset),signed(limit.upper)+' / '+signed(limit.lower),2.35,Math.min(28,length+13),'middle',l,vertical?-90:0)
+        }
       }
       // One horizontal dimension per front/side view and one vertical dimension on the outside.
       const y=frontY+(first?0:h)
-      dim(frontX,y,w,size[0],false,first?-1:1)
-      dim(views[0].x,y,d,size[1],false,first?-1:1)
-      dim(first?frontX+w:frontX,frontY,h,size[2],true,first?1:-1)
+      const ax=model.round?.axis
+      dim(frontX,y,w,size[0],false,first?-1:1,ax===1||ax===2)
+      if(ax!==2)dim(views[0].x,y,d,size[1],false,first?-1:1,ax===0)
+      if(ax===undefined||ax===2)dim(first?frontX+w:frontX,frontY,h,size[2],true,first?1:-1)
       datums.forEach((f,i)=>{
         const k=f.axis===2?1:2, [x,y]=xy(k,uv[k].map(a=>f.center[a]))
         let dx=f.axis===0?f.side:0,dy=f.axis===0?0:-f.side
@@ -292,7 +299,9 @@
     }
     function centerLines(){
       const seen=new Set()
-      for(const z of anchors.slice().sort((a,b)=>b.r-a.r)){
+      const all=anchors.slice()
+      if(model.round)all.push({xy:center(model.round),r:model.round.diameter*scale/2})
+      for(const z of all.sort((a,b)=>b.r-a.r)){
         const [x,y]=z.xy,key=[mm(x),mm(y)].join(',')
         if(seen.has(key))continue
         seen.add(key)
