@@ -7,5 +7,9 @@
   "dependencies": {
     "nodemailer": "10.6.7",
     "ws": "8.23.2"
+  },
+  "devDependencies": {
+    "replicad": "1.2.2",
+    "replicad-opencascadejs": "1.2.1"
   }
 }
