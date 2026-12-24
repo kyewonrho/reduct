@@ -30,7 +30,14 @@ self.onmessage=async ({data})=>{
     const bundle=source(new TextDecoder().decode(main).replace('"./casting-vXEZqO1R.js"',JSON.stringify(part)))
     const [cad,{default:init}]=await Promise.all([import(bundle),import(source(glue))])
     error='정밀 분석용 WebAssembly를 시작할 수 없습니다. 브라우저의 지원 여부를 확인하세요.'
-    const oc=await init({wasmBinary:new Uint8Array(wasmBinary),locateFile:name=>name})
+    // This Emscripten build fetches again when given wasmBinary. Instantiate
+    // the already authenticated bytes once, without any secondary request.
+    const module=await WebAssembly.compile(wasmBinary)
+    const oc=await init({instantiateWasm(imports,receive){
+      const instance=new WebAssembly.Instance(module,imports)
+      receive(instance,module)
+      return instance.exports
+    }})
     cad.setOC(oc)
     error='솔리드를 처리하지 못했습니다. 조립품, 열린 면 또는 지나치게 복잡한 형상인지 확인하세요.'
     self.postMessage({model:await analyze(cad,oc,data)})
