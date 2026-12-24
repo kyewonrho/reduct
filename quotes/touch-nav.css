@@ -80,3 +80,6 @@ html.touch-menu-open{overflow:hidden}
  .touchLine .langPick span{display:block}.touchLine .langPick small{display:none}
 }
 @media print{#touchShell,.touchRoot{display:none!important}}
+.touchDock>div:has([data-nav=drawing]){grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:390px){.touchDock :is(a,button){font-size:10.5px;letter-spacing:-.04em}}
+@media(min-width:600px) and (max-width:820px){.touchDock :is(a,button){gap:4px;font-size:12px}}

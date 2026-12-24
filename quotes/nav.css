@@ -117,3 +117,17 @@
  .header nav a,.header:lang(ja) nav a{font-size:.83rem}
  .langPick{gap:2px;font-size:.81rem}
 }
+
+/* Seven destinations. Leave room for localized account controls. */
+@media (min-width:1121px) and (max-width:1380px) {
+  .header .headrow{column-gap:18px;width:96%}
+  .header .brand img{width:118px}
+  .header nav{gap:14px}
+  .header nav a{font-size:.9rem}
+  .header .user,.header .access{gap:10px}
+  .header .user b{max-width:100px}
+}
+@media (max-width:760px){
+  .header nav{display:flex;overflow:auto;justify-content:flex-start;gap:18px}
+  .header nav a{white-space:nowrap;flex:none}
+}

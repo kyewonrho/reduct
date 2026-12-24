@@ -4,6 +4,7 @@
     '리덕트 홈페이지':['REDUCT home','REDUCT ホーム'],
     '주요 메뉴':['Main menu','メインメニュー'],
     '견적 게시판':['Quote Board','見積掲示板'],
+    '2D 도면작성':['2D Drawing','2D図面作成'],
     '내 견적':['My Quotes','マイ見積'],
     '미확인 요청':['Unread','未確認の依頼'],
     '이용 안내':['Quote Guide','ご利用案内'],
@@ -33,7 +34,7 @@
     try{localStorage.setItem(storageKey,current)}catch{}
   }
   const label=text=>current==='ko'?text:labels[text]?.[current==='en'?0:1]||text
-  const servicePath=(view,lang=current)=> (lang==='ko'?'':'/'+lang)+(view==='optimization'?'/optimization':lang==='ko'?'/design':'')
+  const servicePath=(view,lang=current)=> view==='drawing'?'/drawing':(lang==='ko'?'':'/'+lang)+(view==='optimization'?'/optimization':lang==='ko'?'/design':'')
   const home=()=>current==='ko'?'/':'/?lang='+current
   function picker(container,onChange){
     container.innerHTML=`<label class="langPick" translate="no">
@@ -58,7 +59,7 @@
     return refresh
   }
   function mount(root,{member,unread=0,view}){
-    const lang=document.documentElement.lang.slice(0,2)
+    const lang=view==='drawing'?current:document.documentElement.lang.slice(0,2)
     set(valid(lang)?lang:'ko')
     const shadow=root.shadowRoot||root.attachShadow({mode:'open'})
     const compact=window.redDisplay?.mobile&&window.redTouch
@@ -66,12 +67,12 @@
     const accountBase=compact?'/m?lang='+lang:home()
     if(!shadow.hasChildNodes()){
       if(compact){
-        shadow.innerHTML='<link rel="stylesheet" href="/quotes/board.css?v=5"><link rel="stylesheet" href="/quotes/nav.css?v=2"><link rel="stylesheet" href="/quotes/touch-nav.css?v=1"><div class="touchRoot"></div>'
+        shadow.innerHTML='<link rel="stylesheet" href="/quotes/board.css?v=5"><link rel="stylesheet" href="/quotes/nav.css?v=3"><link rel="stylesheet" href="/quotes/touch-nav.css?v=2"><div class="touchRoot"></div>'
         root.touchNav=window.redTouch.make(shadow.querySelector('.touchRoot'),view)
       }else{
         shadow.innerHTML=`<link rel="stylesheet" href="/quotes/board.css?v=5">
           <link rel="stylesheet" href="/quotes/mobile.css?v=4">
-          <link rel="stylesheet" href="/quotes/nav.css?v=2">
+          <link rel="stylesheet" href="/quotes/nav.css?v=3">
           <header class="header"><div class="wrap headrow">
             <a class="brand" href="${home()}" aria-label="${label('리덕트 홈페이지')}"><img src="/quotes/reduct.svg" width="164" height="22" alt="REDUCT"></a>
             <nav aria-label="${label('주요 메뉴')}"></nav>
@@ -79,6 +80,7 @@
           </div></header>`
       }
       picker(shadow.querySelector('.language'),next=>{
+        if(view==='drawing'){mount(root,{member,unread,view});return}
         const search=new URLSearchParams(location.search)
         search.delete('lang')
         location.assign(servicePath(view,next)+(search.size?'?'+search:'')+location.hash)
@@ -88,9 +90,9 @@
     if(compact)root.touchNav.badges(member,unread)
     else{
       const nav=shadow.querySelector('nav')
-      nav.innerHTML=[['board','견적 게시판'],[member?.admin?'inbox':'mine',member?.admin?'미확인 요청':'내 견적'],['guide','이용 안내'],['design','설계·금형'],['optimization','원가 최적화'],['cases','제조사례']].map(([key,text],i)=>{
-        const href=i===3||i===4?servicePath(key):home()+'#'+key
-        const count=i===1&&Number(unread)>0?` <span class="count">${Number(unread)}</span>`:''
+      nav.innerHTML=[['board','견적 게시판'],['drawing','2D 도면작성'],[member?.admin?'inbox':'mine',member?.admin?'미확인 요청':'내 견적'],['guide','이용 안내'],['design','설계·금형'],['optimization','원가 최적화'],['cases','제조사례']].map(([key,text])=>{
+        const href=['drawing','design','optimization'].includes(key)?servicePath(key):home()+'#'+key
+        const count=['mine','inbox'].includes(key)&&Number(unread)>0?` <span class="count">${Number(unread)}</span>`:''
         return `<a href="${href}" data-nav="${key}" ${key===view?'aria-current="page"':''}>${label(text)}${count}</a>`
       }).join('')
     }

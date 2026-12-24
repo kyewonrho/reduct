@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090909">
+<title>2D 도면작성 | REDUCT</title>
+<meta name="description" content="STEP 파일의 정투상도와 홀 좌표를 확인하고 데이텀과 끼워맞춤 공차를 지정해 검토용 PDF, DXF 도면을 만드세요.">
+<link rel="canonical" href="https://www.reduct.co.kr/drawing">
+<link rel="icon" href="/quotes/favicon.svg">
+<link rel="preload" as="font" type="font/woff2" href="/quotes/pretendard.woff2" crossorigin>
+<link rel="stylesheet" href="/quotes/service-nav.css?v=2">
+<link rel="stylesheet" href="/drawing/ui.css?v=1">
+<script src="/quotes/display.js?v=1"></script>
+<script defer src="/quotes/shared-nav.js?v=3"></script>
+<script defer src="/quotes/touch-nav.js?v=2"></script>
+<script defer src="/quotes/service-nav.js?v=1"></script>
+<script defer src="/drawing/fits.js"></script>
+<script defer src="/drawing/export.js"></script>
+<script defer src="/drawing/local.js"></script>
+<script defer src="/drawing/sheet.js"></script>
+<script defer src="/drawing/viewer.js"></script>
+<script defer src="/drawing/app.js"></script>
+</head>
+<body>
+<div id="serviceNav" data-view="drawing"></div>
+<main>
+  <header class="top">
+    <div><h1>2D 도면작성</h1><button id="help" class="icon" aria-label="이용 방법" title="이용 방법" data-i="help"></button></div>
+    <div class="actions">
+      <input id="file" type="file" accept=".step,.stp" hidden>
+      <button id="open"><i data-i="upload"></i>STEP 파일 열기</button>
+      <button id="download" class="dark" disabled><i data-i="download"></i>도면 내보내기</button>
+    </div>
+  </header>
+  <div id="alert" role="alert" hidden></div>
+  <div class="work">
+    <aside id="tree">
+      <section class="source">
+        <div class="row"><h2>원본 파일</h2><button id="sample" title="예제 파일 다시 열기">예제 열기</button></div>
+        <div class="filename"><i data-i="box"></i><strong id="filename">파일 여는 중…</strong></div>
+        <div id="meta"></div>
+      </section>
+      <section class="features">
+        <h2>인식된 홀 <small id="count"></small></h2>
+        <div id="holes"></div>
+      </section>
+      <section id="refs">
+        <div class="row"><h2>데이텀</h2><button id="refEdit">편집</button></div>
+        <div id="datums"></div>
+      </section>
+    </aside>
+    <section id="workspace">
+      <div class="tools">
+        <div class="segment"><button id="paper" aria-pressed="true"><i data-i="paper"></i>2D 도면</button><button id="solid" aria-pressed="false"><i data-i="box"></i>3D 모델</button></div>
+        <div class="zoom">
+          <button id="minus" title="축소" aria-label="축소" data-i="minus"></button><button id="scale" title="화면에 맞추기">100%</button><button id="plus" title="확대" aria-label="확대" data-i="plus"></button>
+          <button id="fit" aria-label="화면에 맞추기" title="화면에 맞추기" data-i="fit"></button>
+          <button id="expand" aria-label="작업 영역 확대" title="작업 영역 확대" data-i="expand"></button>
+        </div>
+      </div>
+      <div id="stage">
+        <div id="surface"><div id="sheet"></div></div>
+        <div id="volume" hidden><canvas aria-label="3D 모델을 드래그해 회전하거나 홀과 면을 선택하세요"></canvas>
+          <div id="views"><button data-view="iso">등각</button><button data-view="top">평면</button><button data-view="front">정면</button><button data-view="right">우측</button><button data-view="bottom">저면</button></div>
+        </div>
+        <div id="busy" role="status">STEP 형상을 확인하고 있습니다.</div>
+        <div id="drop" hidden>STEP 파일을 여기에 놓으세요</div>
+      </div>
+      <footer class="status"><div id="page"><button id="prev" aria-label="이전 장" data-i="prev"></button><span id="pages"></span><button id="next" aria-label="다음 장" data-i="next"></button></div><span id="paperInfo"></span><span id="engine"></span></footer>
+    </section>
+    <aside id="options">
+      <div class="tabs" role="group" aria-label="설계 설정">
+        <button data-tab="hole" aria-pressed="true">홀 속성</button>
+        <button data-tab="datum" aria-pressed="false">데이텀</button>
+        <button data-tab="title" aria-pressed="false">도면 설정</button>
+      </div>
+      <div id="fields"></div>
+    </aside>
+  </div>
+  <div class="notice"><div><i data-i="info"></i><span id="hint">검토용 도면입니다. 가공 전 원본 형상과 공차를 확인하세요.</span></div><button id="sources">적용 규격 및 범위 <i data-i="next"></i></button></div>
+  <noscript>도면을 작성하려면 JavaScript를 켜 주세요.</noscript>
+</main>
+<dialog id="modal" aria-labelledby="dialogTitle">
+  <div class="row"><h2 id="dialogTitle"></h2><button class="icon" id="close" aria-label="닫기" data-i="close"></button></div>
+  <div id="dialogContent"></div>
+</dialog>
+</body>
+</html>

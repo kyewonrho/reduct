@@ -1,0 +1,353 @@
+// REDUCT drawing layout. Physical sheet coordinates are millimetres, +Y down.
+;(function (root) {
+  'use strict'
+  const fits = root.ReductFits || require('./fits.js')
+  const names = ['right', 'front', 'top'], uv = [[1,2],[0,2],[0,1]]
+  const letters = 'ABC', xyz = 'XYZ'
+  const mm = n => String(+Number(n).toFixed(5))
+  const signed = n => (n>0 ? '+' : '')+n.toFixed(3)
+  const axes = face => xyz[face.axis]+(face.side===1?'+':'−')
+  const sub = (a,b) => a.map((x,i)=>x-b[i])
+  const norm = a => Math.hypot(...a)
+  const dot = (a,b) => a[0]*b[0]+a[1]*b[1]
+  const cross = (a,b) => a[0]*b[1]-a[1]*b[0]
+  function gap(p,a,b) {
+    const u=sub(b,a),v=sub(p,a),t=Math.max(0,Math.min(1,dot(u,v)/(dot(u,u)||1)))
+    return Math.hypot(v[0]-t*u[0],v[1]-t*u[1])
+  }
+  function distance(a,b,c,d) {
+    const u=sub(b,a), v=sub(d,c)
+    if (cross(u,sub(c,a))*cross(u,sub(d,a))<0 && cross(v,sub(a,c))*cross(v,sub(b,c))<0) return 0
+    return Math.min(gap(a,c,d),gap(b,c,d),gap(c,a,b),gap(d,a,b))
+  }
+  function segs(points) {
+    return points.slice(1).map((p,i)=>[points[i],p])
+  }
+  function bounds(x,y,w,h) {
+    return [[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]]
+  }
+  function ring(x,y,r) {
+    return Array.from({length:49},(_,i)=>[x+r*Math.cos(i*Math.PI/24), y+r*Math.sin(i*Math.PI/24)])
+  }
+  function datumSystem(model,spec) {
+    const ids=spec.datums || []
+    const result=ids.map(id=>model.faces.find(f=>f.id===id))
+    if(ids.length>3||result.some((f,i)=>!f || f.area<=0 || f.axis<0 || f.axis>2 ||
+       Math.abs(f.at-(f.side===1?model.max:model.min)[f.axis])>0.00001 ||
+       result.slice(0,i).some(other=>other.axis===f.axis)))
+      throw Error('데이텀은 서로 직교하는 실제 지지 평면을 A, B, C 순서대로 선택하세요.')
+    return result
+  }
+  function dimension(h,s,datums) {
+    const pair=uv[h.axis]
+    const coord=pair.map(k=>{
+      const f=datums.find(d=>d.axis===k)
+      return Math.abs(h.center[k]-(f?f.at:s.min[k]))
+    })
+    const cfg=s.holes[h.id]||{}
+    const number = n=>Number.isFinite(+n) && +n>0 && +n<=10000
+    const hasPosition=cfg.position!==undefined && cfg.position!==''
+    if(hasPosition && (!number(cfg.position)||+cfg.position<.00001||datums.length!==3||datums[0].axis!==h.axis||h.through===null))
+      throw Error(h.id+' 위치도는 홀 축에 수직인 A면과 직교하는 B·C면 및 양수인 공차역 지름이 필요합니다.')
+    const tapped=cfg.role==='탭'
+    let callout='Ø'+mm(h.diameter), note=''
+    if(tapped){
+      if(!number(cfg.major)||!number(cfg.pitch)||+cfg.major<h.diameter||+cfg.pitch>=+cfg.major||
+         !number(cfg.threadDepth)||+cfg.threadDepth>h.depth+.000001||!cfg.threadCheck||h.through===null)
+        throw Error(h.id+' 탭의 호칭, 피치, 유효 깊이, 공구 여유와 밑구멍 적합성을 확인하세요.')
+      if(cfg.fit || cfg.shaft) throw Error('나사와 평활 구멍 공차는 동시에 적용할 수 없습니다.')
+      callout='M'+mm(cfg.major)+'×'+mm(cfg.pitch)+(cfg.grade?' '+cfg.grade:'')+(cfg.left?' LH':'')
+      note='T '+mm(cfg.threadDepth)+' / CAD Ø'+mm(h.diameter)
+    } else if (cfg.fit) {
+      if(!fits.holes.includes(cfg.fit))throw Error('구멍 등급을 확인하세요.')
+      const lim=fits.limits(h.diameter,cfg.fit)
+      callout+=' '+cfg.fit
+      note=signed(lim.upper)+' / '+signed(lim.lower)
+      if(cfg.shaft) {
+        if(cfg.role==='베어링')throw Error('베어링 외륜은 일반 축 등급으로 계산할 수 없습니다.')
+        fits.clearance(h.diameter,cfg.fit,cfg.shaft)
+      }
+    } else if (cfg.shaft)throw Error('구멍 등급을 먼저 선택하세요.')
+    if(cfg.role==='베어링'&&!cfg.part?.trim())throw Error(h.id+' 베어링 제조사와 품번을 입력하세요.')
+    const depth=h.through===true?'THRU':(h.through===null?'SEG ':xyz[h.axis]+(h.entry===1?'+ ':'- '))+mm(h.depth)
+    return {coord,callout,note,depth,position:hasPosition?mm(cfg.position):'',role:cfg.role||'일반',part:cfg.part||''}
+  }
+  function draw(model,spec,logoPath) {
+    const datums=datumSystem(model,spec)
+    const size=sub(model.max,model.min)
+    const holes=model.holes.map(h=>({...h,...dimension(h,{...spec,min:model.min},datums)}))
+    const first=spec.angle==='1'
+    // Leave separate bands for the three overall dimensions, datum tags, rows and leader routes.
+    const fit=Math.min(134/(size[0]+size[1]),100/(size[1]+size[2]))
+    const scale=[100,50,20,10,5,2,1,.5,.2,.1,.05,.02,.01,.005,.002,.001].find(n=>n<=fit)
+    if(!scale)throw Error('이 모델을 A4 용지에 배치할 수 없습니다.')
+    const scaleName=scale>=1?scale+':1':'1:'+Math.round(1/scale)
+    const [w,d,h]=size.map(v=>scale*v)
+    const left=24+(134-w-d)/2, high=29+(100-d-h)/2
+    const frontY=first?high:high+d+27
+    const topY=first?high+h+27:high
+    const frontX=first?left+d+20:left
+    const views=[
+      {x:first?left:left+w+20,y:frontY,w:d,h},
+      {x:frontX,y:frontY,w,h},
+      {x:frontX,y:topY,w,h:d}
+    ]
+    const xy=(k,p)=>[views[k].x+(p[0]-model.min[uv[k][0]])*scale,views[k].y+(model.max[uv[k][1]]-p[1])*scale]
+    const center=h=>xy(h.axis,uv[h.axis].map(k=>h.center[k]))
+    const pages=[], maps=[], issues=[], groups=[]
+    let page=[]
+    const line=(points,layer='FRAME',width=.18,more={})=>page.push({type:'line',points,width,layer,...more})
+    const seg=(x,y,a,b,l,t)=>line([[x,y],[a,b]],l,t)
+    const box=(x,y,w,h,l,t)=>line(bounds(x,y,w,h),l,t)
+    const text=(x,y,str,size=2.6,maxWidth=45,align='middle',layer='TEXT',angle=0,color='#161616')=>
+      page.push({type:'text',x,y,text:String(str),size,maxWidth,align,angle,layer,color})
+    function logo(x,y,width,angle=0,watermark=false){
+      const a=angle*Math.PI/180
+      if(!logoPath?.includes('M '))throw Error('공식 로고 파일을 불러오지 못했습니다.')
+      // Reuse the exact linear subpaths in /quotes/reduct.svg, preserving the D counter.
+      const paths=logoPath.split(/Z/i).filter(p=>p.trim()).map(p=>p.match(/-?\d+(?:\.\d+)?/g).map(Number))
+      if(paths.length!==9)throw Error('공식 로고 형식을 확인하세요.')
+      for(const [i,path] of paths.entries()){
+        const pts=[]
+        for(let j=0;j<path.length;j+=2){
+          const u=(path[j]-240)*width/480,v=(path[j+1]-31.5)*width/480
+          pts.push([x+u*Math.cos(a)-v*Math.sin(a),y+v*Math.cos(a)+u*Math.sin(a)])
+        }
+        line(pts,watermark?'REDUCT_WATERMARK':'LOGO',.1,{fill:true,color:i===6?'#ffffff':watermark?'#eeeeee':'#131313'})
+      }
+    }
+    const layer='REDUCT_WATERMARK'
+    const base=()=>{
+      logo(130,99,130,-30,true)
+      text(138,113,'무단 사용 및 배포 금지',4.7,82,'middle',layer,-30,'#dedede')
+      text(141,118.2,'UNAUTHORIZED USE PROHIBITED',3,78,'middle',layer,-30,'#dedede')
+      box(6,6,285,198,'FRAME',.34)
+      for(let i=0;i<6;i++) {
+        const x=6+i*47.5
+        for(const y of [3,207])text(x+23.75,y,i+1,2.25)
+        if(i)for(const y of [0,204])seg(x,y,x,y+6)
+      }
+      for(let i=0;i<4;i++){
+        const y=6+i*49.5
+        for(const x of [3,294])text(x,y+24.75,'ABCD'[i],2.25)
+        if(i)for(const x of [0,291])seg(x,y,x+6,y)
+      }
+      box(190,6,101,16)
+      for(const x of [204,228,279])seg(x,6,x,22)
+      seg(190,12,291,12)
+      ;['REV','DATE','REVISION','CK'].forEach((v,i)=>text([197,216,253.5,285][i],9,v,2.15))
+      ;[spec.rev||'-',spec.date||'-','DRAFT / DESIGN REVIEW','-'].forEach((v,i)=>text([197,216,253.5,285][i],17,v,2.5,[12,22,48,10][i]))
+      box(190,165,101,39)
+      for(const y of [175,185,194])seg(190,y,291,y)
+      seg(249,165,249,204)
+      const cell=(x,y,label,val,width)=>{
+        text(x+1.8,y+2.25,label,1.88,width-3.6,'start')
+        text(x+width/2,y+6.8,val||'-',2.85,width-4)
+      }
+      cell(190,165,'PART NAME',spec.name,59)
+      cell(249,165,'MATERIAL',spec.material,42)
+      cell(190,175,'DRAWING NO.',spec.number,59)
+      cell(249,175,'FINISH',spec.finish,42)
+      cell(190,185,'PROJECTION',first?'1st ANGLE':'3rd ANGLE',29)
+      seg(219,185,219,194)
+      cell(219,185,'SCALE',scaleName,30)
+      cell(249,185,'SIZE / UNIT','A4  /  mm',42)
+      cell(190,194,'SHEET','@sheet',29)
+      seg(219,194,219,204)
+      cell(219,194,'STATUS','DRAFT',30)
+      logo(270,199,34)
+      text(9,199.3,'검토용 도면 · 제작 사용 금지    /    DRAFT - NOT FOR MANUFACTURING',2.7,123,'start',layer)
+      text(187,199.3,'REDUCT   /   무단 사용 및 배포 금지',2.25,52,'end',layer)
+      seg(6,194,190,194)
+      text(9,182,'NOTE',2.4,20,'start')
+      text(9,186.5,'1. 치수는 mm 단위입니다. 축척으로 치수를 판독하지 마십시오. 미지시 형상은 원본 STEP과 대조하십시오.',2.22,177,'start')
+      text(9,191,'2. 공차 미지정 치수는 설계자 확인이 필요합니다.  SEG = 원통 구간 길이, T = 유효 나사 깊이.',2.22,177,'start')
+      text(191,155,holes.some(f=>spec.holes[f.id]?.fit)?'LIMITS   /   ISO 286-2:2010 + Cor 1:2013  (mm)':'LIMITS   /   INDIVIDUAL INDICATIONS ONLY',2.35,98,'start')
+      text(191,160,'GENERAL TOL.   /   '+(spec.general||'지정 없음'),2.45,98,'start')
+    }
+    function viewsAndDims(){
+      for(let k=0;k<3;k++){
+        const v=model.views[names[k]]
+        for(const p of v.hidden)line(p.map(pt=>xy(k,pt)),'HIDDEN',.16,{dash:[2,1]})
+        for(const p of v.visible)line(p.map(pt=>xy(k,pt)),'VISIBLE',.35)
+      }
+      const iso=model.views.iso.visible, low=[Infinity,Infinity], high=[-Infinity,-Infinity]
+      for(const p of iso)for(const q of p)for(let k=0;k<2;k++){low[k]=Math.min(low[k],q[k]);high[k]=Math.max(high[k],q[k])}
+      const z=Math.min(78/(high[0]-low[0]),36/(high[1]-low[1]))
+      for(const p of iso)line(p.map(([x,y])=>[240.5+(x-(high[0]+low[0])/2)*z,44-(y-(high[1]+low[1])/2)*z]),'ISO_VIEW',.26)
+      text(240.5,66,'ISOMETRIC   /   NTS',2.2)
+      function dim(x,y,length,num,vertical=false,dir=1){
+        const pt=(u,v)=>vertical?[x+dir*v,y+u]:[x+u,y+dir*v]
+        const l='DIMENSION',offset=vertical?0:9
+        for(const u of [0,length])line([pt(u,1),pt(u,11.4+offset)],l,.16)
+        const outer=length<9, r=outer?4:0
+        line([pt(-r,10+offset),pt(length+r,10+offset)],l)
+        for(const u of [0,length]){
+          const end=u+(u===0?1:-1)*(outer?-1:1)*2.5
+          line([pt(u,10+offset),pt(end,9.56+offset),pt(end,10.44+offset)],l,.1,{fill:true})
+        }
+        const t=pt(length/2,13.2+offset)
+        text(...t,mm(num),3.2,Math.min(26,length+12),'middle',l,vertical?-90:0)
+      }
+      // One horizontal dimension per front/side view and one vertical dimension on the outside.
+      const y=frontY+(first?0:h)
+      dim(frontX,y,w,size[0],false,first?-1:1)
+      dim(views[0].x,y,d,size[1],false,first?-1:1)
+      dim(first?frontX+w:frontX,frontY,h,size[2],true,first?1:-1)
+      datums.forEach((f,i)=>{
+        const k=f.axis===2?1:2, [x,y]=xy(k,uv[k].map(a=>f.center[a]))
+        let dx=f.axis===0?f.side:0,dy=f.axis===0?0:-f.side
+        const at=(m,n=0)=>[x+m*dx-n*dy,y+m*dy+n*dx]
+        const L='DATUM'
+        line([at(0,-1.45),at(0,1.45),at(2.5)],L,.18,{fill:true})
+        line([at(2.5),at(6)],L,.25)
+        const [a,b]=at(9)
+        box(a-3,b-3,6,6,L,.26)
+        text(a,b,letters[i],3.6,5,'middle',L)
+      })
+    }
+    function schedule(rows){
+      const x=190,y=70
+      const refs=[0,1,2].map(k=>{
+        const f=datums.find(f=>f.axis===k)
+        return xyz[k]+' '+(f?letters[datums.indexOf(f)]+(f.side===1?'(-)':'(+)'):'MIN(+)')
+      })
+      text(191,72.5,'HOLES    /    '+refs.join('     ')+'     /     mm',2.35,98,'start')
+      const cols=[190,199,226,252,291]
+      const end=81+Math.max(1,rows.length)*11.6
+      box(x,75,101,end-75)
+      for(let i=1;i<4;i++)seg(cols[i],75,cols[i],end)
+      ;['ID','DIAMETER','LOCATION','DEPTH  /  CONTROL'].forEach((v,i)=>text((cols[i]+cols[i+1])/2,78,v,2.05,cols[i+1]-cols[i]-1))
+      seg(190,81,291,81)
+      if(!rows.length)text(240,86.8,'인식된 원형 홀 없음 · 원본 확인',2.5)
+      for(const [idx,h] of rows.entries()){
+        const top=81+idx*11.6,cy=top+5.8
+        if(idx)seg(190,top,291,top)
+        text(194.5,cy,h.id,2.8,8)
+        text(212.5,cy-2.2,h.callout,2.8,25)
+        text(212.5,cy+2.1,h.note||'-',2.2,25)
+        for(const [j,a] of uv[h.axis].entries()){
+          const yy=cy+(j?2.55:-2.55)
+          text(229.5,yy,xyz[a],2.35,4)
+          text(241,yy,mm(h.coord[j]),2.5,16)
+          if(h.position)box(232.3,yy-2.08,17.4,4.16,'BASIC')
+        }
+        const role=h.part||h.role
+        text(271.5,cy-2.65,h.depth+'   '+role,2.3,37)
+        if(h.position){
+          const top=cy-.25,L='POSITION'
+          box(253.5,top,36,5,L,.22)
+          for(const x of [259,274.5,279.5,284.5])seg(x,top,x,top+5,L,.22)
+          const y=top+2.5
+          line(ring(256.25,y,1.25),L,.2)
+          seg(254.3,y,258.2,y,L,.2)
+          seg(256.25,y-1.96,256.25,y+1.96,L,.2)
+          text(266.75,y,'Ø'+h.position,2.5,14,'middle',L)
+          for(let i=0;i<3;i++)text(277+i*5,y,letters[i],2.8,4,'middle',L)
+        }else{
+          text(271.5,cy+2.1,'AXIS '+xyz[h.axis]+(spec.holes[h.id]?.shaft?'    REF SHAFT '+spec.holes[h.id].shaft:''),2.2,36)
+        }
+      }
+    }
+    const anchors = holes.map(h=>({id:h.id,xy:center(h),r:h.diameter*scale/2}))
+    const routes = []
+    function candidate(anchor,obs){
+      const [x,y]=anchor.xy,r=anchor.r
+      // Only 2D annotations block a leader shaft. A leader may cross the part outline,
+      // but its label may not cover any edge, extension, centre, datum or other label.
+      const len=anchor.id.length*1.9+1
+      for(const length of [5,8,12,17,24,33,44,58,72])for(const a of [-45,45,-135,135,-30,30,-150,150,-65,65,-115,115,-16,16,-164,164]){
+        const u=Math.cos(a*Math.PI/180),v=Math.sin(a*Math.PI/180),side=Math.sign(u)
+        const tip=[x+u*r,y+v*r],elbow=[x+u*(r+length),y+v*(r+length)]
+        const end=[elbow[0]+side*(len+1.4),elbow[1]]
+        const cx=end[0]-side*len/2,cy=end[1]-2.12
+        const area=bounds(cx-len/2-.5,cy-1.8,len+1,4.5)
+        if([...area,tip,elbow].some(([x,y])=>x<8||x>188||y<8||y>178))continue
+        const parts=[[tip,elbow],[elbow,end]]
+        if(obs.some(([c,d])=>parts.some(([a,b])=>distance(a,b,c,d)<.85)))continue
+        if(anchors.some(z=>z!==anchor && norm(sub(z.xy,anchor.xy))>.0001 &&
+          parts.some(([p,q])=>gap(z.xy,p,q)<z.r+.6)))continue
+        const rect=segs(area)
+        if(geometry.some(([p,q])=>Math.min(p[0],q[0])<=area[1][0] && Math.max(p[0],q[0])>=area[0][0] &&
+          Math.min(p[1],q[1])<=area[2][1] && Math.max(p[1],q[1])>=area[0][1] &&
+          ((p[0]>=area[0][0]&&p[0]<=area[1][0]&&p[1]>=area[0][1]&&p[1]<=area[2][1])||
+           rect.some(([a,b])=>distance(a,b,p,q)<.25))))continue
+        if(obs.some(([c,d])=>rect.some(([a,b])=>distance(a,b,c,d)<.85)))continue
+        if(anchors.some(z=>norm(sub(z.xy,[cx,cy]))<z.r+len/2))continue
+        return {tip,elbow,end,cx,cy,u,v,occupied:[...parts,...rect]}
+      }
+    }
+    const geometry=[],reserved=[]
+    function reserve(){
+      for(const p of page) {
+        if(p.type==='line'){
+          if(['VISIBLE','HIDDEN','CENTER'].includes(p.layer))geometry.push(...segs(p.points))
+          if(['DIMENSION','DATUM'].includes(p.layer))reserved.push(...segs(p.points))
+        }else if(['DIMENSION','DATUM'].includes(p.layer)){
+          const w=Math.min(p.maxWidth,p.text.length*2.3+1)
+          const [a,b]=p.angle?[5,w]:[w,5]
+          reserved.push(...segs(bounds(p.x-a/2,p.y-b/2,a,b)))
+        }
+      }
+    }
+    function centerLines(){
+      const seen=new Set()
+      for(const z of anchors.slice().sort((a,b)=>b.r-a.r)){
+        const [x,y]=z.xy,key=[mm(x),mm(y)].join(',')
+        if(seen.has(key))continue
+        seen.add(key)
+        const r=z.r+Math.min(1.3,z.r*.2)
+        for(let j=0;j<2;j++)
+          line(j?[[x,y-r],[x,y+r]]:[[x-r,y],[x+r,y]],'CENTER',.13,{dash:[4,1,.7,1]})
+      }
+    }
+    if(holes.length>120)throw Error('홀 120개 이하 부품만 지원합니다.')
+    viewsAndDims()
+    centerLines()
+    reserve()
+    const template=page
+    let leftOver=holes.slice()
+    do{
+      const occupied=reserved.slice(), rows=[],leaders=[]
+      page=[]
+      const repeated=new Set()
+      for(const h of leftOver){
+        const z=anchors.find(a=>a.id===h.id),key=z.xy.map(mm).join(',')
+        if(repeated.has(key))continue
+        const route=candidate(z,occupied)
+        if(!route&&rows.length)continue
+        if(!route){
+          issues.push(h.id+' 지시선을 안전하게 배치할 수 없습니다. 도면 출력을 중지했습니다.')
+          rows.push(h)
+          break
+        }
+        const {tip,elbow,end,cx,cy,u,v}=route
+        const limit=2
+        const arrowPoint=s=>[tip[0]+limit*u-s*v,tip[1]+limit*v+s*u]
+        line([tip,elbow,end],'LEADER',.2)
+        line([tip,arrowPoint(.38),arrowPoint(-.38)],'LEADER',.1,{fill:true})
+        text(cx,cy,h.id,2.9,11,'middle','LEADER')
+        leaders.push({id:h.id,tip,elbow,end,cx,cy})
+        occupied.push(...route.occupied)
+        rows.push(h)
+        repeated.add(key)
+        if(rows.length>=6)break
+      }
+      const annotations=page
+      page=[]
+      base()
+      page.push(...template,...annotations)
+      schedule(rows)
+      pages.push(page)
+      groups.push(rows.map(h=>h.id))
+      routes.push(leaders)
+      maps.push(rows.map((h,i)=>({...anchors.find(z=>z.id===h.id),row:81+i*11.6})))
+      leftOver=leftOver.filter(h=>!rows.includes(h))
+    }while(leftOver.length)
+    pages.forEach((p,i)=>{p.find(o=>o.text==='@sheet'&&o.x===204.5&&o.y>200).text=(i+1)+' / '+pages.length})
+    return {pages,maps,groups,routes,issues,scale,datums,holes}
+  }
+  const api={draw,datumSystem,axes,mm,signed,distance}
+  if(typeof module==='object'&&module.exports)module.exports=api
+  else root.ReductSheet=api
+})(globalThis)

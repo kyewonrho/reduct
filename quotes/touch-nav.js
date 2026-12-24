@@ -2,7 +2,7 @@
 ;(()=>{
   const nav=window.redNav
   Object.assign(nav.labels,{
-    '게시판':['Board','掲示板'],'견적 신청':['Quote','見積依頼'],
+    '2D 도면작성':['2D Drawing','2D図面作成'],'도면작성':['Drawing','図面作成'],'게시판':['Board','掲示板'],'견적 신청':['Quote','見積依頼'],
     '전체 메뉴':['Menu','メニュー'],'메뉴 닫기':['Close menu','メニューを閉じる'],
     '견적 서비스':['Quotes','見積サービス'],'회사 및 서비스':['Company & services','会社・サービス'],
     '회사 소개':['About','会社概要'],'PC 버전':['Desktop site','PC版'],
@@ -13,6 +13,7 @@
   const drawings={
     quote:'<path d="M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9"/><path d="m17 3 1-1a2.1 2.1 0 0 1 3 3l-1 1L10 16l-4 1 1-4Z"/>',
     board:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h10M7 17h5"/>',
+    drawing:'<path d="M3 5h18v14H3zM7 15l6-6v6zM17 9h1m-1 3h1m-1 3h1"/>',
     mine:'<path d="M9 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3"/><rect x="9" y="2" width="6" height="5" rx="1.6"/><path d="m8.5 14 2.3 2.2 4.7-5"/>',
     gallery:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     menu:'<path d="M3 6h18M3 12h18M3 18h18"/>',
@@ -39,6 +40,7 @@
       <div class="touchMenuLinks">
         <h3>${t('견적 서비스')}</h3>
         ${item(route('board'),'견적 요청')}
+        ${item('/drawing','2D 도면작성')}
         ${item(route('guide'),'이용 안내')}
         ${item(route('cases'),'제조사례')}
         <h3>${t('회사 및 서비스')}</h3>
@@ -54,8 +56,9 @@
     </dialog></header>
     <nav class="touchDock" aria-label="${t('주요 메뉴')}"><div>
       ${tab('board','견적 신청','quote')}${tab('requests','게시판','board')}
+      <a data-nav="drawing" href="/drawing" aria-label="${t('2D 도면작성')}" ${service==='drawing'?'aria-current="page"':''}><span class="touchSymbol">${draw('drawing')}</span><span class="touchLabel">${t('도면작성')}</span></a>
       ${tab('mine','내 견적','mine')}${tab('cases','제조사례','gallery')}
-      <button id="openTouchMenu" aria-controls="touchMenu" aria-expanded="false" aria-haspopup="dialog" ${service?'aria-current="page"':''}>
+      <button id="openTouchMenu" aria-controls="touchMenu" aria-expanded="false" aria-haspopup="dialog" ${service&&service!=='drawing'?'aria-current="page"':''}>
         ${draw('menu')}<span>${t('전체 메뉴')}</span>
       </button>
     </div></nav>`
