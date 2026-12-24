@@ -153,3 +153,21 @@ dialog a{color:var(--blue)}
 @media(max-width:395px){.segment i{display:none}#scale{width:40px}#engine{display:none}}
 
 #precise{margin-top:8px}
+
+/* Empty state and pending thread annotations */
+#start{display:grid;place-items:center;min-height:clamp(405px,calc(100dvh - 250px),940px);border:1px solid #d9dce1;border-radius:12px;padding:clamp(14px,4vw,54px);background-color:#f2f5f8;background-image:radial-gradient(#ced6df .75px,transparent .85px);background-size:16px 16px}
+.loadbox{background:white;text-align:center;border:1.5px dashed #b9c6d6;border-radius:15px;padding:clamp(28px,4vw,55px) 18px;width:min(100%,560px);box-shadow:0 6px 22px #1f345408}
+.dragging .loadbox{border-color:var(--blue);background:#f5f9ff}
+#startTitle{font-size:clamp(19px,2vw,24px);letter-spacing:-.04em;margin-top:15px;overflow-wrap:anywhere}
+#startText{margin:7px 0 22px;font-size:14px}
+#choose{padding:0 23px;min-height:45px}
+#start .localNote{font-size:12px;color:#6b7686;margin:19px 0 0}
+.tapOptions{margin:10px 0}
+.tapOptions .check{margin:0}
+.tapHint{font-size:12.5px;color:#364e71;padding:11px 12px;background:#eff5ff;line-height:1.55;border-radius:7px;overflow-wrap:anywhere}
+.tapHint.invalid{color:#a52f21;background:#fff0ec}
+.tapHint.caution{color:#784a11;background:#fff5df}
+.tapActions{display:flex;align-items:center;gap:15px;margin-top:10px}
+.tapActions .primary{flex:1}
+#entryRow{margin-top:12px}
+.tapRef a{color:var(--blue)}

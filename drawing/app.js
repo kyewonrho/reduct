@@ -23,7 +23,7 @@
   const use=['일반','볼트 통과','탭','베어링','부싱','다월핀','압입','리머','위치결정','사용자 지정']
   const side=f=>[['좌측면','우측면'],['정면','후면'],['저면','윗면']][f.axis][f.side===1?1:0]
   const depth=h=>h.through===true?'관통':h.through===false?'막힘':'원통 구간'
-  let model,spec,file,logo,isExample=false,active,mode='paper',tab='hole',doc,idx=0,selectedFace,dirty=false,working=false,offset=[0,0],zoom=1
+  let model,spec,file,logo,active,mode='paper',tab='hole',doc,idx=0,selectedFace,dirty=false,working=false,offset=[0,0],zoom=1
   const viewer=ReductViewer($('canvas'),selectFeature)
   const current=()=>model?.holes.find(h=>h.id===active)
   const config=()=>spec.holes[active]
@@ -78,12 +78,16 @@
       header('축 중점 X / Y / Z',h.center.map(mm).join(' / '))+'</dl>'+divider+
       select('role','홀 용도',c.role,use.filter(x=>x!=='탭'||h.through!==null))
     if(isTap){
-      body+=row(number('major','M 호칭 지름',c.major),number('pitch','피치 (mm)',c.pitch))+
-        number('threadDepth','유효 나사 깊이 (mm)',c.threadDepth)+
-        select('grade','내부 나사 등급',c.grade,[['','미지정'],'6H','7H','6G'])+
-        check('left','좌나사 (LH)',c.left)+
-        check('threadCheck','나사 규격, 밑구멍 및 공구 여유 확인',c.threadCheck)+
-        '<p>입력한 미터 나사 사양을 도면에만 표시합니다. 원본 형상은 변경하지 않습니다.</p>'
+      const presets=ReductSheet.tapChoices(h).map(r=>[r.major+'x'+r.pitch,
+        'M'+r.major+'×'+r.pitch+' · '+(Math.abs(r.drill-h.diameter)<=1e-6?'밑구멍':'호칭')+' Ø'+mm(h.diameter)])
+      body+=(presets.length?select('threadPreset','탭 규격',(+c.major)+'x'+(+c.pitch),[['','직접 입력 또는 후보 선택'],...presets]):'')+
+        row(input('major','M 호칭 지름',c.major,'maxlength="22" placeholder="M 또는 숫자" inputmode="decimal"'),number('pitch','피치 (mm)',c.pitch))+
+        row(number('threadDepth','유효 깊이 (mm)',c.threadDepth),select('grade','내부 나사 등급',c.grade,[['','미지정'],'6H','7H','6G']))+
+        (h.through?'<div id="entryRow" hidden>'+select('threadSide','부분 탭 시작면',c.threadSide,[['','시작면 선택'],['+','XYZ'[h.axis]+'+ 면'],['-','XYZ'[h.axis]+'− 면']])+'</div>':'')+
+        '<div class="row tapOptions">'+check('left','좌나사 (LH)',c.left)+(h.through?'<button id="fullTap" class="link">관통 전체 '+mm(h.depth)+' mm</button>':'')+'</div>'+
+        '<div id="tapHint" role="status" aria-live="polite"></div>'+
+        '<div class="tapActions"><button id="tapApply" class="primary">탭 적용</button><button class="link" id="tapCancel">취소</button></div>'+
+        '<p class="tapRef">밑구멍은 <a href="https://www.haascnc.com/content/dam/haascnc/assets/hfos/2024/shop-notes/24_08_ShopNotes_IMTS.pdf#page=6" target="_blank" rel="noopener">Haas 절삭 탭 표</a>의 참고값입니다. 적용해도 원본 STEP은 바뀌지 않습니다.</p>'
     }else{
       if(bearing)body+=input('part','베어링 제조사 · 품번',c.part,'maxlength="25" placeholder="제조사와 정확한 품번"')+
         '<p>외경과 하중, 회전 링, 온도, 하우징 두께 및 내부 틈새를 제조사 자료와 대조하세요. 외륜에는 일반 축 등급을 적용하지 않습니다.</p>'
@@ -101,6 +105,38 @@
     if(!position)body+='<p>홀 축에 수직인 A면, 직교하는 B·C면을 지정한 단순 홀에 적용합니다.</p><button class="link" id="goDatum">데이텀 설정으로 이동 →</button>'
     if(model.holes.some(q=>q.id!==h.id&&same(h,q)))body+='<button id="apply" class="secondary">같은 규격의 홀에 일괄 적용</button>'
     return body
+  }
+  function refreshTap(){
+    if(!dom('tapHint'))return
+    const c=config(),h=current(),r=ReductSheet.tapState(h,c)
+    if(dom('entryRow'))dom('entryRow').hidden=!(+c.threadDepth>0&&+c.threadDepth<+mm(h.depth)-1e-6)
+    const preset=$('[data-field=threadPreset]')
+    const key=(+c.major)+'x'+(+c.pitch)
+    if(preset)preset.value=Array.from(preset.options).some(o=>o.value===key)?key:''
+    const hint=dom('tapHint')
+    const done=!r.error&&c.threadCheck
+    hint.className='tapHint'+(r.error&&c[r.field]?' invalid':'')
+    if(r.error)hint.textContent=r.error
+    else{
+      const describe=r.full?'나사 관통':h.through?'부분 탭 · '+'XYZ'[h.axis]+c.threadSide+' 면':'남은 원통 길이 '+mm(r.remaining)+' mm'
+      const ref=!r.drill?'참고표에 없는 조합입니다. 공구사 자료로 확인하세요.':
+        r.nominal?'CAD는 호칭 지름입니다. 절삭용 밑구멍 참고값은 Ø'+r.drill+' mm입니다.':
+        r.mismatch?'CAD Ø'+mm(h.diameter)+'와 밑구멍 참고값 Ø'+r.drill+'가 다릅니다. 가공 조건을 다시 확인하세요.':
+        'CAD Ø'+mm(h.diameter)+'가 밑구멍 참고값과 같습니다.'
+      hint.innerHTML='<b>'+esc(r.callout+' · '+describe)+'</b><br>'+esc(ref)+(done?'':'<br>밑구멍과 공구 여유를 확인한 뒤 적용하세요.')
+      if(r.mismatch||!r.drill)hint.classList.add('caution')
+    }
+    dom('tapApply').textContent=done?'탭 적용 완료':'탭 적용'
+    dom('tapApply').disabled=!!r.error||!!done
+    dom('tapCancel').hidden=!tapUndo.has(active)
+    if(dom('apply'))dom('apply').disabled=!done
+  }
+  function tapEdit(patch){
+    const c=config()
+    if(c.threadCheck)tapUndo.set(active,{...c})
+    Object.assign(c,patch,{threadCheck:false})
+    dirty=true
+    fields();build()
   }
   function same(a,b){return ['diameter','depth','axis','through','entry'].every(k=>a[k]===b[k])}
   function datumUI(){
@@ -136,13 +172,33 @@
     if(!model)return
     all('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
     dom('fields').innerHTML=tab==='hole'?holeUI(current()):tab==='datum'?datumUI():titleUI()
+    if(dom('tapApply')){
+      refreshTap()
+      dom('tapCancel').onclick=()=>{
+        if(!tapUndo.has(active))return
+        const before=tapUndo.get(active)
+        spec.holes[active]={...before,position:config().position}
+        tapUndo.delete(active)
+        fields();build()
+      }
+      if(dom('fullTap'))dom('fullTap').onclick=()=>tapEdit({threadDepth:mm(current().depth),threadSide:''})
+      dom('tapApply').onclick=()=>{
+        const r=ReductSheet.tapState(current(),config())
+        if(r.error)return
+        if((r.mismatch||!r.drill)&&!confirm('참고표와 일치하지 않는 조합입니다. 공구사 자료로 밑구멍과 가공 조건을 확인하셨나요?'))return
+        config().threadCheck=true;tapUndo.delete(active)
+        dirty=true;fields();build()
+        if(doc)setMode('paper')
+      }
+    }
     if(dom('assign'))dom('assign').onclick=()=>changeDatum(spec.datums.length,selectedFace)
     if(dom('goDatum'))dom('goDatum').onclick=()=>show('datum')
     if(dom('facePick'))dom('facePick').onclick=()=>{setMode('solid');viewer.view('iso')}
     if(dom('apply'))dom('apply').onclick=()=>{
+      if(config().role==='탭'&&(!config().threadCheck||ReductSheet.tapState(current(),config()).error))return
       const others=model.holes.filter(q=>q.id!==active&&same(q,current()))
       if(!confirm(others.map(h=>h.id).join(', ')+'의 속성을 '+active+'와 동일하게 바꿀까요?'))return
-      for(const h of others)spec.holes[h.id]={...config()}
+      for(const h of others){spec.holes[h.id]={...config()};tapUndo.delete(h.id)}
       dirty=true;build()
     }
   }
@@ -170,17 +226,44 @@
     const value=el.type==='checkbox'?el.checked:el.value
     if(key.startsWith('datum'))return changeDatum(+key.slice(-1),value)
     const c=tab==='title'?spec:config()
-    c[key]=value
-    if(key==='role'){
-      c.part='';c.shaft='';c.threadCheck=false
-      if(value==='탭')c.fit=''
+    if(key==='threadPreset'){
+      const [major='',pitch='']=value.split('x')
+      return tapEdit({major,pitch})
     }
-    if(key==='fit'&& !value)c.shaft=''
-    if(['major','pitch','threadDepth','grade','left'].includes(key)){
-      c.threadCheck=false
-      $('[data-field=threadCheck]').checked=false
+    if(key==='role'){
+      if(value==='탭'){
+        tapUndo.set(active,{...c})
+        spec.holes[active]={role:'탭',fit:'',shaft:'',part:'',position:c.position,major:'',pitch:'',grade:'',
+          threadDepth:current().through?mm(current().depth):'',threadSide:'',left:false,threadCheck:false}
+      }else{
+        const old=tapUndo.get(active)
+        spec.holes[active]={role:value,fit:c.fit||'',shaft:'',part:'',position:c.position}
+        if(old?.role===value)spec.holes[active]={...old,position:c.position}
+        tapUndo.delete(active)
+      }
+    }else{
+      const threadField=['major','pitch','threadDepth','grade','left','threadSide'].includes(key)
+      if(threadField&&c.threadCheck)tapUndo.set(active,{...c})
+      c[key]=value
+      if(key==='fit'&&!value)c.shaft=''
+      if(threadField){
+        c.threadCheck=false
+        if(key==='major'){
+          const match=value.trim().match(/^[Mm]?\s*(\d+(?:[.,]\d+)?)\s*(?:[xX×*]\s*(\d+(?:[.,]\d+)?))?$/)
+          if(match){
+            c.major=match[1].replace(',','.')
+            if(match[2]){
+              c.pitch=match[2].replace(',','.')
+              el.value=c.major
+              $('[data-field=pitch]').value=c.pitch
+            }
+          }else c.major=''
+        }
+        if(key==='threadDepth'&&+value>=+mm(current().depth)-1e-6)c.threadSide=''
+      }
     }
     if(el.tagName==='SELECT'&&key!=='angle')fields()
+    else refreshTap()
     dirty=true
     build()
   })
@@ -205,7 +288,7 @@
     dom('count').textContent=model.holes.length
     dom('holes').innerHTML=model.holes.map(h=>{
       const c=spec.holes[h.id]
-      return '<button data-id="'+h.id+'" aria-pressed="'+(h.id===active)+'"><i>'+icon('bore')+'</i><b>'+h.id+'</b> Ø'+mm(h.diameter)+' <span>'+esc(c.fit||(c.role==='일반'?depth(h):c.role))+'</span></button>'
+      return '<button data-id="'+h.id+'" aria-pressed="'+(h.id===active)+'"><i>'+icon('bore')+'</i><b>'+h.id+'</b> Ø'+mm(h.diameter)+' <span>'+esc(c.fit||(c.role==='탭'&&!c.threadCheck?'탭 입력 중':c.role==='일반'?depth(h):c.role))+'</span></button>'
     }).join('')||'<p>인식된 홀이 없습니다.</p>'
     dom('datums').innerHTML=Array.from('ABC',(s,i)=>{
       const f=rules()[i]
@@ -225,12 +308,13 @@
   function build(){
     tree()
     try{
-      doc=ReductSheet.draw(model,spec,logo)
+      doc=ReductSheet.draw(model,spec,logo,{preview:true})
       const page=doc.groups.findIndex(g=>g.includes(active))
       idx=page<0?0:page
       if(doc.issues.length)throw Error(doc.issues[0])
-      status(model.warnings.join(' '))
-      dom('download').disabled=false
+      const pending=doc.pending.length?doc.pending.join(', ')+' 탭 설정 중 · 규격과 깊이를 확인하고 ‘탭 적용’을 눌러야 도면을 저장할 수 있습니다.':''
+      status([pending,...model.warnings].filter(Boolean).join(' '))
+      dom('download').disabled=!!doc.pending.length
       paint()
     }catch(e){
       doc=null
@@ -321,13 +405,14 @@
     setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
   dom('download').onclick=()=>{
-    if(!doc)return
+    if(working||!doc||doc.pending.length)return
     pop('도면 내보내기','<p>'+esc(file.name)+' · '+doc.pages.length+'장 · 검토용</p><p>모든 도면에는 리덕트 로고와 무단 사용 금지 문구가 들어갑니다. DXF는 용지 축척으로 배치되며 CNC 공구 경로로 사용할 수 없습니다.</p>'+
       (model.warnings.length?'<p>'+esc(model.warnings.join(' '))+'</p>':'')+
       '<button class="primary" data-save="pdf">PDF 도면 저장</button><button class="secondary" data-save="dxf">DXF 벡터 도면 저장</button>'+
       '<button class="secondary" data-save="svg">SVG 현재 장 저장</button><button class="secondary" data-save="json">설계 조건 및 분석 기록 저장</button><button class="secondary" data-save="step">원본 STEP 저장</button>'+
       '<p>정식 발행 전 설계자가 누락 치수, 공차와 가공성을 검토해야 합니다.</p><a href="/#write/cnc" target="_blank" rel="noopener">CNC 견적 신청 열기 ↗</a><p>견적 게시판에는 원본 STEP을 직접 첨부하세요.</p>')
     all('[data-save]').forEach(b=>b.onclick=()=>{
+      if(working||!doc||doc.pending.length)return
       const format=b.dataset.save
       const base=(spec.number||spec.name||'REDUCT').replace(/[^A-Za-z0-9가-힣_.-]/g,'_')+'-DRAFT.'
       try{
@@ -345,7 +430,7 @@
     })
   }
   dom('help').onclick=()=>pop('도면 작성 방법',
-    '<ol><li>단일 솔리드 STEP 또는 STP를 열거나 이 화면에 놓으세요. 4 MiB까지 지원합니다.</li><li>2D 도면의 원이나 홀 표, 3D 모델의 원통 벽을 선택하세요. 홀 용도와 공차 등급을 지정할 수 있습니다.</li><li>데이텀 탭에서 실제 지지면, 정렬면, 정지면을 차례로 선택하세요. 홀 축에 수직인 A면을 사용하면 위치도를 입력할 수 있습니다.</li><li>표제란과 투상법을 확인하고 검토용 도면을 내보내세요. 도면은 드래그로 이동하고 휠 또는 확대 버튼으로 조절합니다.</li></ol><p>새로고침하면 입력 내용이 사라집니다. 예제의 공차와 데이텀은 사용법을 보여 주는 설정으로 새 파일에 복사되지 않습니다.</p>')
+    '<ol><li>단일 솔리드 STEP 또는 STP를 열거나 이 화면에 놓으세요. 4 MiB까지 지원합니다.</li><li>2D 도면의 원이나 홀 표, 3D 모델의 원통 벽을 선택하세요. 홀 용도와 공차 등급을 지정할 수 있습니다.</li><li>탭은 CAD 지름이 호칭인지 밑구멍인지 확인하고 규격을 선택하세요. 관통홀은 전 길이를 기본값으로 표시합니다. 부분 탭은 시작면을, 막힌 홀은 공구 여유를 확인하고 ‘탭 적용’을 누르세요.</li><li>데이텀 탭에서 실제 지지면, 정렬면, 정지면을 차례로 선택하세요. 홀 축에 수직인 A면을 사용하면 위치도를 입력할 수 있습니다.</li><li>표제란과 투상법을 확인하고 검토용 도면을 내보내세요. 도면은 드래그로 이동하고 휠 또는 확대 버튼으로 조절합니다.</li></ol><p>새 파일은 공차와 데이텀을 지정하지 않은 상태로 열립니다. 파일을 닫거나 새로고침하면 입력 내용이 사라집니다.</p>')
   dom('sources').onclick=()=>pop('적용 규격 및 범위',
     '<p><a href="https://www.iso.org/standard/45975.html" target="_blank" rel="noopener">ISO 286-1</a> · <a href="https://www.iso.org/standard/54915.html" target="_blank" rel="noopener">ISO 286-2:2010</a> 및 Cor 1:2013</p>'+
     '<p>호칭 지름 1~180 mm. 구멍 H7, H8, K7, N7과 축 h6, g6, k6, m6, p6의 한계치 및 지름 차를 계산합니다. 수치는 <a href="https://www.jpe-innovations.com/precision-point/preferred-fits/" target="_blank" rel="noopener">JPE</a>와 <a href="https://live-katalog.ganternorm.com/pdf/ganter/en/286-2.pdf" target="_blank" rel="noopener">Ganter</a> 공개 기술표를 대조했습니다.</p>'+
@@ -353,13 +438,9 @@
     '<p>직교 외곽 평면에 대한 기준 설정과 단순 홀 위치도 표기를 지원합니다. 기능상 적합성, 실측 데이텀의 설정 및 규격 전체의 준수 여부는 설계자가 확인해야 합니다.</p>'+
     '<p>각도 홀, 나사 형상, 단차와 자유곡면은 자동 치수가 누락될 수 있습니다. 투상 곡선은 선분으로 근사하며 모든 가공 치수를 보증하지 않습니다. 표시 치수는 mm 소수 다섯째 자리까지 반올림합니다.</p>'+
     '<p>기본 형상은 브라우저 안에서 처리합니다. 웹 버전은 정밀 분석 시 jsDelivr 또는 UNPKG에서 엔진 파일만 내려받아 무결성을 확인합니다. STEP 원본은 브라우저 안에서 처리합니다. <a href="https://unpkg.com/replicad@1.2.2/LICENSE" target="_blank" rel="noreferrer">replicad</a> · <a href="https://unpkg.com/replicad-opencascadejs@1.2.1/LICENSE" target="_blank" rel="noreferrer">Open CASCADE 모듈</a>. 별도 설치형 서버 환경에서만 동의 후 부품을 서버로 전송합니다.</p>')
-  function newSpec(m,f,example){
+  function newSpec(m,f){
     const s={angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
     for(const h of m.holes)s.holes[h.id]={role:'일반',fit:'',shaft:'',position:'',part:''}
-    if(example){
-      Object.assign(s,{name:'Locating plate',number:'RD-EX-001',rev:'00',material:'AL6061-T6',datums:['F5','F1','F3']})
-      Object.assign(s.holes.H3,{role:'위치결정',fit:'H7',shaft:'g6',position:'0.05'})
-    }
     return s
   }
   function wasmModel(f){
@@ -376,12 +457,40 @@
       worker.postMessage(f)
     })
   }
-  async function analyze(f,example=false,precision=false){
+  const tapUndo=new Map()
+  const localServer=!!document.querySelector('meta[name="red-native"]')
+  if(localServer)dom('localNote').textContent='별도 설치판에서는 동의한 경우에만 로컬 서버로 STEP을 전송합니다.'
+  function displayEditor(open){
+    dom('start').hidden=open
+    for(const id of ['editor','open','download'])dom(id).hidden=!open
+    dom('hint').textContent=open?'검토용 도면입니다. 가공 전 원본 형상과 공차를 확인하세요.':'파일을 열고 3D 모델에서 홀과 기준면을 선택하면 2D 도면에 반영됩니다.'
+  }
+  function loading(text){
+    dom('busy').textContent=text
+    dom('startText').textContent=text
+  }
+  function resetEditor(){
+    model=spec=file=doc=active=selectedFace=null
+    dirty=false;idx=0;tapUndo.clear();viewer.load(null)
+    dom('workspace').classList.remove('full')
+    for(const id of ['fields','sheet','datums','holes','meta','engine','pages','paperInfo','count','filename','dialogContent'])
+      dom(id).replaceChildren()
+    dom('filename').title=''
+    dom('file').value=''
+    dom('download').disabled=true
+    displayEditor(false);status()
+  }
+  dom('reset').onclick=()=>{
+    if(!working&&(!dirty||confirm('파일을 닫고 입력한 도면 설정을 지울까요?')))resetEditor()
+  }
+  async function analyze(f,precision=false){
     if(working||!f)return
     if(!/\.(stp|step)$/i.test(f.name)||!f.size||f.size>4194304)return status('4 MiB 이하의 STEP 또는 STP 파일을 선택하세요.',true)
-    if(dirty&&!confirm('현재 설정을 지우고 새 파일을 열까요?'))return
+    if(dirty&&!confirm(precision?'정밀 분석을 진행하면 입력한 도면 설정이 초기화됩니다. 계속할까요?':'현재 설정을 지우고 새 파일을 열까요?'))return
     working=true
-    dom('busy').textContent='STEP 형상을 확인하고 있습니다.'
+    dom('open').disabled=dom('choose').disabled=true
+    dom('startTitle').textContent=f.name
+    loading('STEP 형상을 확인하고 있습니다.')
     dom('busy').hidden=false
     dom('download').disabled=true
     dom('options').inert=true;dom('tree').inert=true
@@ -389,11 +498,16 @@
     try{
       const text=await f.text()
       if(!text.trimStart().startsWith('ISO-10303-21;')||!text.includes('END-ISO-10303-21;'))throw Error('STEP 파일의 시작과 끝을 확인할 수 없습니다.')
+      if(!logo){
+        const r=await fetch('/quotes/reduct.svg')
+        if(!r.ok)throw Error('공식 로고를 열 수 없습니다.')
+        logo=new DOMParser().parseFromString(await r.text(),'image/svg+xml').querySelector('path')?.getAttribute('d')
+      }
       let m,engine
       try{if(precision)throw Error();m=ReductLocal.analyze(text);engine='브라우저 분석'}
       catch{
-        if(!document.querySelector('meta[name="red-native"]')){
-          dom('busy').textContent='브라우저에서 정밀 분석 엔진을 실행합니다…'
+        if(!localServer){
+          loading('브라우저에서 정밀 분석 엔진을 실행합니다…')
           m=await wasmModel(f)
           engine='Open CASCADE'
         }else{
@@ -405,47 +519,41 @@
         }
       }
       if(m.round)m.warnings=['원통 양 끝의 평면을 기준면으로 지정할 수 있습니다. 축 데이텀은 지원하지 않습니다.']
-      const initial=newSpec(m,f,example)
-      model=m;file=f;isExample=example;spec=initial;dirty=false;selectedFace=null;idx=0
-      active=example?'H3':m.holes[0]?.id
+      const initial=newSpec(m,f)
+      model=m;file=f;tapUndo.clear();spec=initial;dirty=false;selectedFace=null;idx=0
+      active=m.holes[0]?.id
+      displayEditor(true)
+      dom('tree').scrollTop=0
       viewer.load(m)
       dom('filename').textContent=dom('filename').title=f.name
-      dom('meta').innerHTML=(example?'<span class="flag">예제</span>':'')+m.max.map((v,i)=>mm(v-m.min[i])).join(' × ')+' mm<br>'+fmt(f.size/1024)+' KB · 단일 솔리드'
+      dom('meta').innerHTML=m.max.map((v,i)=>mm(v-m.min[i])).join(' × ')+' mm<br>'+fmt(f.size/1024)+' KB · 단일 솔리드'
       dom('engine').textContent=engine
       dom('precise').hidden=engine==='Open CASCADE'
-      dom('hint').textContent=(example?'예제 부품의 설정입니다. ':'')+'검토용 도면입니다. 가공 전 원본 형상과 공차를 확인하세요.'
-      setMode('paper');magnify(0);show(active?'hole':'datum');build()
+      setMode('solid');magnify(0);show(active?'hole':'datum');build()
     }catch(e){
-      status((e.message||'파일을 열지 못했습니다.')+(model?' 기존 도면을 유지합니다.':''),true)
+      status(f.name+' 열기 실패 · '+(e.message||'파일을 확인하세요.')+(model?' 현재 화면은 이전 파일 '+file.name+'입니다.':''),true)
     }finally{
       dom('busy').hidden=true
+      dom('startTitle').textContent='3D 파일을 여기에 놓으세요'
+      dom('startText').textContent='STEP 또는 STP 파일 1개 · 단일 솔리드 · 최대 4 MiB'
+      dom('open').disabled=dom('choose').disabled=false
       dom('options').inert=false;dom('tree').inert=false
-      dom('download').disabled=!doc
+      dom('download').disabled=!doc||!!doc.pending.length
       working=false
     }
   }
-  dom('open').onclick=()=>dom('file').click()
+  dom('choose').onclick=dom('open').onclick=()=>{if(!working)dom('file').click()}
   dom('file').onchange=e=>{analyze(e.target.files[0]);e.target.value=''}
-  document.addEventListener('dragover',e=>{e.preventDefault();dom('drop').hidden=false})
-  document.addEventListener('dragleave',e=>{if(!e.relatedTarget)dom('drop').hidden=true})
+  function dragging(on){
+    dom('drop').hidden=!on
+    dom('start').classList.toggle('dragging',on)
+  }
+  document.addEventListener('dragover',e=>{e.preventDefault();dragging(!working)})
+  document.addEventListener('dragleave',e=>{if(!e.relatedTarget)dragging(false)})
   document.addEventListener('drop',e=>{
-    e.preventDefault();dom('drop').hidden=true
+    e.preventDefault();dragging(false)
     if(e.dataTransfer.files.length!==1)return status('파일을 한 개씩 열어 주세요.',true)
     analyze(e.dataTransfer.files[0])
   })
-  async function sample(){
-    try{
-      if(!logo){
-        const r=await fetch('/quotes/reduct.svg')
-        if(!r.ok)throw Error('공식 로고를 열 수 없습니다.')
-        logo=new DOMParser().parseFromString(await r.text(),'image/svg+xml').querySelector('path')?.getAttribute('d')
-      }
-      const res=await fetch('/drawing/example.step')
-      if(!res.ok)throw Error('예제 파일을 열 수 없습니다.')
-      await analyze(new File([await res.blob()],'Locating_plate.step'),true)
-    }catch(e){dom('busy').hidden=true;status(e.message,true)}
-  }
-  dom('precise').onclick=()=>analyze(file,isExample,true)
-  dom('sample').onclick=sample
-  sample()
+  dom('precise').onclick=()=>analyze(file,true)
 })()

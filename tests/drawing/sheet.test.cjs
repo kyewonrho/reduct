@@ -47,7 +47,7 @@ test('parallel, missing and wrong primary references do not produce a position c
   assert(!run({datums:[],holes:{}}).pages[0].some(x=>['BASIC','POSITION','DATUM'].includes(x.layer)))
 })
 test('no silent impossible tap depths, invented bearing fits, or out-of-range diameters',()=>{
-  const tap={role:'탭',major:'7',pitch:'1',threadCheck:true,threadDepth:'11'}
+  const tap={role:'탭',major:'7',pitch:'1',threadCheck:true,threadDepth:'11',threadSide:'+'}
   const calc=cfg=>run({holes:{H1:cfg}})
   for(const h of [{...tap,threadDepth:13},{...tap,threadCheck:false},{...tap,fit:'H7'},
     {role:'베어링',part:'A',fit:'K7',shaft:'h6'},{role:'베어링'},{fit:'Q9'},{position:-1}])

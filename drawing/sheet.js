@@ -38,7 +38,40 @@
       throw Error('데이텀은 서로 직교하는 실제 지지 평면을 A, B, C 순서대로 선택하세요.')
     return result
   }
-  function dimension(h,s,datums) {
+  // Selected cut-tap drill references (not limits or a fit check). Haas
+  // Machinist’s CNC Reference Guide, 2024, Metric Taps, printed pp. 8–9.
+  const metric=[
+    [1.6,.35,1.25],[2,.4,1.6],[2.5,.45,2.05],[3,.5,2.5],[3.5,.6,2.9],[4,.7,3.3],
+    [5,.8,4.2],[6,1,5],[7,1,6],[8,1.25,6.75],[8,1,7],[10,1.5,8.5],[10,1.25,8.75],
+    [12,1.75,10.2],[12,1.25,10.8],[14,2,12],[14,1.5,12.5],[16,2,14],[16,1.5,14.5],
+    [18,2.5,15.5],[18,1.5,16.5],[20,2.5,17.5],[20,1.5,18.5],[22,2.5,19.5],[22,1.5,20.5],
+    [24,3,21],[24,2,22],[27,3,24],[27,2,25],[30,3.5,26.5],[30,2,28],[36,4,32],[36,3,33]
+  ].map(([major,pitch,drill])=>Object.freeze({major,pitch,drill}))
+  const equal=(a,b)=>Math.abs(a-b)<=1e-6
+  const tapChoices=h=>[...metric.filter(r=>equal(r.drill,h.diameter)),...metric.filter(r=>equal(r.major,h.diameter))]
+  function tapState(h,c){
+    const major=+c.major,pitch=+c.pitch,d=+c.threadDepth
+    const fail=(field,error)=>({field,error})
+    const number=n=>Number.isFinite(n)&&n>=.00001&&n<=10000&&Math.abs(+mm(n)-n)<1e-9
+    if(h.through!==true&&h.through!==false)return fail('role','단차 또는 교차 구간입니다. 관통 여부를 확인할 수 있는 단순 홀을 선택하세요.')
+    if(c.fit||c.shaft)return fail('fit','나사와 평활 구멍 끼워맞춤 공차는 동시에 적용할 수 없습니다.')
+    if(!number(major))return fail('major','탭 규격을 선택하거나 M 호칭 지름을 입력하세요.')
+    if(major<h.diameter-1e-6)return fail('major','M'+mm(major)+'은 CAD 구멍 Ø'+mm(h.diameter)+'보다 작습니다. 더 작은 구멍을 선택하거나 호칭 지름을 확인하세요.')
+    if(!number(pitch)||pitch>=major)return fail('pitch','피치는 0보다 크고 호칭 지름보다 작아야 합니다. 단위는 mm입니다.')
+    if(!number(d))return fail('threadDepth','유효 나사 깊이를 mm 단위로 입력하세요.')
+    const length=+mm(h.depth)
+    if(d>length+1e-6)return fail('threadDepth','유효 깊이 '+mm(d)+' mm가 원통 길이 '+mm(h.depth)+' mm를 초과합니다.')
+    const full=h.through&&equal(d,length)
+    if(!h.through&&equal(d,length))return fail('threadDepth','막힌 홀의 공구 여유가 없습니다. 유효 깊이를 '+mm(h.depth)+' mm보다 작게 입력하세요.')
+    if(h.through&&!full&&!['+','-'].includes(c.threadSide))return fail('threadSide','부분 탭은 가공을 시작할 면을 선택하세요.')
+    if(c.grade&&!['6H','7H','6G'].includes(c.grade))return fail('grade','내부 나사 등급을 확인하세요.')
+    const ref=metric.find(r=>equal(r.major,major)&&equal(r.pitch,pitch))
+    const nominal=equal(major,h.diameter)
+    const callout='M'+mm(major)+'×'+mm(pitch)+(c.grade?'-'+c.grade:'')+(c.left?' LH':'')
+    return {error:'',field:'',full,nominal,drill:ref?.drill,mismatch:!!ref&&!nominal&&!equal(ref.drill,h.diameter),
+      remaining:+mm(length-d),callout}
+  }
+  function dimension(h,s,datums,preview,pending) {
     const pair=uv[h.axis]
     const coord=pair.map(k=>{
       const f=datums.find(d=>d.axis===k)
@@ -52,12 +85,16 @@
     const tapped=cfg.role==='탭'
     let callout='Ø'+mm(h.diameter), note=''
     if(tapped){
-      if(!number(cfg.major)||!number(cfg.pitch)||+cfg.major<h.diameter||+cfg.pitch>=+cfg.major||
-         !number(cfg.threadDepth)||+cfg.threadDepth>h.depth+.000001||!cfg.threadCheck||h.through===null)
-        throw Error(h.id+' 탭의 호칭, 피치, 유효 깊이, 공구 여유와 밑구멍 적합성을 확인하세요.')
-      if(cfg.fit || cfg.shaft) throw Error('나사와 평활 구멍 공차는 동시에 적용할 수 없습니다.')
-      callout='M'+mm(cfg.major)+'×'+mm(cfg.pitch)+(cfg.grade?' '+cfg.grade:'')+(cfg.left?' LH':'')
-      note='T '+mm(cfg.threadDepth)+' / CAD Ø'+mm(h.diameter)
+      const tap=tapState(h,cfg)
+      if(tap.error||cfg.threadCheck!==true){
+        if(!preview)throw Error(h.id+' '+(tap.error||'밑구멍과 공구 여유를 확인한 뒤 탭 적용을 누르세요.'))
+        pending.push(h.id)
+      }
+      if(tap.error)note='탭 입력 중'
+      else{
+        callout=tap.callout
+        note=(tap.full?'THRU':'T '+mm(cfg.threadDepth))+' / CAD Ø'+mm(h.diameter)
+      }
     } else if (cfg.fit) {
       if(!fits.holes.includes(cfg.fit))throw Error('구멍 등급을 확인하세요.')
       const lim=fits.limits(h.diameter,cfg.fit)
@@ -70,12 +107,15 @@
     } else if (cfg.shaft)throw Error('구멍 등급을 먼저 선택하세요.')
     if(cfg.role==='베어링'&&!cfg.part?.trim())throw Error(h.id+' 베어링 제조사와 품번을 입력하세요.')
     const depth=h.through===true?'THRU':(h.through===null?'SEG ':xyz[h.axis]+(h.entry===1?'+ ':'- '))+mm(h.depth)
-    return {coord,callout,note,depth,position:hasPosition?mm(cfg.position):'',role:cfg.role||'일반',part:cfg.part||''}
+    const partial=tapped&&h.through&&+cfg.threadDepth<+mm(h.depth)-1e-6&&['+','-'].includes(cfg.threadSide)
+    return {coord,callout,note,depth:partial?'BORE THRU · '+xyz[h.axis]+cfg.threadSide:depth,
+      position:hasPosition?mm(cfg.position):'',role:pending.includes(h.id)?'탭 미적용':cfg.role||'일반',part:cfg.part||''}
   }
-  function draw(model,spec,logoPath) {
+  function draw(model,spec,logoPath,{preview=false}={}) {
+    const pending=[]
     const datums=datumSystem(model,spec)
     const size=sub(model.max,model.min)
-    const holes=model.holes.map(h=>({...h,...dimension(h,{...spec,min:model.min},datums)}))
+    const holes=model.holes.map(h=>({...h,...dimension(h,{...spec,min:model.min},datums,preview,pending)}))
     const first=spec.angle==='1'
     // Leave separate bands for the three overall dimensions, datum tags, rows and leader routes.
     const fit=Math.min(134/(size[0]+size[1]),100/(size[1]+size[2]))
@@ -356,9 +396,9 @@
       leftOver=leftOver.filter(h=>!rows.includes(h))
     }while(leftOver.length)
     pages.forEach((p,i)=>{p.find(o=>o.text==='@sheet'&&o.x===204.5&&o.y>200).text=(i+1)+' / '+pages.length})
-    return {pages,maps,groups,routes,issues,scale,datums,holes}
+    return {pages,maps,groups,routes,issues,scale,datums,holes,pending}
   }
-  const api={draw,datumSystem,axes,mm,signed,distance}
+  const api={draw,datumSystem,axes,mm,signed,distance,tapChoices,tapState}
   if(typeof module==='object'&&module.exports)module.exports=api
   else root.ReductSheet=api
 })(globalThis)
