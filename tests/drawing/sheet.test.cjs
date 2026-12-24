@@ -72,3 +72,11 @@ test('label escapes and missing branding block',()=>{
   assert(svg(run({name:'<svg onload="test">' }).pages[0]).includes('&lt;svg'))
   assert.throws(()=>draw(part,spec,''))
 })
+test('diameter-class annotation on an exterior shaft is separate from bore tolerance',()=>{
+  const cylinder={...part,round:{axis:2,diameter:80,center:[40,25,6]}}
+  const doc=run({outerFit:'h6',datums:[],holes:{}},cylinder)
+  const labels=doc.pages[0].filter(p=>p.type==='text'&&p.layer==='DIMENSION').map(p=>p.text)
+  assert(labels.includes('Ø80 h6'))
+  assert(labels.includes('0.000 / -0.019'))
+  assert(!doc.holes[0].callout.includes('h6'))
+})

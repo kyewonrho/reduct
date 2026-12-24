@@ -23,7 +23,7 @@
   const use=['일반','볼트 통과','탭','베어링','부싱','다월핀','압입','리머','위치결정','사용자 지정']
   const side=f=>[['좌측면','우측면'],['정면','후면'],['저면','윗면']][f.axis][f.side===1?1:0]
   const depth=h=>h.through===true?'관통':h.through===false?'막힘':'원통 구간'
-  let model,spec,file,logo,active,mode='paper',tab='hole',doc,idx=0,selectedFace,dirty=false,working=false,offset=[0,0],zoom=1
+  let model,spec,file,logo,isExample=false,active,mode='paper',tab='hole',doc,idx=0,selectedFace,dirty=false,working=false,offset=[0,0],zoom=1
   const viewer=ReductViewer($('canvas'),selectFeature)
   const current=()=>model?.holes.find(h=>h.id===active)
   const config=()=>spec.holes[active]
@@ -191,7 +191,7 @@
     if(tab==='hole')viewer.select(active)
   }
   function selectFeature(id){
-    if(!model)return
+    if(!model||working)return
     if(id==='S1'&&model.round){viewer.select(id);show('title');return}
     if(model.faces.some(f=>f.id===id)){
       selectedFace=id;viewer.select(id);show('datum')
@@ -357,8 +357,8 @@
     const s={angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
     for(const h of m.holes)s.holes[h.id]={role:'일반',fit:'',shaft:'',position:'',part:''}
     if(example){
-      Object.assign(s,{name:'Bearing plate',number:'RD-EX-001',rev:'00',material:'AL6061-T6',datums:['F5','F1','F3']})
-      Object.assign(s.holes.H3,{role:'부싱',fit:'H7',shaft:'g6',position:'0.05'})
+      Object.assign(s,{name:'Locating plate',number:'RD-EX-001',rev:'00',material:'AL6061-T6',datums:['F5','F1','F3']})
+      Object.assign(s.holes.H3,{role:'위치결정',fit:'H7',shaft:'g6',position:'0.05'})
     }
     return s
   }
@@ -376,7 +376,7 @@
       worker.postMessage(f)
     })
   }
-  async function analyze(f,example=false){
+  async function analyze(f,example=false,precision=false){
     if(working||!f)return
     if(!/\.(stp|step)$/i.test(f.name)||!f.size||f.size>4194304)return status('4 MiB 이하의 STEP 또는 STP 파일을 선택하세요.',true)
     if(dirty&&!confirm('현재 설정을 지우고 새 파일을 열까요?'))return
@@ -384,13 +384,13 @@
     dom('busy').textContent='STEP 형상을 확인하고 있습니다.'
     dom('busy').hidden=false
     dom('download').disabled=true
-    dom('fields').inert=true
+    dom('options').inert=true;dom('tree').inert=true
     status()
     try{
       const text=await f.text()
       if(!text.trimStart().startsWith('ISO-10303-21;')||!text.includes('END-ISO-10303-21;'))throw Error('STEP 파일의 시작과 끝을 확인할 수 없습니다.')
       let m,engine
-      try{m=ReductLocal.analyze(text);engine='브라우저 분석'}
+      try{if(precision)throw Error();m=ReductLocal.analyze(text);engine='브라우저 분석'}
       catch{
         if(!document.querySelector('meta[name="red-native"]')){
           dom('busy').textContent='브라우저에서 정밀 분석 엔진을 실행합니다…'
@@ -406,19 +406,20 @@
       }
       if(m.round)m.warnings=['원통 양 끝의 평면을 기준면으로 지정할 수 있습니다. 축 데이텀은 지원하지 않습니다.']
       const initial=newSpec(m,f,example)
-      model=m;file=f;spec=initial;dirty=false;selectedFace=null;idx=0
+      model=m;file=f;isExample=example;spec=initial;dirty=false;selectedFace=null;idx=0
       active=example?'H3':m.holes[0]?.id
       viewer.load(m)
       dom('filename').textContent=dom('filename').title=f.name
       dom('meta').innerHTML=(example?'<span class="flag">예제</span>':'')+m.max.map((v,i)=>mm(v-m.min[i])).join(' × ')+' mm<br>'+fmt(f.size/1024)+' KB · 단일 솔리드'
       dom('engine').textContent=engine
+      dom('precise').hidden=engine==='Open CASCADE'
       dom('hint').textContent=(example?'예제 부품의 설정입니다. ':'')+'검토용 도면입니다. 가공 전 원본 형상과 공차를 확인하세요.'
       setMode('paper');magnify(0);show(active?'hole':'datum');build()
     }catch(e){
       status((e.message||'파일을 열지 못했습니다.')+(model?' 기존 도면을 유지합니다.':''),true)
     }finally{
       dom('busy').hidden=true
-      dom('fields').inert=false
+      dom('options').inert=false;dom('tree').inert=false
       dom('download').disabled=!doc
       working=false
     }
@@ -441,9 +442,10 @@
       }
       const res=await fetch('/drawing/example.step')
       if(!res.ok)throw Error('예제 파일을 열 수 없습니다.')
-      await analyze(new File([await res.blob()],'Bearing_plate.step'),true)
+      await analyze(new File([await res.blob()],'Locating_plate.step'),true)
     }catch(e){dom('busy').hidden=true;status(e.message,true)}
   }
+  dom('precise').onclick=()=>analyze(file,isExample,true)
   dom('sample').onclick=sample
   sample()
 })()

@@ -151,3 +151,5 @@ dialog a{color:var(--blue)}
  input:not([type=checkbox]),select{font-size:16px}
 }
 @media(max-width:395px){.segment i{display:none}#scale{width:40px}#engine{display:none}}
+
+#precise{margin-top:8px}

@@ -65,6 +65,7 @@
     const compact=window.redDisplay?.mobile&&window.redTouch
     document.documentElement.classList.toggle('service-touch',!!compact)
     const accountBase=compact?'/m?lang='+lang:home()
+    if(view==='drawing')root.redrawNav=()=>mount(root,{member,unread,view})
     if(!shadow.hasChildNodes()){
       if(compact){
         shadow.innerHTML='<link rel="stylesheet" href="/quotes/board.css?v=5"><link rel="stylesheet" href="/quotes/nav.css?v=3"><link rel="stylesheet" href="/quotes/touch-nav.css?v=2"><div class="touchRoot"></div>'
@@ -80,7 +81,7 @@
           </div></header>`
       }
       picker(shadow.querySelector('.language'),next=>{
-        if(view==='drawing'){mount(root,{member,unread,view});return}
+        if(view==='drawing'){shadow.replaceChildren();root.redrawNav();return}
         const search=new URLSearchParams(location.search)
         search.delete('lang')
         location.assign(servicePath(view,next)+(search.size?'?'+search:'')+location.hash)
