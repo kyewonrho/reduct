@@ -8,7 +8,7 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from api.drawing.analyze import handler
+from lib.drawing.analyze import handler
 
 ENDPOINT = "/api/drawing/analyze"
 
@@ -35,6 +35,8 @@ class DrawingHandler(handler):
         if not asset.is_file():
             return self.send_error(404)
         data = asset.read_bytes()
+        if asset.name == "drawing.html":
+            data = data.replace(b"</head>", b'<meta name="red-native" content="1"></head>')
         media_type = "application/step" if asset.suffix == ".step" else guess_type(str(asset))[0]
         self.send_response(200)
         self.send_header("Content-Type", media_type or "application/octet-stream")

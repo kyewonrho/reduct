@@ -362,7 +362,6 @@
     }
   ],
   "functions": {
-    "api/drawing/analyze.py": { "includeFiles": "lib/drawing/**", "excludeFiles": "{*.bin,tests/**,**/__pycache__/**}", "maxDuration": 30, "regions": ["icn1"] },
     "api/contact.js": {
       "maxDuration": 30
     },

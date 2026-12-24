@@ -349,7 +349,7 @@
     '<p><a href="https://www.iso.org/standard/87855.html" target="_blank" rel="noopener">ISO 5459:2024</a> · <a href="https://www.iso.org/standard/66777.html" target="_blank" rel="noopener">ISO 1101:2017</a></p>'+
     '<p>직교 외곽 평면에 대한 기준 설정과 단순 홀 위치도 표기를 지원합니다. 기능상 적합성, 실측 데이텀의 설정 및 규격 전체의 준수 여부는 설계자가 확인해야 합니다.</p>'+
     '<p>각도 홀, 나사 형상, 단차와 자유곡면은 자동 치수가 누락될 수 있습니다. 투상 곡선은 선분으로 근사하며 모든 가공 치수를 보증하지 않습니다. 표시 치수는 mm 소수 다섯째 자리까지 반올림합니다.</p>'+
-    '<p>기본 형상은 브라우저 안에서 처리합니다. 복잡한 형상은 동의 후 리덕트 서버로 보내 일시 분석합니다. 파일은 저장 목록에 남기지 않습니다.</p>')
+    '<p>기본 형상은 브라우저 안에서 처리합니다. 웹 버전에서는 mm 단위 직육면체와 축 방향 단순 홀을 지원합니다. 정밀 분석 서버를 연결한 환경에서만 동의 후 복잡한 부품을 전송합니다.</p>')
   function newSpec(m,f,example){
     const s={angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
     for(const h of m.holes)s.holes[h.id]={role:'일반',fit:'',shaft:'',position:'',part:''}
@@ -374,6 +374,7 @@
       let m,engine
       try{m=ReductLocal.analyze(text);engine='브라우저 분석'}
       catch{
+        if (!document.querySelector('meta[name="red-native"]'))throw Error('현재 웹 버전은 mm 단위 직육면체와 축 방향 단순 홀을 지원합니다. 그 외 형상은 정밀 분석 서버가 필요합니다.')
         if(!confirm('이 형상은 브라우저 분석 범위를 벗어납니다. 리덕트 서버로 원본 STEP을 전송해 정밀 분석할까요? 분석이 끝나면 임시 파일을 삭제합니다.'))return
         const res=await fetch('/api/drawing/analyze',{method:'POST',mode:'same-origin',redirect:'error',headers:{'Content-Type':'application/step','X-Reduct-Drawing':'1'},body:f,signal:AbortSignal.timeout(40000)})
         m=await res.json().catch(()=>null)

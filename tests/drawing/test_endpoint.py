@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from serve import ENDPOINT, ROOT, DrawingHandler
-from api.drawing import analyze
+from lib.drawing import analyze
 
 
 class EndpointTests(unittest.TestCase):
