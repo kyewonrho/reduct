@@ -352,7 +352,7 @@
     '<p><a href="https://www.iso.org/standard/87855.html" target="_blank" rel="noopener">ISO 5459:2024</a> · <a href="https://www.iso.org/standard/66777.html" target="_blank" rel="noopener">ISO 1101:2017</a></p>'+
     '<p>직교 외곽 평면에 대한 기준 설정과 단순 홀 위치도 표기를 지원합니다. 기능상 적합성, 실측 데이텀의 설정 및 규격 전체의 준수 여부는 설계자가 확인해야 합니다.</p>'+
     '<p>각도 홀, 나사 형상, 단차와 자유곡면은 자동 치수가 누락될 수 있습니다. 투상 곡선은 선분으로 근사하며 모든 가공 치수를 보증하지 않습니다. 표시 치수는 mm 소수 다섯째 자리까지 반올림합니다.</p>'+
-    '<p>기본 형상은 브라우저 안에서 처리합니다. 웹 버전은 복잡한 부품을 브라우저용 Open CASCADE로 분석합니다. 별도 설치형 서버 환경에서만 동의 후 부품을 서버로 전송합니다.</p>')
+    '<p>기본 형상은 브라우저 안에서 처리합니다. 웹 버전은 정밀 분석 시 jsDelivr 또는 UNPKG에서 엔진 파일만 내려받아 무결성을 확인합니다. STEP 원본은 브라우저 안에서 처리합니다. <a href="https://unpkg.com/replicad@1.2.2/LICENSE" target="_blank" rel="noreferrer">replicad</a> · <a href="https://unpkg.com/replicad-opencascadejs@1.2.1/LICENSE" target="_blank" rel="noreferrer">Open CASCADE 모듈</a>. 별도 설치형 서버 환경에서만 동의 후 부품을 서버로 전송합니다.</p>')
   function newSpec(m,f,example){
     const s={angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
     for(const h of m.holes)s.holes[h.id]={role:'일반',fit:'',shaft:'',position:'',part:''}
@@ -366,7 +366,7 @@
     return new Promise((resolve,reject)=>{
       const worker=new Worker('/drawing/worker.mjs',{type:'module'})
       const end=()=>{clearTimeout(timer);worker.terminate()}
-      const timer=setTimeout(()=>{end();reject(Error('분석 시간 초과입니다. 형상을 단순화해 주세요.'))},60000)
+      const timer=setTimeout(()=>{end();reject(Error('분석 시간 초과입니다. 형상을 단순화해 주세요.'))},90000)
       worker.onmessage=e=>{
         end()
         if(e.data.error)reject(Error(e.data.error))
