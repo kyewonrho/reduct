@@ -91,6 +91,11 @@
       if(tap&&c.threadCheck===true&&typeof h.through==='boolean'&&thread>0&&thread<round(h.depth)&&round(thread)===thread)
         hole('threadDepth','유효 나사 깊이',thread,'threadDepth')
     }
+    for(const d of spec.dimensions||[]){
+      const mode={horizontal:'수평',vertical:'수직',aligned:'두 점 거리'}[d.mode]
+      if(!mode||!/^D[1-9]\d*$/.test(d.id)||!(d.nominal>0))throw Error('추가한 치수를 확인하세요.')
+      add(d.id,d.id+' '+mode,d.nominal,'manual',d.reference?'참고치수에는 개별공차를 지정할 수 없습니다.':'')
+    }
     return list
   }
 

@@ -10,6 +10,7 @@
     download:'M12 3v13m-5-5 5 5 5-5M3 16v5h18v-5',
     box:'M12 2 2.8 7v10L12 22l9.2-5V7L12 2ZM3 7l9 5 9-5M12 12v10',
     paper:'M3 3h18v18H3ZM7 7h6v5H7ZM7 16h10M17 7v5',
+    dimension:'M3 4v16m18-16v16M3 12h18m-14-3-4 3 4 3m10-6 4 3-4 3',
     plus:'M5 12h14M12 5v14',minus:'M5 12h14',
     fit:'M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5M8 9h8v6H8Z',
     expand:'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6M4 4l6 6m4 4 6 6',
@@ -26,7 +27,41 @@
   let model,spec,file,logo,active,mode='paper',tab='hole',doc,idx=0,selectedFace,dirty=false,working=false,offset=[0,0],zoom=1
   const viewer=ReductViewer($('canvas'),selectFeature)
   const current=()=>model?.holes.find(h=>h.id===active)
-  let shaftId,dimensionKey,panelDraft=false
+  let shaftId,dimensionKey,panelDraft=false,manualPanel,movingId
+  const dimensionPage=key=>doc?.manual?.find(o=>o.id===key)?.page
+  function enterManual(move=null){
+    if(!model||!doc||working)return
+    dom('workspace').classList.remove('full')
+    movingId=move
+    if(move)idx=dimensionPage(move)??idx
+    setMode('paper')
+    show('measure')
+    paint()
+  }
+  function exitManual(){
+    show(active?'hole':'title')
+    tree()
+  }
+  function commitManual(record,removeId){
+    const old=spec.dimensions
+    const dimensions=removeId?old.filter(d=>d.id!==removeId):
+      old.some(d=>d.id===record.id)?old.map(d=>d.id===record.id?record:d):[...old,record]
+    const tolerances={...spec.tolerances}
+    if(removeId)delete tolerances[removeId]
+    const next={...spec,dimensions,tolerances}
+    // Atomic placement: preserve the current sheet if the new layout fails.
+    if(!removeId){
+      const result=ReductSheet.draw(model,next,logo,{preview:true})
+      if(result.issues.length)throw Error(result.issues[0])
+      doc=result
+    }
+    spec=next;dirty=true
+    if(dimensionKey===removeId)dimensionKey=model.round?'OD':undefined
+    if(removeId)build()
+    enterManual()
+  }
+  dom('dimensionTool').onclick=()=>tab==='measure'?exitManual():enterManual()
+
   const config=()=>spec.holes[active]
   function panelPending(value){
     panelDraft=value
@@ -42,7 +77,7 @@
     }
     show('tol')
     if(doc){
-      idx=Math.max(0,doc.groups.findIndex(g=>g.includes(selectedGroup())))
+      idx=dimensionPage(key)??Math.max(0,doc.groups.findIndex(g=>g.includes(selectedGroup())))
       paint()
     }
     tree()
@@ -242,6 +277,16 @@
     if(!model)return
     all('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
     panelPending(false)
+    manualPanel=null
+    dom('dimensionTool').setAttribute('aria-pressed',String(tab==='measure'))
+    dom('surface').classList.toggle('measuring',tab==='measure')
+    if(tab==='measure'){
+      manualPanel=ReductManualUI.mount(dom('fields'),model,spec,doc,idx,movingId,{
+        pending:panelPending,save:record=>commitManual(record),
+        remove:id=>commitManual(null,id),move:enterManual,tol:editDimension,exit:exitManual
+      })
+      return
+    }
     if(tab==='tol'){
       ReductTolUI.mount(dom('fields'),model,spec,dimensionKey,{
         select:editDimension,
@@ -249,6 +294,13 @@
         general:value=>{spec.general=value;dirty=true;build()},
         pending:panelPending
       })
+      if(spec.dimensions.some(d=>d.id===dimensionKey)){
+        const edit=document.createElement('button')
+        edit.className='secondary'
+        edit.textContent=dimensionKey+' 치수선 위치 변경'
+        edit.onclick=()=>enterManual(dimensionKey)
+        dom('fields').prepend(edit)
+      }
       return
     }
     if(tab==='shaft'){
@@ -368,10 +420,13 @@
     build()
   })
   function show(next){
+    const leaving=tab==='measure'&&next!=='measure'
+    if(leaving)movingId=null
     tab=next
     dom('options').scrollTop=0
     fields()
     if(tab==='hole')viewer.select(active)
+    if(leaving&&doc)paint()
   }
   function selectFeature(id){
     if(!model||working)return
@@ -425,7 +480,8 @@
     try{
       doc=ReductSheet.draw(model,spec,logo,{preview:true})
       const page=doc.groups.findIndex(g=>g.includes(selectedGroup()))
-      idx=page<0?0:page
+      idx=tab==='measure'?Math.min(idx,doc.pages.length-1):
+        (tab==='tol'?dimensionPage(dimensionKey):undefined)??(page<0?0:page)
       if(doc.issues.length)throw Error(doc.issues[0])
       const pending=doc.pending.length?doc.pending.join(', ')+' 탭 설정 중 · 설정 도면을 저장하려면 ‘탭 적용’을 누르세요. 기본 도면은 지금 추출할 수 있습니다.':''
       status(pending)
@@ -451,14 +507,15 @@
   function paint(){
     if(!doc)return
     const el=dom('sheet')
-    const sheet=ReductMark.preview(doc,idx)
+    const shown=movingId&&tab==='measure'?{...doc,pages:doc.pages.map((p,i)=>i===idx?p.filter(o=>o.manualId!==movingId):p)}:doc
+    const sheet=ReductMark.preview(shown,idx)
     sheet.setAttribute('aria-label',dom('filename').textContent+' · 도면 '+(idx+1)+' / '+doc.pages.length)
     // The overlay has only interactive hit areas. The page itself has no DOM layers.
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
     svg.setAttribute('viewBox','0 0 297 210')
     svg.setAttribute('preserveAspectRatio','none')
     el.replaceChildren(sheet,svg)
-    for(const z of doc.maps[idx]){
+    for(const z of tab==='measure'?[]:doc.maps[idx]){
       for(const [shape,params] of [['circle',{cx:z.xy[0],cy:z.xy[1],r:Math.max(z.r,1.7)}],['rect',{x:190,y:z.row,width:101,height:11.6}]]){
         const hit=document.createElementNS('http://www.w3.org/2000/svg',shape)
         for(const [k,v] of Object.entries(params))hit.setAttribute(k,v)
@@ -473,7 +530,7 @@
       }
     }
     if(!doc.basic){
-      for(const z of doc.routes[idx]||[]){
+      for(const z of tab==='measure'?[]:doc.routes[idx]||[]){
         if(!z.id.startsWith('S'))continue
         const hit=document.createElementNS('http://www.w3.org/2000/svg','rect')
         for(const [k,v] of Object.entries({x:z.cx-4,y:z.cy-2.5,width:8,height:5,fill:'#2168f1','fill-opacity':'.05'}))hit.setAttribute(k,v)
@@ -481,7 +538,7 @@
         svg.appendChild(hit)
       }
       for(const o of doc.pages[idx]){
-        if(!o.dimKey)continue
+        if(!o.dimKey||(tab==='measure'&&(!o.manualId||o.manualId===movingId)))continue
         const hit=document.createElementNS('http://www.w3.org/2000/svg','rect')
         const width=Math.min(o.maxWidth,Math.max(7,ReductExport.textWidth(o.text,o.size)+2))
         const height=o.size+1.2
@@ -492,6 +549,7 @@
         svg.appendChild(hit)
       }
     }
+    if(tab==='measure')manualPanel?.draw(svg)
     dom('pages').textContent=(idx+1)+' / '+doc.pages.length
     dom('prev').disabled=idx===0
     dom('next').disabled=idx===doc.pages.length-1
@@ -510,6 +568,7 @@
   }
   new ResizeObserver(resize).observe(dom('stage'))
   function setMode(key){
+    if(key==='solid'&&tab==='measure')exitManual()
     mode=key
     for(const k of ['paper','solid'])dom(k).setAttribute('aria-pressed',k===mode)
     dom('surface').hidden=key!=='paper'
@@ -528,15 +587,19 @@
   dom('plus').onclick=()=>magnify(1.25)
   dom('fit').onclick=dom('scale').onclick=()=>magnify(0)
   dom('expand').onclick=()=>dom('workspace').classList.toggle('full')
-  addEventListener('keydown',e=>{if(e.key==='Escape')dom('workspace').classList.remove('full')})
-  dom('prev').onclick=()=>{if(doc&&idx>0){idx--;paint()}}
-  dom('next').onclick=()=>{if(doc&&idx<doc.pages.length-1){idx++;paint()}}
+  addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||dom('modal').open)return
+    if(dom('workspace').classList.contains('full'))dom('workspace').classList.remove('full')
+    else if(tab==='measure')manualPanel?.reset()
+  })
+  dom('prev').onclick=()=>{if(doc&&idx>0){idx--;if(tab==='measure')enterManual();else paint()}}
+  dom('next').onclick=()=>{if(doc&&idx<doc.pages.length-1){idx++;if(tab==='measure')enterManual();else paint()}}
   const surface=dom('surface')
   let drag
   surface.addEventListener('wheel',e=>{e.preventDefault();magnify(e.deltaY<0?1.12:1/1.12)},{passive:false})
   surface.onpointerdown=e=>{
     if(e.button!==0)return
-    drag=[e.clientX,e.clientY,...offset,e.target.dataset.pick,e.target.dataset.dimension];surface.setPointerCapture(e.pointerId)
+    drag=[e.clientX,e.clientY,...offset,e.target.dataset.pick,e.target.dataset.dimension,e.target.dataset.snap];surface.setPointerCapture(e.pointerId)
   }
   surface.onpointermove=e=>{
     if(!drag)return
@@ -544,7 +607,13 @@
   }
   surface.onpointerup=e=>{
     if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4){
-      if(drag[5]==='OD'&&spec.threads[shaftId])selectShaft(shaftId)
+      if(tab==='measure'&&!panelDraft&&drag[5])editDimension(drag[5])
+      else if(tab==='measure'){
+        const rect=dom('sheet').getBoundingClientRect()
+        const x=(e.clientX-rect.left)*297/rect.width,y=(e.clientY-rect.top)*210/rect.height
+        const reach=(e.pointerType==='touch'?16:9)*297/rect.width
+        if(x>=0&&x<=297&&y>=0&&y<=210)manualPanel?.click(x,y,drag[6],reach)
+      }else if(drag[5]==='OD'&&spec.threads[shaftId])selectShaft(shaftId)
       else if(drag[5]?.startsWith('S')&&drag[5].endsWith('.diameter')&&spec.threads[drag[5].split('.')[0]])selectShaft(drag[5].split('.')[0])
       else if(drag[5])editDimension(drag[5])
       else if(drag[4])selectFeature(drag[4])
@@ -590,7 +659,7 @@
         '<div id="basicPreview" aria-label="제3각법 도면 미리보기"></div>'+
         (total>1?'<div class="basicPages"><button id="basicPrev">이전 장</button><span id="basicCount"></span><button id="basicNext">다음 장</button></div>':'')+
         (result.outlineOnly?'<p class="limited">지시선 공간이 부족해 홀 상세 치수는 생략했습니다. 원본 STEP과 대조하세요.</p>':'')+
-        '<p>정면도 위에 평면도, 오른쪽에 우측면도를 배치했습니다. 입력한 탭·수나사·공차·데이텀을 포함하려면 ‘설정 도면 저장’을 사용하세요.</p>'+
+        '<p>정면도 위에 평면도, 오른쪽에 우측면도를 배치했습니다. 추가 치수·탭·수나사·공차·데이텀을 포함하려면 ‘설정 도면 저장’을 사용하세요.</p>'+
         markNote+'<div class="basicSave"><button class="primary" data-basic="pdf">PDF 저장</button><button class="secondary" data-basic="svg">SVG 현재 장</button><button class="secondary" data-basic="dxf">편집용 DXF</button></div></div>')
       const render=()=>{
         dom('basicPreview').replaceChildren(ReductMark.preview(result,page))
@@ -625,7 +694,8 @@
       try{
         if(format!=='step'&&format!=='json')return await saveSheet(format,doc,base,idx,b)
         if(format==='step')save(file.name,file,'application/step')
-        if(format==='json')save(base+'.json',JSON.stringify({file:file.name,unit:'mm',status:'DRAFT',spec,dimensionLimits:doc.limits,shafts:model.shafts,externalThreads:doc.threads,datumFeatures:doc.datums,
+        if(format==='json')save(base+'.json',JSON.stringify({file:file.name,unit:'mm',status:'DRAFT',spec:{...spec,dimensions:doc.manual.map(({measurement,...d})=>({...d,
+            view:measurement.a.view,from:[measurement.a.u,measurement.a.v],to:[measurement.b.u,measurement.b.v]}))},dimensionLimits:doc.limits,shafts:model.shafts,externalThreads:doc.threads,datumFeatures:doc.datums,
           fitSource:ReductFits.standard,faces:model.faces,volume:model.volume,area:model.area,min:model.min,max:model.max,warnings:model.warnings,
           holes:doc.holes.map(h=>{
             const c=spec.holes[h.id]
@@ -635,7 +705,7 @@
     })
   }
   dom('help').onclick=()=>pop('도면 작성 방법',
-    '<ol><li>단일 솔리드 STEP 또는 STP를 열거나 이 화면에 놓으세요. 4 MiB까지 지원합니다.</li><li>‘기본 도면 추출’로 제3각법 도면을 바로 저장할 수 있습니다. 별도의 데이텀이나 홀 설정은 필요 없습니다.</li><li>2D 도면의 원이나 홀 표, 3D 모델의 원통 벽을 선택하세요. 홀 용도와 공차 등급을 지정할 수 있습니다.</li><li>탭은 CAD 지름이 호칭인지 밑구멍인지 확인하고 규격을 선택하세요. 관통홀은 전 길이를 기본값으로 표시합니다. 부분 탭은 시작면을, 막힌 홀은 공구 여유를 확인하고 ‘탭 적용’을 누르세요.</li><li>외부 원통을 선택해 수나사 호칭, 피치, 등급, 길이와 부분 나사의 시작면을 지정하고 ‘수나사 적용’을 누르세요. 단차축은 지정한 구간별 상세 장을 확인하세요.</li><li>2D 치수값을 누르거나 공차 탭에서 대상을 고른 뒤 대칭 또는 상하한 편차를 적용하세요. 미지시 일반공차는 별도 지시가 없는 해당 치수에만 적용합니다.</li><li>데이텀 탭에서 실제 지지면, 정렬면, 정지면을 차례로 선택하세요. 홀 축에 수직인 A면을 사용하면 위치도를 입력할 수 있습니다.</li><li>입력한 내용을 반영하려면 표제란과 투상법을 확인하고 ‘설정 도면 저장’을 누르세요. 도면은 드래그로 이동하고 휠 또는 확대 버튼으로 조절합니다.</li></ol><p>새 파일은 공차와 데이텀을 지정하지 않은 상태로 열립니다. 파일을 닫거나 새로고침하면 입력 내용이 사라집니다.</p>')
+    '<ol><li>단일 솔리드 STEP 또는 STP를 열거나 이 화면에 놓으세요. 4 MiB까지 지원합니다.</li><li>‘기본 도면 추출’로 제3각법 도면을 바로 저장할 수 있습니다. 별도의 데이텀이나 홀 설정은 필요 없습니다.</li><li>2D 도면의 원이나 홀 표, 3D 모델의 원통 벽을 선택하세요. 홀 용도와 공차 등급을 지정할 수 있습니다.</li><li>탭은 CAD 지름이 호칭인지 밑구멍인지 확인하고 규격을 선택하세요. 관통홀은 전 길이를 기본값으로 표시합니다. 부분 탭은 시작면을, 막힌 홀은 공구 여유를 확인하고 ‘탭 적용’을 누르세요.</li><li>외부 원통을 선택해 수나사 호칭, 피치, 등급, 길이와 부분 나사의 시작면을 지정하고 ‘수나사 적용’을 누르세요. 단차축은 지정한 구간별 상세 장을 확인하세요.</li><li>‘치수 추가’로 같은 투상도의 두 점을 선택하세요. 수평·수직·두 점 거리를 고르고 치수선을 놓을 곳을 누른 뒤 ‘치수 넣기’를 누르세요. 위치 변경·공차·삭제는 추가한 치수 목록에서 할 수 있습니다. 괄호 안은 참고치수입니다.</li><li>2D 치수값을 누르거나 공차 탭에서 대상을 고른 뒤 대칭 또는 상하한 편차를 적용하세요. 미지시 일반공차는 별도 지시가 없는 해당 치수에만 적용합니다.</li><li>데이텀 탭에서 실제 지지면, 정렬면, 정지면을 차례로 선택하세요. 홀 축에 수직인 A면을 사용하면 위치도를 입력할 수 있습니다.</li><li>입력한 내용을 반영하려면 표제란과 투상법을 확인하고 ‘설정 도면 저장’을 누르세요. 도면은 드래그로 이동하고 휠 또는 확대 버튼으로 조절합니다.</li></ol><p>새 파일은 공차와 데이텀을 지정하지 않은 상태로 열립니다. 파일을 닫거나 새로고침하면 입력 내용이 사라집니다.</p>')
   dom('sources').onclick=()=>pop('적용 규격 및 범위',
     '<p><a href="https://www.iso.org/standard/45975.html" target="_blank" rel="noopener">ISO 286-1</a> · <a href="https://www.iso.org/standard/54915.html" target="_blank" rel="noopener">ISO 286-2:2010</a> 및 Cor 1:2013</p>'+
     '<p>호칭 지름 1~180 mm. 구멍 H7, H8, K7, N7과 축 h6, g6, k6, m6, p6의 한계치 및 지름 차를 계산합니다. 수치는 <a href="https://www.jpe-innovations.com/precision-point/preferred-fits/" target="_blank" rel="noopener">JPE</a>와 <a href="https://live-katalog.ganternorm.com/pdf/ganter/en/286-2.pdf" target="_blank" rel="noopener">Ganter</a> 공개 기술표를 대조했습니다.</p>'+
@@ -646,7 +716,7 @@
     '<p>각도 홀, 나사 형상, 단차와 자유곡면은 자동 치수가 누락될 수 있습니다. 투상 곡선은 선분으로 근사하며 모든 가공 치수를 보증하지 않습니다. 표시 치수는 mm 소수 다섯째 자리까지 반올림합니다.</p>'+
     '<p>웹에서는 STEP 원본을 브라우저 안에서 처리합니다. 정밀 분석 시 jsDelivr 또는 UNPKG에서 프로그램만 내려받아 무결성을 확인합니다. <a href="https://unpkg.com/replicad@1.2.2/LICENSE" target="_blank" rel="noreferrer">replicad</a> · <a href="https://unpkg.com/replicad-opencascadejs@1.2.1/LICENSE" target="_blank" rel="noreferrer">CAD 모듈 라이선스</a>. 별도 설치형 서버 환경에서만 동의 후 부품을 서버로 전송합니다.</p>')
   function newSpec(m,f){
-    const s={copyId:ReductMark.id(),threads:{},shaftFits:{},tolerances:{},angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
+    const s={copyId:ReductMark.id(),dimensions:[],threads:{},shaftFits:{},tolerances:{},angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
     for(const h of m.holes)s.holes[h.id]={role:'일반',fit:'',shaft:'',position:'',part:''}
     return s
   }
@@ -670,7 +740,7 @@
   function displayEditor(open){
     dom('start').hidden=open
     for(const id of ['editor','open','basic','download'])dom(id).hidden=!open
-    dom('hint').textContent=open?'기본 도면은 제3각법으로 바로 추출합니다. 입력한 탭·수나사·공차·데이텀은 설정 도면에 반영됩니다.':'파일을 열고 기본 도면 추출을 누르면 제3각법 도면을 PDF 또는 DXF로 저장할 수 있습니다.'
+    dom('hint').textContent=open?'기본 도면은 제3각법으로 바로 추출합니다. 추가 치수·탭·수나사·공차·데이텀은 설정 도면에 반영됩니다.':'파일을 열고 기본 도면 추출을 누르면 제3각법 도면을 PDF 또는 DXF로 저장할 수 있습니다.'
   }
   function loading(text){
     dom('busy').textContent=text
@@ -678,7 +748,10 @@
   }
   function resetEditor(){
     model=spec=file=doc=active=selectedFace=null
-    shaftId=dimensionKey=null;panelDraft=false
+    shaftId=dimensionKey=manualPanel=movingId=null;panelDraft=false
+    tab='hole'
+    dom('surface').classList.remove('measuring')
+    dom('dimensionTool').setAttribute('aria-pressed','false')
     dirty=false;idx=0;tapUndo.clear();viewer.load(null)
     dom('workspace').classList.remove('full')
     for(const id of ['fields','sheet','datums','holes','shafts','shaftCount','meta','pages','paperInfo','count','filename','dialogContent'])
@@ -739,6 +812,7 @@
       }
       if(!m.shafts?.length&&m.round)m.shafts=[{...m.round,id:'S1',depth:m.max[m.round.axis]-m.min[m.round.axis]}]
       const initial=newSpec(m,f)
+      manualPanel=movingId=null;tab='hole'
       shaftId=m.shafts?.[0]?.id
       const shaft=ReductTolerance.envelope(m)
       dimensionKey=m.round?'OD':shaft?shaft.id+'.diameter':'X'

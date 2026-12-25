@@ -10,7 +10,7 @@
 <link rel="icon" href="/quotes/favicon.svg">
 <link rel="preload" as="font" type="font/woff2" href="/quotes/pretendard.woff2" crossorigin>
 <link rel="stylesheet" href="/quotes/service-nav.css?v=2">
-<link rel="stylesheet" href="/drawing/ui.css?v=5">
+<link rel="stylesheet" href="/drawing/ui.css?v=6">
 <link rel="stylesheet" href="/drawing/tol-ui.css?v=4">
 <script src="/quotes/display.js?v=1"></script>
 <script defer src="/quotes/shared-nav.js?v=3"></script>
@@ -21,13 +21,17 @@
 <script defer src="/drawing/flat-pdf.js?v=4"></script>
 <script defer src="/drawing/protect.js?v=4"></script>
 <script defer src="/drawing/local.js?v=4"></script>
-<script defer src="/drawing/tolerance.js?v=4"></script>
+<script defer src="/drawing/tolerance.js?v=6"></script>
 <script defer src="/drawing/shaft.js?v=4"></script>
-<script defer src="/drawing/sheet.js?v=4"></script>
+<script defer src="/drawing/measure.js?v=6"></script>
+<script defer src="/drawing/placement.js?v=6"></script>
+<script defer src="/drawing/manual.js?v=6"></script>
+<script defer src="/drawing/manual-ui.js?v=6"></script>
+<script defer src="/drawing/sheet.js?v=6"></script>
 <script defer src="/drawing/tol-ui.js?v=4"></script>
 <script defer src="/drawing/shaft-ui.js?v=4"></script>
 <script defer src="/drawing/viewer.js"></script>
-<script defer src="/drawing/app.js?v=5"></script>
+<script defer src="/drawing/app.js?v=6"></script>
 </head>
 <body>
 <div id="serviceNav" data-view="drawing"></div>
@@ -79,6 +83,7 @@
     <section id="workspace">
       <div class="tools">
         <div class="segment"><button id="paper" aria-pressed="true"><i data-i="paper"></i>2D 도면</button><button id="solid" aria-pressed="false"><i data-i="box"></i>3D 모델</button></div>
+        <button type="button" id="dimensionTool" aria-pressed="false"><i data-i="dimension"></i>치수 추가</button>
         <div class="zoom">
           <button id="minus" title="축소" aria-label="축소" data-i="minus"></button><button id="scale" title="화면에 맞추기">100%</button><button id="plus" title="확대" aria-label="확대" data-i="plus"></button>
           <button id="fit" aria-label="화면에 맞추기" title="화면에 맞추기" data-i="fit"></button>

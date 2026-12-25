@@ -1,6 +1,7 @@
 // REDUCT drawing layout. Physical sheet coordinates are millimetres, +Y down.
 ;(function (root) {
   'use strict'
+  const manual=root.ReductManual||require('./manual.js')
   const tolerance=root.ReductTolerance||require('./tolerance.js')
   const shaftRules=root.ReductShaft||require('./shaft.js')
   const fits = root.ReductFits || require('./fits.js')
@@ -260,7 +261,7 @@
         '2. 공차 미지정 치수는 설계자 확인이 필요합니다.  SEG = 원통 구간 길이, T = 유효 나사 깊이.',2.22,177,'start')
       if(basic){
         text(191,155,'기본 도면   /   제3각법   /   CAD 형상 기준',2.6,98,'start')
-        text(191,160,'사용자 지정 탭, 수나사, 공차, 데이텀은 제외합니다.',2.35,98,'start')
+        text(191,160,'추가 치수·탭·수나사·공차·데이텀은 제외합니다.',2.35,98,'start')
         return
       }
       text(191,155,(spec.outerFit||Object.values(spec.shaftFits||{}).some(Boolean)||holes.some(f=>spec.holes[f.id]?.fit))?'LIMITS   /   ISO 286-2:2010 + Cor 1:2013  (mm)':'개별공차 우선    /    편차 순서  상한 · 하한   (mm)',2.35,98,'start')
@@ -553,7 +554,7 @@
       maps.push([])
     }
     pages.forEach((p,i)=>{p.find(o=>o.text==='@sheet'&&o.x===204.5&&o.y>200).text=(i+1)+' / '+pages.length})
-    return {pages,maps,groups,routes,issues,scale,datums,holes,pending,basic,outlineOnly,copyId,limits,threads,angle:first?'1':'3'}
+    return manual.compose(model,spec,{pages,maps,groups,routes,views,issues,scale,datums,holes,pending,basic,outlineOnly,copyId,limits,threads,angle:first?'1':'3'})
   }
   const api={draw,basicDrawing,datumSystem,axes,mm,signed,distance,tapChoices,tapState}
   if(typeof module==='object'&&module.exports)module.exports=api

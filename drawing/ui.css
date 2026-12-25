@@ -208,3 +208,45 @@ dialog:has(.basicSheet){width:min(760px,95vw,calc(100dvh * 1.1));max-height:94dv
  #shafts{display:flex;gap:6px;overflow-x:auto}
  #shafts button{width:auto;flex:none;border:1px solid var(--line)}
 }
+/* Drawing tools stay visible in the narrow central workspace. */
+#workspace{container-type:inline-size}
+#dimensionTool{min-height:31px;padding:0 10px;white-space:nowrap;border:1px solid #cad5e7;border-radius:6px;color:#1755b6;background:#f6faff;font-size:13px;font-weight:600;margin-left:8px;gap:6px}
+#dimensionTool:hover{background:#e8f0ff}
+#dimensionTool[aria-pressed=true]{background:#1555cf;border-color:#1555cf;color:white}
+.tools .zoom{margin-left:auto}
+.measure-panel .measure-modes{display:flex;padding:3px;gap:2px}
+.measure-modes button{flex:1;white-space:nowrap;padding:0 5px;font-size:13px}
+.measure-panel .measure-modes button:first-child{flex:1.46}
+.measure-panel .measure-legend{gap:4px;flex-wrap:wrap;font-size:12px;margin-bottom:14px}
+.measure-legend span{display:inline-flex;align-items:center;gap:4px}
+.measure-legend span:before{content:'';border-radius:50%;background:#1555cf;width:7px;height:7px}
+.measure-legend span+span:before{background:#00816b}
+.measure-legend .check{align-items:center;flex:none;font-size:12px;gap:3px;margin:0}
+.measure-actions{gap:12px}
+.measure-actions .primary{flex:1}
+#manualHint{margin:5px 0 0}
+#manualHint.problem{color:#9f361c}
+#manualList{font-size:12.5px;margin-top:10px;color:#69707d}
+#manualList>div{padding:11px 0;border-bottom:1px solid #e8eaef}
+#manualList b{color:#222a36;font-weight:600}
+.measure-links{display:flex;gap:14px;margin-top:6px}
+.measure-links button{color:#1f5bc4;font-size:12.5px;padding:3px 0}
+.measure-links [data-remove]{color:#ae3530;margin-left:auto}
+#surface.measuring,#surface.measuring canvas,#surface.measuring svg{cursor:crosshair}
+#surface.measuring:active{cursor:grabbing}
+#sheet [data-snap]{cursor:pointer;pointer-events:all}
+#sheet [data-snap]:hover{stroke:#ffbd49;stroke-width:.88}
+@container(max-width:508px){
+ .tools{padding-inline:6px;gap:4px}
+ .tools .segment button{font-size:12px;padding:0 7px}
+ .tools #dimensionTool{margin:0;padding:0 7px;font-size:12px}
+ .tools i{display:none}
+ .tools #expand{margin-left:0}
+ .zoom button{width:24px}
+ .zoom #scale{width:39px;font-size:12px}
+}
+@container(max-width:353px){
+ .tools{height:auto;flex-wrap:wrap;padding:6px}
+ .tools .zoom{width:100%;justify-content:center}
+ .tools #dimensionTool{margin-left:auto}
+}
