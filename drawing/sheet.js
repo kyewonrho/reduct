@@ -111,11 +111,24 @@
     return {coord,callout,note,depth:partial?'BORE THRU · '+xyz[h.axis]+cfg.threadSide:depth,
       position:hasPosition?mm(cfg.position):'',role:pending.includes(h.id)?'탭 미적용':cfg.role||'일반',part:cfg.part||''}
   }
-  function draw(model,spec,logoPath,{preview=false}={}) {
+  // A basic drawing deliberately reads no editor draft, tolerances, or datum
+  // selections. The STEP projections stay intact even without a single plane.
+  function basicDrawing(model,settings,logoPath){
+    const {name,number,date,rev,material,finish}=settings
+    const spec={name,number,date,rev,material,finish,angle:'3',datums:[],holes:{}}
+    if(model.holes.length<=120){
+      const standard=draw(model,spec,logoPath,{basic:true})
+      if(!standard.issues.length)return standard
+    }
+    // A densely drilled part may not admit separate leaders at A4 scale.
+    // Omit the complete schedule instead of showing unreferenced partial rows.
+    return draw(model,spec,logoPath,{basic:true,outlineOnly:true})
+  }
+  function draw(model,spec,logoPath,{preview=false,basic=false,outlineOnly=false}={}) {
     const pending=[]
     const datums=datumSystem(model,spec)
     const size=sub(model.max,model.min)
-    const holes=model.holes.map(h=>({...h,...dimension(h,{...spec,min:model.min},datums,preview,pending)}))
+    const holes=outlineOnly?[]:model.holes.map(h=>({...h,...dimension(h,{...spec,min:model.min},datums,preview,pending)}))
     const first=spec.angle==='1'
     // Leave separate bands for the three overall dimensions, datum tags, rows and leader routes.
     const fit=Math.min(134/(size[0]+size[1]),100/(size[1]+size[2]))
@@ -194,7 +207,7 @@
       cell(249,185,'SIZE / UNIT','A4  /  mm',42)
       cell(190,194,'SHEET','@sheet',29)
       seg(219,194,219,204)
-      cell(219,194,'STATUS','DRAFT',30)
+      cell(219,194,'STATUS',basic?'BASIC DRAFT':'DRAFT',30)
       logo(270,199,34)
       text(9,199.3,'검토용 도면 · 제작 사용 금지    /    DRAFT - NOT FOR MANUFACTURING',2.7,123,'start',layer)
       text(187,199.3,'REDUCT   /   무단 사용 및 배포 금지',2.25,52,'end',layer)
@@ -202,6 +215,11 @@
       text(9,182,'NOTE',2.4,20,'start')
       text(9,186.5,'1. 치수는 mm 단위입니다. 축척으로 치수를 판독하지 마십시오. 미지시 형상은 원본 STEP과 대조하십시오.',2.22,177,'start')
       text(9,191,'2. 공차 미지정 치수는 설계자 확인이 필요합니다.  SEG = 원통 구간 길이, T = 유효 나사 깊이.',2.22,177,'start')
+      if(basic){
+        text(191,155,'기본 도면   /   제3각법   /   CAD 형상 기준',2.6,98,'start')
+        text(191,160,'사용자 지정 탭, 공차, 데이텀은 포함하지 않습니다.',2.35,98,'start')
+        return
+      }
       text(191,155,(spec.outerFit||holes.some(f=>spec.holes[f.id]?.fit))?'LIMITS   /   ISO 286-2:2010 + Cor 1:2013  (mm)':'LIMITS   /   INDIVIDUAL INDICATIONS ONLY',2.35,98,'start')
       text(191,160,'GENERAL TOL.   /   '+(spec.general||'지정 없음'),2.45,98,'start')
     }
@@ -256,6 +274,11 @@
       })
     }
     function schedule(rows){
+      if(outlineOnly){
+        text(240.5,90,'홀 상세 치수 생략',3.2,90)
+        text(240.5,96,'홀 및 가공 세부 형상은 원본 STEP을 확인하세요.',2.45,96)
+        return
+      }
       const x=190,y=70
       const refs=[0,1,2].map(k=>{
         const f=datums.find(f=>f.axis===k)
@@ -396,9 +419,9 @@
       leftOver=leftOver.filter(h=>!rows.includes(h))
     }while(leftOver.length)
     pages.forEach((p,i)=>{p.find(o=>o.text==='@sheet'&&o.x===204.5&&o.y>200).text=(i+1)+' / '+pages.length})
-    return {pages,maps,groups,routes,issues,scale,datums,holes,pending}
+    return {pages,maps,groups,routes,issues,scale,datums,holes,pending,basic,outlineOnly,angle:first?'1':'3'}
   }
-  const api={draw,datumSystem,axes,mm,signed,distance,tapChoices,tapState}
+  const api={draw,basicDrawing,datumSystem,axes,mm,signed,distance,tapChoices,tapState}
   if(typeof module==='object'&&module.exports)module.exports=api
   else root.ReductSheet=api
 })(globalThis)

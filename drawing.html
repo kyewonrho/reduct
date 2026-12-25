@@ -10,17 +10,17 @@
 <link rel="icon" href="/quotes/favicon.svg">
 <link rel="preload" as="font" type="font/woff2" href="/quotes/pretendard.woff2" crossorigin>
 <link rel="stylesheet" href="/quotes/service-nav.css?v=2">
-<link rel="stylesheet" href="/drawing/ui.css?v=2">
+<link rel="stylesheet" href="/drawing/ui.css?v=3">
 <script src="/quotes/display.js?v=1"></script>
 <script defer src="/quotes/shared-nav.js?v=3"></script>
 <script defer src="/quotes/touch-nav.js?v=2"></script>
 <script defer src="/quotes/service-nav.js?v=1"></script>
 <script defer src="/drawing/fits.js"></script>
 <script defer src="/drawing/export.js"></script>
-<script defer src="/drawing/local.js"></script>
-<script defer src="/drawing/sheet.js?v=2"></script>
+<script defer src="/drawing/local.js?v=3"></script>
+<script defer src="/drawing/sheet.js?v=3"></script>
 <script defer src="/drawing/viewer.js"></script>
-<script defer src="/drawing/app.js?v=2"></script>
+<script defer src="/drawing/app.js?v=3"></script>
 </head>
 <body>
 <div id="serviceNav" data-view="drawing"></div>
@@ -30,7 +30,8 @@
     <div class="actions">
       <input id="file" type="file" accept=".step,.stp" hidden>
       <button id="open" hidden><i data-i="upload"></i>STEP 파일 열기</button>
-      <button id="download" hidden class="dark" disabled><i data-i="download"></i>도면 내보내기</button>
+      <button id="basic" hidden class="dark" disabled><i data-i="paper"></i>기본 도면 추출</button>
+      <button id="download" hidden disabled><i data-i="download"></i>설정 도면 저장</button>
     </div>
   </header>
   <div id="alert" role="alert" hidden></div>
@@ -95,7 +96,7 @@
       <div id="fields"></div>
     </aside>
   </div>
-  <div class="notice"><div><i data-i="info"></i><span id="hint">파일을 열고 3D 모델에서 홀과 기준면을 선택하면 2D 도면에 반영됩니다.</span></div><button id="sources">적용 규격 및 범위 <i data-i="next"></i></button></div>
+  <div class="notice"><div><i data-i="info"></i><span id="hint">파일을 열고 기본 도면 추출을 누르면 제3각법 도면을 PDF 또는 DXF로 저장할 수 있습니다.</span></div><button id="sources">적용 규격 및 범위 <i data-i="next"></i></button></div>
   <noscript>도면을 작성하려면 JavaScript를 켜 주세요.</noscript>
 </main>
 <dialog id="modal" aria-labelledby="dialogTitle">

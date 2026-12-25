@@ -108,7 +108,17 @@ class KernelTests(unittest.TestCase):
         data = model(cq.Workplane("XY").circle(10).extrude(20))
         self.assertEqual(data["holes"], [])
         self.assertEqual({f["axis"] for f in data["faces"]}, {2})
-        self.assertTrue(data["warnings"])
+        self.assertEqual(data["warnings"], [])
+
+    def test_no_datum_faces_still_produces_four_projections(self):
+        shape = (cq.Workplane("XY").box(46, 23, 11)
+                 .rotate((0,0,0), (1,0,0), 17)
+                 .rotate((0,0,0), (0,0,1), 28))
+        data = model(shape)
+        self.assertEqual(data["faces"], [])
+        self.assertEqual(data["warnings"], [])
+        for name in ["front", "top", "right", "iso"]:
+            self.assertTrue(data["views"][name]["visible"])
 
     def test_tilt_skips_false_datums(self):
         part = (cq.Workplane("XY").box(30, 20, 10).faces(">Z")

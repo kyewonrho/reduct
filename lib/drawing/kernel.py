@@ -318,8 +318,6 @@ def _features(shape, faces, polys, lo, hi):
         warnings.append("기울어진 축이나 부분 원통면은 홀 목록에서 제외했습니다. 형상을 직접 확인하세요.")
     if any(h["through"] is None for _, h in holes):
         warnings.append("단차·입구·바닥 형상을 확인하세요. 깊이는 원통 구간만 측정했습니다.")
-    if len({p["axis"] for _, p in planes}) < 3:
-        warnings.append("서로 직교하는 외곽 기준 평면을 세 방향 모두 찾지 못했습니다.")
     return [p for _, p in planes], [h for _, h in holes], ids, warnings
 
 

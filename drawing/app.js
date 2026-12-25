@@ -141,11 +141,19 @@
   function same(a,b){return ['diameter','depth','axis','through','entry'].every(k=>a[k]===b[k])}
   function datumUI(){
     const refs=rules()
+    const available=new Set(model.faces.map(f=>f.axis)).size
     const labels=['A · 1차 지지면','B · 2차 정렬면','C · 3차 정지면']
-    let body='<h3>기준면 지정</h3><p>실제 조립 시 닿는 순서로 면을 선택하세요. 한 축에서는 한 면만 지정할 수 있습니다.</p>'
+    let body='<h3>기준면 지정 · 선택 사항</h3>'
+    if(available<3){
+      body+='<div class="valueBox"><b>기본 도면은 바로 추출할 수 있습니다.</b><p>'+
+        (available?'이 모델에서 선택할 수 있는 외곽 평면은 '+available+'개 축에 있습니다.':'이 모델에 지정 가능한 외곽 기준 평면이 없습니다.')+
+        ' 서로 직교하는 세 기준면이 필요한 위치도는 사용할 수 없습니다.</p></div>'
+    }
+    if(!available)return body
+    body+='<p>실제 조립 시 닿는 순서로 면을 선택하세요. 한 축에서는 한 면만 지정할 수 있습니다.</p>'
     for(let i=0;i<3;i++){
       const faces=model.faces.filter(f=>!refs.slice(0,i).some(p=>p.axis===f.axis))
-      body+=select('datum'+i,labels[i],spec.datums[i]||'',[['','미지정'],...faces.map(f=>[f.id,axes(f)+'  '+side(f)+' · '+f.id+'  ('+fmt(f.area)+' mm²)'])],i>refs.length)
+      body+=select('datum'+i,labels[i],spec.datums[i]||'',[['','미지정'],...faces.map(f=>[f.id,axes(f)+'  '+side(f)+' · '+f.id+'  ('+fmt(f.area)+' mm²)'])],i>refs.length||i>=available||!faces.length)
     }
     const face=model.faces.find(f=>f.id===selectedFace)
     if(face){
@@ -290,7 +298,8 @@
       const c=spec.holes[h.id]
       return '<button data-id="'+h.id+'" aria-pressed="'+(h.id===active)+'"><i>'+icon('bore')+'</i><b>'+h.id+'</b> Ø'+mm(h.diameter)+' <span>'+esc(c.fit||(c.role==='탭'&&!c.threadCheck?'탭 입력 중':c.role==='일반'?depth(h):c.role))+'</span></button>'
     }).join('')||'<p>인식된 홀이 없습니다.</p>'
-    dom('datums').innerHTML=Array.from('ABC',(s,i)=>{
+    const axesAvailable=new Set(model.faces.map(f=>f.axis)).size
+    dom('datums').innerHTML=Array.from('ABC'.slice(0,axesAvailable),(s,i)=>{
       const f=rules()[i]
       return '<button data-letter="'+i+'"><b class="datum">'+s+'</b>'+(f?side(f):'미지정')+'<span>'+(f?axes(f):'선택')+'</span></button>'
     }).join('')
@@ -301,7 +310,7 @@
     if(b.dataset.id)selectFeature(b.dataset.id)
     if(model&&(b.id==='refEdit'||b.dataset.letter)){
       show('datum')
-      if(b.dataset.letter)$('[data-field=datum'+b.dataset.letter+']').focus()
+      if(b.dataset.letter)$('[data-field=datum'+b.dataset.letter+']')?.focus()
     }
   }
   all('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab))
@@ -312,17 +321,25 @@
       const page=doc.groups.findIndex(g=>g.includes(active))
       idx=page<0?0:page
       if(doc.issues.length)throw Error(doc.issues[0])
-      const pending=doc.pending.length?doc.pending.join(', ')+' 탭 설정 중 · 규격과 깊이를 확인하고 ‘탭 적용’을 눌러야 도면을 저장할 수 있습니다.':''
+      const pending=doc.pending.length?doc.pending.join(', ')+' 탭 설정 중 · 설정 도면을 저장하려면 ‘탭 적용’을 누르세요. 기본 도면은 지금 추출할 수 있습니다.':''
       status([pending,...model.warnings].filter(Boolean).join(' '))
       dom('download').disabled=!!doc.pending.length
       paint()
     }catch(e){
       doc=null
-      dom('sheet').replaceChildren()
       dom('download').disabled=true
-      dom('paperInfo').textContent='설정 확인 필요'
-      dom('pages').textContent='-'
-      status(e.message,true)
+      try{
+        doc=ReductSheet.basicDrawing(model,spec,logo)
+        idx=0
+        paint()
+        status('설정 도면을 만들지 못해 기본 도면을 표시합니다. '+e.message,true)
+      }catch{
+        doc=null
+        dom('sheet').replaceChildren()
+        dom('paperInfo').textContent='설정 확인 필요'
+        dom('pages').textContent='-'
+        status(e.message,true)
+      }
     }
   }
   function paint(){
@@ -347,7 +364,7 @@
     dom('pages').textContent=(idx+1)+' / '+doc.pages.length
     dom('prev').disabled=idx===0
     dom('next').disabled=idx===doc.pages.length-1
-    dom('paperInfo').textContent='A4　·　'+(doc.scale>=1?doc.scale+':1':'1:'+Math.round(1/doc.scale))+'　·　제'+spec.angle+'각법　·　mm'
+    dom('paperInfo').textContent=(doc.basic?'기본 도면 · ':'')+'A4　·　'+(doc.scale>=1?doc.scale+':1':'1:'+Math.round(1/doc.scale))+'　·　제'+doc.angle+'각법　·　mm'
     resize()
   }
   function resize(){
@@ -404,23 +421,62 @@
     a.href=url;a.download=name;document.body.append(a);a.click();a.remove()
     setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
+  const safeName=()=>String(spec.number||spec.name||'REDUCT').replace(/[^A-Za-z0-9가-힣_.-]/g,'_')
+  function saveSheet(format,source,base,page){
+    if(format==='pdf')save(base+'.pdf',ReductExport.pdf(source.pages),'application/pdf')
+    if(format==='dxf')save(base+'.dxf',ReductExport.dxf(source.pages),'image/vnd.dxf;charset=utf-8')
+    if(format==='svg')save(base+'-'+(page+1)+'.svg',ReductExport.svg(source.pages[page]),'image/svg+xml;charset=utf-8')
+  }
+  dom('basic').onclick=()=>{
+    if(working||!model||!file)return
+    try{
+      const result=ReductSheet.basicDrawing(model,spec,logo)
+      const total=result.pages.length, original=file
+      const filename=safeName()+'-3rd-BASIC-DRAFT'
+      let page=0
+      pop('기본 도면 추출 · 제3각법',
+        '<div class="basicSheet"><p><b>'+esc(original.name)+'</b> · A4 · mm · 검토용</p>'+
+        '<div id="basicPreview" aria-label="제3각법 도면 미리보기"></div>'+
+        (total>1?'<div class="basicPages"><button id="basicPrev">이전 장</button><span id="basicCount"></span><button id="basicNext">다음 장</button></div>':'')+
+        (result.outlineOnly?'<p class="limited">지시선 공간이 부족해 홀 상세 치수는 생략했습니다. 원본 STEP과 대조하세요.</p>':'')+
+        (model.warnings.length?'<p class="limited">'+esc(model.warnings.join(' '))+'</p>':'')+
+        '<p>정면도 위에 평면도, 오른쪽에 우측면도를 배치했습니다. 입력한 탭·공차·데이텀을 포함하려면 ‘설정 도면 저장’을 사용하세요.</p>'+
+        '<div class="basicSave"><button class="primary" data-basic="pdf">PDF 저장</button><button class="secondary" data-basic="dxf">DXF 저장</button><button class="secondary" data-basic="svg">SVG 현재 장</button></div></div>')
+      const render=()=>{
+        dom('basicPreview').innerHTML=ReductExport.svg(result.pages[page])
+        if(total>1){
+          dom('basicCount').textContent=(page+1)+' / '+total
+          dom('basicPrev').disabled=page===0
+          dom('basicNext').disabled=page===total-1
+        }
+      }
+      if(total>1){
+        dom('basicPrev').onclick=()=>{if(page>0){page--;render()}}
+        dom('basicNext').onclick=()=>{if(page<total-1){page++;render()}}
+      }
+      render()
+      all('[data-basic]').forEach(b=>b.onclick=()=>{
+        if(working||file!==original)return
+        try{saveSheet(b.dataset.basic,result,filename,page)}
+        catch(e){dom('modal').close();status(e.message,true)}
+      })
+    }catch(e){dom('modal').close();status(e.message,true)}
+  }
   dom('download').onclick=()=>{
-    if(working||!doc||doc.pending.length)return
-    pop('도면 내보내기','<p>'+esc(file.name)+' · '+doc.pages.length+'장 · 검토용</p><p>모든 도면에는 리덕트 로고와 무단 사용 금지 문구가 들어갑니다. DXF는 용지 축척으로 배치되며 CNC 공구 경로로 사용할 수 없습니다.</p>'+
+    if(working||!doc||doc.basic||doc.pending.length)return
+    pop('설정 도면 저장','<p>'+esc(file.name)+' · '+doc.pages.length+'장 · 검토용</p><p>모든 도면에는 리덕트 로고와 무단 사용 금지 문구가 들어갑니다. DXF는 용지 축척으로 배치되며 CNC 공구 경로로 사용할 수 없습니다.</p>'+
       (model.warnings.length?'<p>'+esc(model.warnings.join(' '))+'</p>':'')+
       '<button class="primary" data-save="pdf">PDF 도면 저장</button><button class="secondary" data-save="dxf">DXF 벡터 도면 저장</button>'+
       '<button class="secondary" data-save="svg">SVG 현재 장 저장</button><button class="secondary" data-save="json">설계 조건 및 분석 기록 저장</button><button class="secondary" data-save="step">원본 STEP 저장</button>'+
       '<p>정식 발행 전 설계자가 누락 치수, 공차와 가공성을 검토해야 합니다.</p><a href="/#write/cnc" target="_blank" rel="noopener">CNC 견적 신청 열기 ↗</a><p>견적 게시판에는 원본 STEP을 직접 첨부하세요.</p>')
     all('[data-save]').forEach(b=>b.onclick=()=>{
-      if(working||!doc||doc.pending.length)return
+      if(working||!doc||doc.basic||doc.pending.length)return
       const format=b.dataset.save
-      const base=(spec.number||spec.name||'REDUCT').replace(/[^A-Za-z0-9가-힣_.-]/g,'_')+'-DRAFT.'
+      const base=safeName()+'-DRAFT'
       try{
-        if(format==='pdf')save(base+'pdf',ReductExport.pdf(doc.pages),'application/pdf')
-        if(format==='dxf')save(base+'dxf',ReductExport.dxf(doc.pages),'image/vnd.dxf;charset=utf-8')
-        if(format==='svg')save(base+(idx+1)+'.svg',ReductExport.svg(doc.pages[idx]),'image/svg+xml;charset=utf-8')
+        saveSheet(format,doc,base,idx)
         if(format==='step')save(file.name,file,'application/step')
-        if(format==='json')save(base+'json',JSON.stringify({file:file.name,unit:'mm',status:'DRAFT',spec,datumFeatures:doc.datums,
+        if(format==='json')save(base+'.json',JSON.stringify({file:file.name,unit:'mm',status:'DRAFT',spec,datumFeatures:doc.datums,
           fitSource:ReductFits.standard,faces:model.faces,volume:model.volume,area:model.area,min:model.min,max:model.max,warnings:model.warnings,
           holes:doc.holes.map(h=>{
             const c=spec.holes[h.id]
@@ -430,7 +486,7 @@
     })
   }
   dom('help').onclick=()=>pop('도면 작성 방법',
-    '<ol><li>단일 솔리드 STEP 또는 STP를 열거나 이 화면에 놓으세요. 4 MiB까지 지원합니다.</li><li>2D 도면의 원이나 홀 표, 3D 모델의 원통 벽을 선택하세요. 홀 용도와 공차 등급을 지정할 수 있습니다.</li><li>탭은 CAD 지름이 호칭인지 밑구멍인지 확인하고 규격을 선택하세요. 관통홀은 전 길이를 기본값으로 표시합니다. 부분 탭은 시작면을, 막힌 홀은 공구 여유를 확인하고 ‘탭 적용’을 누르세요.</li><li>데이텀 탭에서 실제 지지면, 정렬면, 정지면을 차례로 선택하세요. 홀 축에 수직인 A면을 사용하면 위치도를 입력할 수 있습니다.</li><li>표제란과 투상법을 확인하고 검토용 도면을 내보내세요. 도면은 드래그로 이동하고 휠 또는 확대 버튼으로 조절합니다.</li></ol><p>새 파일은 공차와 데이텀을 지정하지 않은 상태로 열립니다. 파일을 닫거나 새로고침하면 입력 내용이 사라집니다.</p>')
+    '<ol><li>단일 솔리드 STEP 또는 STP를 열거나 이 화면에 놓으세요. 4 MiB까지 지원합니다.</li><li>‘기본 도면 추출’로 제3각법 도면을 바로 저장할 수 있습니다. 별도의 데이텀이나 홀 설정은 필요 없습니다.</li><li>2D 도면의 원이나 홀 표, 3D 모델의 원통 벽을 선택하세요. 홀 용도와 공차 등급을 지정할 수 있습니다.</li><li>탭은 CAD 지름이 호칭인지 밑구멍인지 확인하고 규격을 선택하세요. 관통홀은 전 길이를 기본값으로 표시합니다. 부분 탭은 시작면을, 막힌 홀은 공구 여유를 확인하고 ‘탭 적용’을 누르세요.</li><li>데이텀 탭에서 실제 지지면, 정렬면, 정지면을 차례로 선택하세요. 홀 축에 수직인 A면을 사용하면 위치도를 입력할 수 있습니다.</li><li>입력한 내용을 반영하려면 표제란과 투상법을 확인하고 ‘설정 도면 저장’을 누르세요. 도면은 드래그로 이동하고 휠 또는 확대 버튼으로 조절합니다.</li></ol><p>새 파일은 공차와 데이텀을 지정하지 않은 상태로 열립니다. 파일을 닫거나 새로고침하면 입력 내용이 사라집니다.</p>')
   dom('sources').onclick=()=>pop('적용 규격 및 범위',
     '<p><a href="https://www.iso.org/standard/45975.html" target="_blank" rel="noopener">ISO 286-1</a> · <a href="https://www.iso.org/standard/54915.html" target="_blank" rel="noopener">ISO 286-2:2010</a> 및 Cor 1:2013</p>'+
     '<p>호칭 지름 1~180 mm. 구멍 H7, H8, K7, N7과 축 h6, g6, k6, m6, p6의 한계치 및 지름 차를 계산합니다. 수치는 <a href="https://www.jpe-innovations.com/precision-point/preferred-fits/" target="_blank" rel="noopener">JPE</a>와 <a href="https://live-katalog.ganternorm.com/pdf/ganter/en/286-2.pdf" target="_blank" rel="noopener">Ganter</a> 공개 기술표를 대조했습니다.</p>'+
@@ -445,7 +501,7 @@
   }
   function wasmModel(f){
     return new Promise((resolve,reject)=>{
-      const worker=new Worker('/drawing/worker.mjs',{type:'module'})
+      const worker=new Worker('/drawing/worker.mjs?v=3',{type:'module'})
       const end=()=>{clearTimeout(timer);worker.terminate()}
       const timer=setTimeout(()=>{end();reject(Error('분석 시간 초과입니다. 형상을 단순화해 주세요.'))},90000)
       worker.onmessage=e=>{
@@ -462,8 +518,8 @@
   if(localServer)dom('localNote').textContent='별도 설치판에서는 동의한 경우에만 로컬 서버로 STEP을 전송합니다.'
   function displayEditor(open){
     dom('start').hidden=open
-    for(const id of ['editor','open','download'])dom(id).hidden=!open
-    dom('hint').textContent=open?'검토용 도면입니다. 가공 전 원본 형상과 공차를 확인하세요.':'파일을 열고 3D 모델에서 홀과 기준면을 선택하면 2D 도면에 반영됩니다.'
+    for(const id of ['editor','open','basic','download'])dom(id).hidden=!open
+    dom('hint').textContent=open?'기본 도면은 제3각법으로 바로 추출합니다. 입력한 탭·공차·데이텀은 설정 도면에 반영됩니다.':'파일을 열고 기본 도면 추출을 누르면 제3각법 도면을 PDF 또는 DXF로 저장할 수 있습니다.'
   }
   function loading(text){
     dom('busy').textContent=text
@@ -477,7 +533,7 @@
       dom(id).replaceChildren()
     dom('filename').title=''
     dom('file').value=''
-    dom('download').disabled=true
+    dom('basic').disabled=dom('download').disabled=true
     displayEditor(false);status()
   }
   dom('reset').onclick=()=>{
@@ -492,7 +548,7 @@
     dom('startTitle').textContent=f.name
     loading('STEP 형상을 확인하고 있습니다.')
     dom('busy').hidden=false
-    dom('download').disabled=true
+    dom('basic').disabled=dom('download').disabled=true
     dom('options').inert=true;dom('tree').inert=true
     status()
     try{
@@ -518,7 +574,12 @@
         engine='Open CASCADE'
         }
       }
-      if(m.round)m.warnings=['원통 양 끝의 평면을 기준면으로 지정할 수 있습니다. 축 데이텀은 지원하지 않습니다.']
+      // Only the exact same file can retain a validated external cylinder.
+      if(precision&&file===f&&model?.round&&!m.round&&
+         ['min','max'].every(key=>m[key].every((n,i)=>Math.abs(n-model[key][i])<1e-5))&&
+         Math.abs(m.volume-model.volume)<1e-6*Math.max(1,model.volume)){
+        m.round=model.round
+      }
       const initial=newSpec(m,f)
       model=m;file=f;tapUndo.clear();spec=initial;dirty=false;selectedFace=null;idx=0
       active=m.holes[0]?.id
@@ -529,7 +590,7 @@
       dom('meta').innerHTML=m.max.map((v,i)=>mm(v-m.min[i])).join(' × ')+' mm<br>'+fmt(f.size/1024)+' KB · 단일 솔리드'
       dom('engine').textContent=engine
       dom('precise').hidden=engine==='Open CASCADE'
-      setMode('solid');magnify(0);show(active?'hole':'datum');build()
+      setMode('solid');magnify(0);show(active?'hole':'title');build()
     }catch(e){
       status(f.name+' 열기 실패 · '+(e.message||'파일을 확인하세요.')+(model?' 현재 화면은 이전 파일 '+file.name+'입니다.':''),true)
     }finally{
@@ -538,7 +599,8 @@
       dom('startText').textContent='STEP 또는 STP 파일 1개 · 단일 솔리드 · 최대 4 MiB'
       dom('open').disabled=dom('choose').disabled=false
       dom('options').inert=false;dom('tree').inert=false
-      dom('download').disabled=!doc||!!doc.pending.length
+      dom('basic').disabled=!model
+      dom('download').disabled=!doc||doc.basic||!!doc.pending.length
       working=false
     }
   }

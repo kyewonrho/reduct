@@ -171,3 +171,21 @@ dialog a{color:var(--blue)}
 .tapActions .primary{flex:1}
 #entryRow{margin-top:12px}
 .tapRef a{color:var(--blue)}
+
+/* The independent basic preview does not overwrite the active drawing. */
+dialog:has(.basicSheet){width:min(760px,95vw,calc(100dvh * 1.1));max-height:94dvh;overflow:auto}
+.basicSheet p{overflow-wrap:anywhere;font-size:13px}
+.basicSheet .limited{color:#894910;background:#fff5df;padding:8px;border-radius:6px}
+#basicPreview{padding:9px;background:#e8edf3;border-radius:7px}
+#basicPreview svg{display:block;width:100%;height:auto;background:#fff;box-shadow:0 1px 3px #0002}
+.basicPages,.basicSave{display:flex;align-items:center;gap:10px;justify-content:center}
+.basicPages{font-size:13px;margin-top:10px;gap:24px}
+.basicSave button{flex:1;white-space:nowrap}
+@media(max-width:730px){
+ .top .actions{flex-wrap:wrap}
+ .top .actions button{padding-inline:8px}
+ .top .actions i{display:none}
+ dialog:has(.basicSheet){padding:14px}
+ .basicSave{gap:5px}
+ .basicSave button.primary,.basicSave button.secondary{padding-inline:4px;font-size:12px}
+}

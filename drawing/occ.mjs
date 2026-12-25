@@ -202,7 +202,6 @@ export async function analyze(cad,oc,blob) {
   }
   if(partial)warnings.push('기울어진 축과 불완전한 원통은 홀 목록에서 제외했습니다.')
   if(holes.some(h=>h.through===null))warnings.push('단차와 바닥을 확인하세요. 깊이는 원통 구간만 측정했습니다.')
-  if(new Set(faces.map(f=>f.axis)).size<3)warnings.push('세 방향으로 직교하는 외곽 기준 평면이 부족합니다.')
   const budget={n:180000},tol=Math.max(.00001,Math.min(.01,span/8000))
   const project=(dir,right)=>projected(cad,solid,dir,right,tol,budget)
   const views={

@@ -443,7 +443,6 @@
     if (round) {
       mesh.push(wallMesh(round))
       result.round={axis:round.axis,diameter:2*round.r,center:round.center}
-      result.warnings.push('원통 양 끝의 평면만 데이텀 후보입니다. 축 데이텀과 외경 공차는 별도로 검토하세요.')
     }
     return result
   }
