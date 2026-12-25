@@ -10,7 +10,7 @@
 <link rel="icon" href="/quotes/favicon.svg">
 <link rel="preload" as="font" type="font/woff2" href="/quotes/pretendard.woff2" crossorigin>
 <link rel="stylesheet" href="/quotes/service-nav.css?v=2">
-<link rel="stylesheet" href="/drawing/ui.css?v=4">
+<link rel="stylesheet" href="/drawing/ui.css?v=5">
 <link rel="stylesheet" href="/drawing/tol-ui.css?v=4">
 <script src="/quotes/display.js?v=1"></script>
 <script defer src="/quotes/shared-nav.js?v=3"></script>
@@ -27,7 +27,7 @@
 <script defer src="/drawing/tol-ui.js?v=4"></script>
 <script defer src="/drawing/shaft-ui.js?v=4"></script>
 <script defer src="/drawing/viewer.js"></script>
-<script defer src="/drawing/app.js?v=4"></script>
+<script defer src="/drawing/app.js?v=5"></script>
 </head>
 <body>
 <div id="serviceNav" data-view="drawing"></div>
@@ -64,7 +64,7 @@
         <div class="row"><h2>원본 파일</h2><button id="reset">파일 닫기</button></div>
         <div class="filename"><i data-i="box"></i><strong id="filename"></strong></div>
         <div id="meta"></div>
-        <button class="link" id="precise" hidden>정밀 엔진으로 다시 분석</button>
+        <button class="link" id="precise" hidden>정밀 분석</button>
       </section>
       <section class="features">
         <div id="shaftGroup" hidden><h2>외부 원통 <small id="shaftCount"></small></h2><div id="shafts"></div></div>
@@ -93,7 +93,7 @@
         <div id="busy" role="status" hidden>STEP 형상을 확인하고 있습니다.</div>
         <div id="drop" hidden>STEP 파일을 여기에 놓으세요</div>
       </div>
-      <footer class="status"><div id="page"><button id="prev" aria-label="이전 장" data-i="prev"></button><span id="pages"></span><button id="next" aria-label="다음 장" data-i="next"></button></div><span id="paperInfo"></span><span id="engine"></span></footer>
+      <footer class="status"><div id="page"><button id="prev" aria-label="이전 장" data-i="prev"></button><span id="pages"></span><button id="next" aria-label="다음 장" data-i="next"></button></div><span id="paperInfo"></span></footer>
     </section>
     <aside id="options">
       <div class="tabs" role="group" aria-label="설계 설정">

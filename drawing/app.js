@@ -428,7 +428,7 @@
       idx=page<0?0:page
       if(doc.issues.length)throw Error(doc.issues[0])
       const pending=doc.pending.length?doc.pending.join(', ')+' 탭 설정 중 · 설정 도면을 저장하려면 ‘탭 적용’을 누르세요. 기본 도면은 지금 추출할 수 있습니다.':''
-      status([pending,...model.warnings].filter(Boolean).join(' '))
+      status(pending)
       dom('download').disabled=panelDraft||!!doc.pending.length
       paint()
     }catch(e){
@@ -590,7 +590,6 @@
         '<div id="basicPreview" aria-label="제3각법 도면 미리보기"></div>'+
         (total>1?'<div class="basicPages"><button id="basicPrev">이전 장</button><span id="basicCount"></span><button id="basicNext">다음 장</button></div>':'')+
         (result.outlineOnly?'<p class="limited">지시선 공간이 부족해 홀 상세 치수는 생략했습니다. 원본 STEP과 대조하세요.</p>':'')+
-        (model.warnings.length?'<p class="limited">'+esc(model.warnings.join(' '))+'</p>':'')+
         '<p>정면도 위에 평면도, 오른쪽에 우측면도를 배치했습니다. 입력한 탭·수나사·공차·데이텀을 포함하려면 ‘설정 도면 저장’을 사용하세요.</p>'+
         markNote+'<div class="basicSave"><button class="primary" data-basic="pdf">PDF 저장</button><button class="secondary" data-basic="svg">SVG 현재 장</button><button class="secondary" data-basic="dxf">편집용 DXF</button></div></div>')
       const render=()=>{
@@ -616,7 +615,6 @@
   dom('download').onclick=()=>{
     if(working||panelDraft||!doc||doc.basic||doc.pending.length)return
     pop('설정 도면 저장','<p>'+esc(file.name)+' · '+doc.pages.length+'장 · 검토용</p><p>도면 식별번호 '+esc(doc.copyId)+'</p>'+markNote+'<p>DXF는 용지 축척으로 배치되며 CNC 공구 경로로 사용할 수 없습니다.</p>'+
-      (model.warnings.length?'<p>'+esc(model.warnings.join(' '))+'</p>':'')+
       '<button class="primary" data-save="pdf">PDF 도면 저장</button><button class="secondary" data-save="dxf">편집용 DXF 저장</button>'+
       '<button class="secondary" data-save="svg">SVG 현재 장 저장</button><button class="secondary" data-save="json">설계 조건 및 분석 기록 저장</button><button class="secondary" data-save="step">원본 STEP 저장</button>'+
       '<p>정식 발행 전 설계자가 누락 치수, 공차와 가공성을 검토해야 합니다.</p><a href="/#write/cnc" target="_blank" rel="noopener">CNC 견적 신청 열기 ↗</a><p>견적 게시판에는 원본 STEP을 직접 첨부하세요.</p>')
@@ -646,7 +644,7 @@
     '<p><a href="https://www.iso.org/standard/7748.html" target="_blank" rel="noopener">ISO 2768-1</a> · <a href="https://www.iso.org/standard/86908.html" target="_blank" rel="noopener">ISO 965-6:2025</a></p>'+
     '<p>개별공차와 미지시 일반공차는 설계자 지시입니다. 일반공차의 표 값은 자동 계산하지 않습니다. 미터 수나사는 도면에 지시하며 공차 등급별 한계치와 실제 가공 적합성은 별도 확인하세요.</p>'+
     '<p>각도 홀, 나사 형상, 단차와 자유곡면은 자동 치수가 누락될 수 있습니다. 투상 곡선은 선분으로 근사하며 모든 가공 치수를 보증하지 않습니다. 표시 치수는 mm 소수 다섯째 자리까지 반올림합니다.</p>'+
-    '<p>기본 형상은 브라우저 안에서 처리합니다. 웹 버전은 정밀 분석 시 jsDelivr 또는 UNPKG에서 엔진 파일만 내려받아 무결성을 확인합니다. STEP 원본은 브라우저 안에서 처리합니다. <a href="https://unpkg.com/replicad@1.2.2/LICENSE" target="_blank" rel="noreferrer">replicad</a> · <a href="https://unpkg.com/replicad-opencascadejs@1.2.1/LICENSE" target="_blank" rel="noreferrer">Open CASCADE 모듈</a>. 별도 설치형 서버 환경에서만 동의 후 부품을 서버로 전송합니다.</p>')
+    '<p>웹에서는 STEP 원본을 브라우저 안에서 처리합니다. 정밀 분석 시 jsDelivr 또는 UNPKG에서 프로그램만 내려받아 무결성을 확인합니다. <a href="https://unpkg.com/replicad@1.2.2/LICENSE" target="_blank" rel="noreferrer">replicad</a> · <a href="https://unpkg.com/replicad-opencascadejs@1.2.1/LICENSE" target="_blank" rel="noreferrer">CAD 모듈 라이선스</a>. 별도 설치형 서버 환경에서만 동의 후 부품을 서버로 전송합니다.</p>')
   function newSpec(m,f){
     const s={copyId:ReductMark.id(),threads:{},shaftFits:{},tolerances:{},angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
     for(const h of m.holes)s.holes[h.id]={role:'일반',fit:'',shaft:'',position:'',part:''}
@@ -654,7 +652,7 @@
   }
   function wasmModel(f){
     return new Promise((resolve,reject)=>{
-      const worker=new Worker('/drawing/worker.mjs?v=4',{type:'module'})
+      const worker=new Worker('/drawing/worker.mjs?v=5',{type:'module'})
       const end=()=>{clearTimeout(timer);worker.terminate()}
       const timer=setTimeout(()=>{end();reject(Error('분석 시간 초과입니다. 형상을 단순화해 주세요.'))},90000)
       worker.onmessage=e=>{
@@ -662,7 +660,7 @@
         if(e.data.error)reject(Error(e.data.error))
         else resolve(e.data.model)
       }
-      worker.onerror=()=>{end();reject(Error('브라우저용 정밀 분석 엔진을 시작하지 못했습니다. 새로고침 후 다시 시도하세요.'))}
+      worker.onerror=()=>{end();reject(Error('정밀 분석을 시작하지 못했습니다. 새로고침 후 다시 시도하세요.'))}
       worker.postMessage(f)
     })
   }
@@ -683,7 +681,7 @@
     shaftId=dimensionKey=null;panelDraft=false
     dirty=false;idx=0;tapUndo.clear();viewer.load(null)
     dom('workspace').classList.remove('full')
-    for(const id of ['fields','sheet','datums','holes','shafts','shaftCount','meta','engine','pages','paperInfo','count','filename','dialogContent'])
+    for(const id of ['fields','sheet','datums','holes','shafts','shaftCount','meta','pages','paperInfo','count','filename','dialogContent'])
       dom(id).replaceChildren()
     dom('filename').title=''
     dom('file').value=''
@@ -713,19 +711,20 @@
         if(!r.ok)throw Error('공식 로고를 열 수 없습니다.')
         logo=new DOMParser().parseFromString(await r.text(),'image/svg+xml').querySelector('path')?.getAttribute('d')
       }
-      let m,engine
-      try{if(precision)throw Error();m=ReductLocal.analyze(text);engine='브라우저 분석'}
-      catch{
+      let m
+      if(!precision){
+        try{m=ReductLocal.analyze(text)}catch{/* Precision fallback for complex parts. */}
+      }
+      const needsPrecision=!m
+      if(needsPrecision){
         if(!localServer){
-          loading('브라우저에서 정밀 분석 엔진을 실행합니다…')
+          loading('형상을 정밀하게 분석하고 있습니다…')
           m=await wasmModel(f)
-          engine='Open CASCADE'
         }else{
-        if(!confirm('이 형상은 브라우저 분석 범위를 벗어납니다. 리덕트 서버로 원본 STEP을 전송해 정밀 분석할까요? 분석이 끝나면 임시 파일을 삭제합니다.'))return
-        const res=await fetch('/api/drawing/analyze',{method:'POST',mode:'same-origin',redirect:'error',headers:{'Content-Type':'application/step','X-Reduct-Drawing':'1'},body:f,signal:AbortSignal.timeout(40000)})
-        m=await res.json().catch(()=>null)
-        if(!res.ok||!m?.views)throw Error(m?.error||'정밀 분석을 완료하지 못했습니다. 파일 형식과 연결 상태를 확인하세요.')
-        engine='Open CASCADE'
+          if(!confirm('이 형상은 브라우저 분석 범위를 벗어납니다. 리덕트 서버로 원본 STEP을 전송해 정밀 분석할까요? 분석이 끝나면 임시 파일을 삭제합니다.'))return
+          const res=await fetch('/api/drawing/analyze',{method:'POST',mode:'same-origin',redirect:'error',headers:{'Content-Type':'application/step','X-Reduct-Drawing':'1'},body:f,signal:AbortSignal.timeout(40000)})
+          m=await res.json().catch(()=>null)
+          if(!res.ok||!m?.views)throw Error(m?.error||'정밀 분석을 완료하지 못했습니다. 파일 형식과 연결 상태를 확인하세요.')
         }
       }
       // Only the exact same file can retain a validated external cylinder.
@@ -751,8 +750,7 @@
       viewer.load(m)
       dom('filename').textContent=dom('filename').title=f.name
       dom('meta').innerHTML=m.max.map((v,i)=>mm(v-m.min[i])).join(' × ')+' mm<br>'+fmt(f.size/1024)+' KB · 단일 솔리드'
-      dom('engine').textContent=engine
-      dom('precise').hidden=engine==='Open CASCADE'
+      dom('precise').hidden=needsPrecision
       setMode('solid');magnify(0);show(active?'hole':shaftId?'shaft':'title');build()
     }catch(e){
       status(f.name+' 열기 실패 · '+(e.message||'파일을 확인하세요.')+(model?' 현재 화면은 이전 파일 '+file.name+'입니다.':''),true)

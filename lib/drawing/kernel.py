@@ -327,9 +327,9 @@ def _features(shape, faces, polys, lo, hi):
         for i in group:
             ids[i] = shaft["id"]
     if partial:
-        warnings.append("기울어진 축이나 부분 원통면은 홀·외경 목록에서 제외했습니다. 형상을 직접 확인하세요.")
+        warnings.append("OFF_AXIS_OR_PARTIAL_CYLINDER")
     if any(h["through"] is None for _, h in holes):
-        warnings.append("단차·입구·바닥 형상을 확인하세요. 깊이는 원통 구간만 측정했습니다.")
+        warnings.append("BORE_SEGMENT_ONLY")
     return ([p for _, p in planes], [h for _, h in holes],
             [s for _, s in shafts], ids, warnings)
 

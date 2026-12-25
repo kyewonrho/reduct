@@ -208,8 +208,8 @@ export async function analyze(cad,oc,blob) {
       target.triangles=target.triangles.concat(piece.triangles.map(t=>t+n))
     }
   }
-  if(partial)warnings.push('기울어진 축과 불완전한 원통은 홀·외경 목록에서 제외했습니다.')
-  if(holes.some(h=>h.through===null))warnings.push('단차와 바닥을 확인하세요. 깊이는 원통 구간만 측정했습니다.')
+  if(partial)warnings.push('OFF_AXIS_OR_PARTIAL_CYLINDER')
+  if(holes.some(h=>h.through===null))warnings.push('BORE_SEGMENT_ONLY')
   const budget={n:180000},tol=Math.max(.00001,Math.min(.01,span/8000))
   const project=(dir,right)=>projected(cad,solid,dir,right,tol,budget)
   const views={

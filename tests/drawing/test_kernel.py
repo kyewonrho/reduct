@@ -103,7 +103,7 @@ class KernelTests(unittest.TestCase):
         self.assertEqual((inner["diameter"], inner["depth"]), (6, 9))
         self.assertIsNone(outer["through"])
         self.assertIsNone(inner["through"])
-        self.assertTrue(data["warnings"])
+        self.assertIn("BORE_SEGMENT_ONLY", data["warnings"])
 
     def test_boss_is_not_a_hole(self):
         data = model(cq.Workplane("XY").circle(10).extrude(20))
@@ -178,7 +178,7 @@ class KernelTests(unittest.TestCase):
         data = model(part)
         self.assertEqual({f["axis"] for f in data["faces"]}, {0})
         self.assertEqual(data["holes"], [])
-        self.assertTrue(data["warnings"])
+        self.assertIn("OFF_AXIS_OR_PARTIAL_CYLINDER", data["warnings"])
 
     def test_ring_support_does_not_land_in_void(self):
         data = model(cq.Workplane("XY").circle(16).circle(12).extrude(15))
@@ -192,7 +192,7 @@ class KernelTests(unittest.TestCase):
                 .workplane().pushPoints([(0, 10)]).hole(8))
         data = model(part)
         self.assertEqual(data["holes"], [])
-        self.assertTrue(data["warnings"])
+        self.assertIn("OFF_AXIS_OR_PARTIAL_CYLINDER", data["warnings"])
 
     def test_reject_multi_solid(self):
         part = cq.Workplane("XY").pushPoints([(0,0), (60,20)]).box(20,20,20,combine=False)

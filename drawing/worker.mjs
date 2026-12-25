@@ -1,6 +1,6 @@
 // Only fixed dependency URLs are requested. Never use model contents in URLs,
 // headers, logs or request bodies. Verify every response before importing it.
-import {analyze} from './occ.mjs?v=4'
+import {analyze} from './occ.mjs?v=5'
 const packages=[
   ['replicad@1.2.2/dist/casting-vXEZqO1R.js','+bmKi2xUoCYttnHahZSEPgT9pRLDnq4g/OchMxzwRE/lhQwBvwsVp4Gd7XfcP/IH'],
   ['replicad@1.2.2/dist/replicad.js','UjnGz4QBoApi+DY3etVWQ8CybwUGIILO8YGm8Pjff2VoGUmBGZ5bFM7kJViFaK6X'],
@@ -22,7 +22,7 @@ async function dependency([path,hash]) {
 }
 function source(text){return URL.createObjectURL(new Blob([text],{type:'text/javascript'}))}
 self.onmessage=async ({data})=>{
-  let error='정밀 분석 엔진을 내려받지 못했습니다. 인터넷 연결을 확인하세요.'
+  let error='정밀 분석 파일을 내려받지 못했습니다. 인터넷 연결을 확인하세요.'
   try{
     const [casting,main,glue,wasmBinary]=await Promise.all(packages.map(dependency))
     error='브라우저에서 정밀 분석 모듈을 시작하지 못했습니다.'

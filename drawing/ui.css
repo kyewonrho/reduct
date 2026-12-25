@@ -148,10 +148,9 @@ dialog a{color:var(--blue)}
  .zoom button,#page button{width:25px}#expand{margin:0}
  .segment button{padding:0 7px;font-size:12px}
  .status{font-size:11px;gap:4px;padding-right:8px;min-height:35px}
- #engine{max-width:96px}
  input:not([type=checkbox]),select{font-size:16px}
 }
-@media(max-width:395px){.segment i{display:none}#scale{width:40px}#engine{display:none}}
+@media(max-width:395px){.segment i{display:none}#scale{width:40px}}
 
 #precise{margin-top:8px}
 
