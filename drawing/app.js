@@ -26,7 +26,65 @@
   let model,spec,file,logo,active,mode='paper',tab='hole',doc,idx=0,selectedFace,dirty=false,working=false,offset=[0,0],zoom=1
   const viewer=ReductViewer($('canvas'),selectFeature)
   const current=()=>model?.holes.find(h=>h.id===active)
+  let shaftId,dimensionKey,panelDraft=false
   const config=()=>spec.holes[active]
+  function panelPending(value){
+    panelDraft=value
+    dom('download').disabled=working||!doc||doc.basic||!!doc.pending.length||value
+  }
+  const selectedGroup=()=>tab==='shaft'?shaftId:tab==='tol'?dimensionKey?.split('.')[0]:active
+  function editDimension(key){
+    dimensionKey=key
+    if(key.includes('.')){
+      const id=key.split('.')[0]
+      if(id.startsWith('H'))active=id
+      if(id.startsWith('S'))shaftId=id
+    }
+    show('tol')
+    if(doc){
+      idx=Math.max(0,doc.groups.findIndex(g=>g.includes(selectedGroup())))
+      paint()
+    }
+    tree()
+    setMode('paper')
+  }
+  function redraw(){
+    dirty=true
+    fields()
+    build()
+    if(doc)setMode('paper')
+  }
+  function selectShaft(id){
+    if(!model?.shafts?.some(s=>s.id===id))return
+    shaftId=id
+    viewer.select(id)
+    show('shaft')
+    tree()
+    if(doc){
+      idx=Math.max(0,doc.groups.findIndex(g=>g.includes(id)))
+      paint()
+    }
+  }
+  function setShaftFit(id,grade){
+    if(model.round)spec.outerFit=grade
+    else spec.shaftFits[id]=grade
+  }
+  function setThread(id,cfg){
+    if(cfg){
+      setShaftFit(id,'')
+      delete spec.tolerances[model.round?'OD':id+'.diameter']
+      spec.threads[id]=cfg
+    }else delete spec.threads[id]
+    redraw()
+  }
+  // Conflicting edits require confirmation and only affect the specified dimensions.
+  function clearConflict(keys){
+    const used=keys.filter(k=>Object.hasOwn(spec.tolerances,k))
+    if(!used.length)return true
+    if(!confirm('이 설정과 겹치는 개별공차('+used.join(', ')+')를 해제할까요?'))return false
+    for(const k of used)delete spec.tolerances[k]
+    return true
+  }
   const rules=()=>spec.datums.map(id=>model.faces.find(f=>f.id===id))
   const header=(k,v)=>'<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>'
   const row=(a,b)=>'<div class="pair">'+a+b+'</div>'
@@ -52,6 +110,9 @@
     if(!dom('modal').open)dom('modal').showModal()
   }
   dom('close').onclick=()=>dom('modal').close()
+  dom('modal').addEventListener('close',()=>{
+    if(!dom('modal').open)dom('dialogContent').replaceChildren()
+  })
   function status(message='',error=false){
     dom('alert').className=error?'error':''
     dom('alert').hidden=!message
@@ -97,6 +158,7 @@
         bearing?'':select('shaft','상대 축 · 참조',c.shaft,[['','미지정'],...ReductFits.shafts],!c.fit))+
         (supported?fitInfo(h,c):'<p>호칭 지름 1~180 mm만 지원합니다.</p>')
     }
+    body+='<button id="goTolerance" class="link">지름·위치·깊이 개별공차 →</button>'
     body+=divider+'<h2>위치도</h2>'
     if(position||c.position){
       body+=number('position','원통 공차역 Ø (mm)',c.position)+
@@ -166,19 +228,36 @@
   }
   function titleUI(){
     const d=model.round?.diameter
-    const od=d&&d>=1&&d<=180?'<h3>외경 Ø'+mm(d)+'</h3>'+select('outerFit','외경 축 등급',spec.outerFit||'',[['','미지정'],...ReductFits.shafts])+divider:''
+    const od=d&&d>=1&&d<=180?'<h3>외경 Ø'+mm(d)+'</h3>'+select('outerFit','외경 축 등급',spec.outerFit||'',[['','미지정'],...ReductFits.shafts],!!spec.threads[model.shafts?.[0]?.id])+'<button class="link" id="goShaft">수나사 지정 →</button>'+divider:''
     return od+'<h3>표제란</h3>'+input('name','품명',spec.name,'maxlength="36"')+
       input('number','도면 번호',spec.number,'maxlength="30"')+
       row(input('rev','개정 번호',spec.rev,'maxlength="6"'),select('angle','투상법',spec.angle,[['3','제3각법'],['1','제1각법']]))+
       input('material','재질',spec.material,'maxlength="24" list="materials" placeholder="직접 입력 또는 선택"')+
       '<datalist id="materials">'+['AL6061-T6','AL7075-T6','SUS304','SUS316L','S45C','SCM440','황동','POM','ABS','PC','PA'].map(x=>'<option>'+x+'</option>').join('')+'</datalist>'+
-      input('finish','표면처리',spec.finish,'maxlength="22"')+input('general','일반공차 · 사용자 지정',spec.general,'maxlength="42" placeholder="규격, 판본, 등급 또는 공차 기입"')+
-      '<p>일반공차는 개별 공차를 지정하지 않은 치수에만 적용하세요. 입력한 주기는 별도 규격 검증 없이 인쇄됩니다.</p>'+
+      input('finish','표면처리',spec.finish,'maxlength="22"')+input('general','미지시 일반공차',spec.general,'maxlength="42" placeholder="규격, 판본, 등급 또는 공차 기입"')+
+      '<p>개별 지시가 없는 해당 치수에만 적용합니다. 끼워맞춤, 나사 규격, 이론정확치수 및 참고치수는 제외합니다. 규격과 등급은 직접 확인하세요.</p>'+
       divider+'<h2>솔리드 정보</h2><dl>'+header('부피',fmt(model.volume)+' mm³')+header('표면적',fmt(model.area)+' mm²')+'</dl>'
   }
   function fields(){
     if(!model)return
     all('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
+    panelPending(false)
+    if(tab==='tol'){
+      ReductTolUI.mount(dom('fields'),model,spec,dimensionKey,{
+        select:editDimension,
+        apply:tolerances=>{spec.tolerances=tolerances;redraw()},
+        general:value=>{spec.general=value;dirty=true;build()},
+        pending:panelPending
+      })
+      return
+    }
+    if(tab==='shaft'){
+      ReductShaftUI.mount(dom('fields'),model,spec,shaftId,{
+        select:selectShaft,apply:setThread,fit:(id,grade)=>{setShaftFit(id,grade);redraw()},
+        tolerance:editDimension,pending:panelPending
+      })
+      return
+    }
     dom('fields').innerHTML=tab==='hole'?holeUI(current()):tab==='datum'?datumUI():titleUI()
     if(dom('tapApply')){
       refreshTap()
@@ -199,6 +278,8 @@
         if(doc)setMode('paper')
       }
     }
+    if(dom('goTolerance'))dom('goTolerance').onclick=()=>editDimension(active+'.diameter')
+    if(dom('goShaft'))dom('goShaft').onclick=()=>selectShaft(model.shafts[0].id)
     if(dom('assign'))dom('assign').onclick=()=>changeDatum(spec.datums.length,selectedFace)
     if(dom('goDatum'))dom('goDatum').onclick=()=>show('datum')
     if(dom('facePick'))dom('facePick').onclick=()=>{setMode('solid');viewer.view('iso')}
@@ -206,6 +287,8 @@
       if(config().role==='탭'&&(!config().threadCheck||ReductSheet.tapState(current(),config()).error))return
       const others=model.holes.filter(q=>q.id!==active&&same(q,current()))
       if(!confirm(others.map(h=>h.id).join(', ')+'의 속성을 '+active+'와 동일하게 바꿀까요?'))return
+      const keys=others.flatMap(h=>[h.id+'.threadDepth',...(config().fit||config().role==='탭'?[h.id+'.diameter']:[]),...(config().position?[...('XYZ')].map(a=>h.id+'.'+a):[])])
+      if(!clearConflict(keys))return
       for(const h of others){spec.holes[h.id]={...config()};tapUndo.delete(h.id)}
       dirty=true;build()
     }
@@ -220,9 +303,11 @@
         ids.push(other)
       }
     }
-    if(model.holes.some(h=>spec.holes[h.id].position)){
-      if(!confirm('데이텀을 바꾸면 기존 위치도 지시가 지워집니다. 기준을 변경하고 위치도를 다시 입력할까요?')){fields();return}
+    const coordinates=Object.keys(spec.tolerances).filter(k=>/^H[0-9]+\.[XYZ]$/.test(k))
+    if(model.holes.some(h=>spec.holes[h.id].position)||coordinates.length){
+      if(!confirm('기준면을 변경하면 기존 위치도와 홀 위치의 개별공차가 해제됩니다. 변경할까요?')){fields();return}
       for(const c of Object.values(spec.holes))c.position=''
+      for(const key of coordinates)delete spec.tolerances[key]
     }
     spec.datums=ids;selectedFace=value
     viewer.select(value||null)
@@ -234,6 +319,13 @@
     const value=el.type==='checkbox'?el.checked:el.value
     if(key.startsWith('datum'))return changeDatum(+key.slice(-1),value)
     const c=tab==='title'?spec:config()
+    const affected=[]
+    if((key==='fit'&&value)||(key==='role'&&value==='탭'))affected.push(active+'.diameter')
+    if(key==='outerFit'&&value)affected.push('OD')
+    if(key==='position'&&value)affected.push(...Array.from('XYZ',a=>active+'.'+a))
+    if(config()?.role==='탭'&&['role','major','pitch','threadPreset','threadDepth','grade','left','threadSide'].includes(key))
+      affected.push(active+'.threadDepth')
+    if(!clearConflict(affected)){fields();return}
     if(key==='threadPreset'){
       const [major='',pitch='']=value.split('x')
       return tapEdit({major,pitch})
@@ -283,7 +375,7 @@
   }
   function selectFeature(id){
     if(!model||working)return
-    if(id==='S1'&&model.round){viewer.select(id);show('title');return}
+    if(model.shafts?.some(s=>s.id===id))return selectShaft(id)
     if(model.faces.some(f=>f.id===id)){
       selectedFace=id;viewer.select(id);show('datum')
     }else if(model.holes.some(h=>h.id===id)){
@@ -293,10 +385,17 @@
     }
   }
   function tree(){
+    const shafts=model.shafts||[]
+    dom('shaftGroup').hidden=!shafts.length
+    dom('shaftCount').textContent=shafts.length
+    dom('shafts').innerHTML=shafts.map(s=>{
+      const t=spec.threads[s.id], info=t?ReductShaft.state(s,t).callout:(model.round?spec.outerFit:spec.shaftFits[s.id])||'L '+mm(s.depth)
+      return '<button data-shaft="'+s.id+'" aria-pressed="'+(tab==='shaft'&&s.id===shaftId)+'"><b>'+s.id+'</b> Ø'+mm(s.diameter)+'<span>'+esc(info)+'</span></button>'
+    }).join('')
     dom('count').textContent=model.holes.length
     dom('holes').innerHTML=model.holes.map(h=>{
       const c=spec.holes[h.id]
-      return '<button data-id="'+h.id+'" aria-pressed="'+(h.id===active)+'"><i>'+icon('bore')+'</i><b>'+h.id+'</b> Ø'+mm(h.diameter)+' <span>'+esc(c.fit||(c.role==='탭'&&!c.threadCheck?'탭 입력 중':c.role==='일반'?depth(h):c.role))+'</span></button>'
+      return '<button data-id="'+h.id+'" aria-pressed="'+(tab!=='shaft'&&h.id===active)+'"><i>'+icon('bore')+'</i><b>'+h.id+'</b> Ø'+mm(h.diameter)+' <span>'+esc(c.fit||(c.role==='탭'&&!c.threadCheck?'탭 입력 중':c.role==='일반'?depth(h):c.role))+'</span></button>'
     }).join('')||'<p>인식된 홀이 없습니다.</p>'
     const axesAvailable=new Set(model.faces.map(f=>f.axis)).size
     dom('datums').innerHTML=Array.from('ABC'.slice(0,axesAvailable),(s,i)=>{
@@ -307,23 +406,30 @@
   dom('tree').onclick=e=>{
     const b=e.target.closest('button')
     if(!b)return
+    if(b.dataset.shaft)return selectShaft(b.dataset.shaft)
     if(b.dataset.id)selectFeature(b.dataset.id)
     if(model&&(b.id==='refEdit'||b.dataset.letter)){
       show('datum')
       if(b.dataset.letter)$('[data-field=datum'+b.dataset.letter+']')?.focus()
     }
   }
-  all('[data-tab]').forEach(b=>b.onclick=()=>show(b.dataset.tab))
+  all('[data-tab]').forEach(b=>b.onclick=()=>{
+    const target=b.dataset.tab
+    if(target==='tol')return editDimension(dimensionKey||'X')
+    if(target==='shaft'&&shaftId)return selectShaft(shaftId)
+    if(target==='hole'&&active)return selectFeature(active)
+    show(target);tree()
+  })
   function build(){
     tree()
     try{
       doc=ReductSheet.draw(model,spec,logo,{preview:true})
-      const page=doc.groups.findIndex(g=>g.includes(active))
+      const page=doc.groups.findIndex(g=>g.includes(selectedGroup()))
       idx=page<0?0:page
       if(doc.issues.length)throw Error(doc.issues[0])
       const pending=doc.pending.length?doc.pending.join(', ')+' 탭 설정 중 · 설정 도면을 저장하려면 ‘탭 적용’을 누르세요. 기본 도면은 지금 추출할 수 있습니다.':''
       status([pending,...model.warnings].filter(Boolean).join(' '))
-      dom('download').disabled=!!doc.pending.length
+      dom('download').disabled=panelDraft||!!doc.pending.length
       paint()
     }catch(e){
       doc=null
@@ -345,19 +451,44 @@
   function paint(){
     if(!doc)return
     const el=dom('sheet')
-    el.innerHTML=ReductExport.svg(doc.pages[idx])
-    const svg=el.querySelector('svg')
+    const sheet=ReductMark.preview(doc,idx)
+    sheet.setAttribute('aria-label',dom('filename').textContent+' · 도면 '+(idx+1)+' / '+doc.pages.length)
+    // The overlay has only interactive hit areas. The page itself has no DOM layers.
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+    svg.setAttribute('viewBox','0 0 297 210')
+    svg.setAttribute('preserveAspectRatio','none')
+    el.replaceChildren(sheet,svg)
     for(const z of doc.maps[idx]){
       for(const [shape,params] of [['circle',{cx:z.xy[0],cy:z.xy[1],r:Math.max(z.r,1.7)}],['rect',{x:190,y:z.row,width:101,height:11.6}]]){
         const hit=document.createElementNS('http://www.w3.org/2000/svg',shape)
         for(const [k,v] of Object.entries(params))hit.setAttribute(k,v)
         hit.dataset.pick=z.id
         hit.setAttribute('fill','#2168f1')
-        hit.setAttribute('fill-opacity',z.id===active?'.09':'0')
-        if(z.id===active&&shape==='circle'){
+        hit.setAttribute('fill-opacity',tab!=='shaft'&&z.id===active?'.09':'0')
+        if(tab!=='shaft'&&z.id===active&&shape==='circle'){
           hit.setAttribute('stroke','#266be2')
           hit.setAttribute('stroke-width','.48')
         }
+        svg.appendChild(hit)
+      }
+    }
+    if(!doc.basic){
+      for(const z of doc.routes[idx]||[]){
+        if(!z.id.startsWith('S'))continue
+        const hit=document.createElementNS('http://www.w3.org/2000/svg','rect')
+        for(const [k,v] of Object.entries({x:z.cx-4,y:z.cy-2.5,width:8,height:5,fill:'#2168f1','fill-opacity':'.05'}))hit.setAttribute(k,v)
+        hit.dataset.pick=z.id
+        svg.appendChild(hit)
+      }
+      for(const o of doc.pages[idx]){
+        if(!o.dimKey)continue
+        const hit=document.createElementNS('http://www.w3.org/2000/svg','rect')
+        const width=Math.min(o.maxWidth,Math.max(7,ReductExport.textWidth(o.text,o.size)+2))
+        const height=o.size+1.2
+        const selected=tab==='tol'&&dimensionKey===o.dimKey
+        for(const [k,v] of Object.entries({x:-width/2,y:-height/2,width,height,rx:.5,fill:'#2168f1','fill-opacity':selected?'.13':'0',
+          transform:'translate('+o.x+' '+o.y+') rotate('+(o.angle||0)+')'}))hit.setAttribute(k,v)
+        hit.dataset.dimension=o.dimKey
         svg.appendChild(hit)
       }
     }
@@ -405,14 +536,19 @@
   surface.addEventListener('wheel',e=>{e.preventDefault();magnify(e.deltaY<0?1.12:1/1.12)},{passive:false})
   surface.onpointerdown=e=>{
     if(e.button!==0)return
-    drag=[e.clientX,e.clientY,...offset,e.target.dataset.pick];surface.setPointerCapture(e.pointerId)
+    drag=[e.clientX,e.clientY,...offset,e.target.dataset.pick,e.target.dataset.dimension];surface.setPointerCapture(e.pointerId)
   }
   surface.onpointermove=e=>{
     if(!drag)return
     offset=[drag[2]+e.clientX-drag[0],drag[3]+e.clientY-drag[1]];resize()
   }
   surface.onpointerup=e=>{
-    if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4&&drag[4])selectFeature(drag[4])
+    if(drag&&Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<4){
+      if(drag[5]==='OD'&&spec.threads[shaftId])selectShaft(shaftId)
+      else if(drag[5]?.startsWith('S')&&drag[5].endsWith('.diameter')&&spec.threads[drag[5].split('.')[0]])selectShaft(drag[5].split('.')[0])
+      else if(drag[5])editDimension(drag[5])
+      else if(drag[4])selectFeature(drag[4])
+    }
     drag=null
   }
   surface.onpointercancel=()=>drag=null
@@ -422,10 +558,25 @@
     setTimeout(()=>URL.revokeObjectURL(url),30000)
   }
   const safeName=()=>String(spec.number||spec.name||'REDUCT').replace(/[^A-Za-z0-9가-힣_.-]/g,'_')
-  function saveSheet(format,source,base,page){
-    if(format==='pdf')save(base+'.pdf',ReductExport.pdf(source.pages),'application/pdf')
-    if(format==='dxf')save(base+'.dxf',ReductExport.dxf(source.pages),'image/vnd.dxf;charset=utf-8')
-    if(format==='svg')save(base+'-'+(page+1)+'.svg',ReductExport.svg(source.pages[page]),'image/svg+xml;charset=utf-8')
+  const markNote='<p>PDF·SVG는 도면과 워터마크를 한 이미지로 저장합니다. 편집용 DXF에서는 워터마크도 수정할 수 있습니다.</p>'
+  async function saveSheet(format,source,base,page,button){
+    if(!['pdf','dxf','svg'].includes(format))return
+    const original=file, originalDoc=doc, label=button.textContent
+    const controls=all('[data-basic],[data-save],#basicPrev,#basicNext').filter(el=>!el.disabled)
+    controls.forEach(el=>el.disabled=true)
+    button.textContent='저장 중…'
+    try{
+      await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)))
+      if(working||original!==file||originalDoc!==doc||!button.isConnected)return
+      const data=format==='pdf'?await ReductMark.pdf(source):
+        format==='svg'?ReductMark.svg(source,page):ReductMark.dxf(source)
+      if(working||original!==file||originalDoc!==doc||!button.isConnected)return
+      const mime={pdf:'application/pdf',dxf:'image/vnd.dxf;charset=utf-8',svg:'image/svg+xml;charset=utf-8'}
+      save(base+(format==='svg'?'-'+(page+1):'')+'.'+format,data,mime[format])
+    }finally{
+      button.textContent=label
+      controls.forEach(el=>el.disabled=false)
+    }
   }
   dom('basic').onclick=()=>{
     if(working||!model||!file)return
@@ -440,10 +591,10 @@
         (total>1?'<div class="basicPages"><button id="basicPrev">이전 장</button><span id="basicCount"></span><button id="basicNext">다음 장</button></div>':'')+
         (result.outlineOnly?'<p class="limited">지시선 공간이 부족해 홀 상세 치수는 생략했습니다. 원본 STEP과 대조하세요.</p>':'')+
         (model.warnings.length?'<p class="limited">'+esc(model.warnings.join(' '))+'</p>':'')+
-        '<p>정면도 위에 평면도, 오른쪽에 우측면도를 배치했습니다. 입력한 탭·공차·데이텀을 포함하려면 ‘설정 도면 저장’을 사용하세요.</p>'+
-        '<div class="basicSave"><button class="primary" data-basic="pdf">PDF 저장</button><button class="secondary" data-basic="dxf">DXF 저장</button><button class="secondary" data-basic="svg">SVG 현재 장</button></div></div>')
+        '<p>정면도 위에 평면도, 오른쪽에 우측면도를 배치했습니다. 입력한 탭·수나사·공차·데이텀을 포함하려면 ‘설정 도면 저장’을 사용하세요.</p>'+
+        markNote+'<div class="basicSave"><button class="primary" data-basic="pdf">PDF 저장</button><button class="secondary" data-basic="svg">SVG 현재 장</button><button class="secondary" data-basic="dxf">편집용 DXF</button></div></div>')
       const render=()=>{
-        dom('basicPreview').innerHTML=ReductExport.svg(result.pages[page])
+        dom('basicPreview').replaceChildren(ReductMark.preview(result,page))
         if(total>1){
           dom('basicCount').textContent=(page+1)+' / '+total
           dom('basicPrev').disabled=page===0
@@ -455,28 +606,28 @@
         dom('basicNext').onclick=()=>{if(page<total-1){page++;render()}}
       }
       render()
-      all('[data-basic]').forEach(b=>b.onclick=()=>{
+      all('[data-basic]').forEach(b=>b.onclick=async()=>{
         if(working||file!==original)return
-        try{saveSheet(b.dataset.basic,result,filename,page)}
+        try{await saveSheet(b.dataset.basic,result,filename,page,b)}
         catch(e){dom('modal').close();status(e.message,true)}
       })
     }catch(e){dom('modal').close();status(e.message,true)}
   }
   dom('download').onclick=()=>{
-    if(working||!doc||doc.basic||doc.pending.length)return
-    pop('설정 도면 저장','<p>'+esc(file.name)+' · '+doc.pages.length+'장 · 검토용</p><p>모든 도면에는 리덕트 로고와 무단 사용 금지 문구가 들어갑니다. DXF는 용지 축척으로 배치되며 CNC 공구 경로로 사용할 수 없습니다.</p>'+
+    if(working||panelDraft||!doc||doc.basic||doc.pending.length)return
+    pop('설정 도면 저장','<p>'+esc(file.name)+' · '+doc.pages.length+'장 · 검토용</p><p>도면 식별번호 '+esc(doc.copyId)+'</p>'+markNote+'<p>DXF는 용지 축척으로 배치되며 CNC 공구 경로로 사용할 수 없습니다.</p>'+
       (model.warnings.length?'<p>'+esc(model.warnings.join(' '))+'</p>':'')+
-      '<button class="primary" data-save="pdf">PDF 도면 저장</button><button class="secondary" data-save="dxf">DXF 벡터 도면 저장</button>'+
+      '<button class="primary" data-save="pdf">PDF 도면 저장</button><button class="secondary" data-save="dxf">편집용 DXF 저장</button>'+
       '<button class="secondary" data-save="svg">SVG 현재 장 저장</button><button class="secondary" data-save="json">설계 조건 및 분석 기록 저장</button><button class="secondary" data-save="step">원본 STEP 저장</button>'+
       '<p>정식 발행 전 설계자가 누락 치수, 공차와 가공성을 검토해야 합니다.</p><a href="/#write/cnc" target="_blank" rel="noopener">CNC 견적 신청 열기 ↗</a><p>견적 게시판에는 원본 STEP을 직접 첨부하세요.</p>')
-    all('[data-save]').forEach(b=>b.onclick=()=>{
-      if(working||!doc||doc.basic||doc.pending.length)return
+    all('[data-save]').forEach(b=>b.onclick=async()=>{
+      if(working||panelDraft||!doc||doc.basic||doc.pending.length)return
       const format=b.dataset.save
       const base=safeName()+'-DRAFT'
       try{
-        saveSheet(format,doc,base,idx)
+        if(format!=='step'&&format!=='json')return await saveSheet(format,doc,base,idx,b)
         if(format==='step')save(file.name,file,'application/step')
-        if(format==='json')save(base+'.json',JSON.stringify({file:file.name,unit:'mm',status:'DRAFT',spec,datumFeatures:doc.datums,
+        if(format==='json')save(base+'.json',JSON.stringify({file:file.name,unit:'mm',status:'DRAFT',spec,dimensionLimits:doc.limits,shafts:model.shafts,externalThreads:doc.threads,datumFeatures:doc.datums,
           fitSource:ReductFits.standard,faces:model.faces,volume:model.volume,area:model.area,min:model.min,max:model.max,warnings:model.warnings,
           holes:doc.holes.map(h=>{
             const c=spec.holes[h.id]
@@ -486,22 +637,24 @@
     })
   }
   dom('help').onclick=()=>pop('도면 작성 방법',
-    '<ol><li>단일 솔리드 STEP 또는 STP를 열거나 이 화면에 놓으세요. 4 MiB까지 지원합니다.</li><li>‘기본 도면 추출’로 제3각법 도면을 바로 저장할 수 있습니다. 별도의 데이텀이나 홀 설정은 필요 없습니다.</li><li>2D 도면의 원이나 홀 표, 3D 모델의 원통 벽을 선택하세요. 홀 용도와 공차 등급을 지정할 수 있습니다.</li><li>탭은 CAD 지름이 호칭인지 밑구멍인지 확인하고 규격을 선택하세요. 관통홀은 전 길이를 기본값으로 표시합니다. 부분 탭은 시작면을, 막힌 홀은 공구 여유를 확인하고 ‘탭 적용’을 누르세요.</li><li>데이텀 탭에서 실제 지지면, 정렬면, 정지면을 차례로 선택하세요. 홀 축에 수직인 A면을 사용하면 위치도를 입력할 수 있습니다.</li><li>입력한 내용을 반영하려면 표제란과 투상법을 확인하고 ‘설정 도면 저장’을 누르세요. 도면은 드래그로 이동하고 휠 또는 확대 버튼으로 조절합니다.</li></ol><p>새 파일은 공차와 데이텀을 지정하지 않은 상태로 열립니다. 파일을 닫거나 새로고침하면 입력 내용이 사라집니다.</p>')
+    '<ol><li>단일 솔리드 STEP 또는 STP를 열거나 이 화면에 놓으세요. 4 MiB까지 지원합니다.</li><li>‘기본 도면 추출’로 제3각법 도면을 바로 저장할 수 있습니다. 별도의 데이텀이나 홀 설정은 필요 없습니다.</li><li>2D 도면의 원이나 홀 표, 3D 모델의 원통 벽을 선택하세요. 홀 용도와 공차 등급을 지정할 수 있습니다.</li><li>탭은 CAD 지름이 호칭인지 밑구멍인지 확인하고 규격을 선택하세요. 관통홀은 전 길이를 기본값으로 표시합니다. 부분 탭은 시작면을, 막힌 홀은 공구 여유를 확인하고 ‘탭 적용’을 누르세요.</li><li>외부 원통을 선택해 수나사 호칭, 피치, 등급, 길이와 부분 나사의 시작면을 지정하고 ‘수나사 적용’을 누르세요. 단차축은 지정한 구간별 상세 장을 확인하세요.</li><li>2D 치수값을 누르거나 공차 탭에서 대상을 고른 뒤 대칭 또는 상하한 편차를 적용하세요. 미지시 일반공차는 별도 지시가 없는 해당 치수에만 적용합니다.</li><li>데이텀 탭에서 실제 지지면, 정렬면, 정지면을 차례로 선택하세요. 홀 축에 수직인 A면을 사용하면 위치도를 입력할 수 있습니다.</li><li>입력한 내용을 반영하려면 표제란과 투상법을 확인하고 ‘설정 도면 저장’을 누르세요. 도면은 드래그로 이동하고 휠 또는 확대 버튼으로 조절합니다.</li></ol><p>새 파일은 공차와 데이텀을 지정하지 않은 상태로 열립니다. 파일을 닫거나 새로고침하면 입력 내용이 사라집니다.</p>')
   dom('sources').onclick=()=>pop('적용 규격 및 범위',
     '<p><a href="https://www.iso.org/standard/45975.html" target="_blank" rel="noopener">ISO 286-1</a> · <a href="https://www.iso.org/standard/54915.html" target="_blank" rel="noopener">ISO 286-2:2010</a> 및 Cor 1:2013</p>'+
     '<p>호칭 지름 1~180 mm. 구멍 H7, H8, K7, N7과 축 h6, g6, k6, m6, p6의 한계치 및 지름 차를 계산합니다. 수치는 <a href="https://www.jpe-innovations.com/precision-point/preferred-fits/" target="_blank" rel="noopener">JPE</a>와 <a href="https://live-katalog.ganternorm.com/pdf/ganter/en/286-2.pdf" target="_blank" rel="noopener">Ganter</a> 공개 기술표를 대조했습니다.</p>'+
     '<p><a href="https://www.iso.org/standard/87855.html" target="_blank" rel="noopener">ISO 5459:2024</a> · <a href="https://www.iso.org/standard/66777.html" target="_blank" rel="noopener">ISO 1101:2017</a></p>'+
     '<p>직교 외곽 평면에 대한 기준 설정과 단순 홀 위치도 표기를 지원합니다. 기능상 적합성, 실측 데이텀의 설정 및 규격 전체의 준수 여부는 설계자가 확인해야 합니다.</p>'+
+    '<p><a href="https://www.iso.org/standard/7748.html" target="_blank" rel="noopener">ISO 2768-1</a> · <a href="https://www.iso.org/standard/86908.html" target="_blank" rel="noopener">ISO 965-6:2025</a></p>'+
+    '<p>개별공차와 미지시 일반공차는 설계자 지시입니다. 일반공차의 표 값은 자동 계산하지 않습니다. 미터 수나사는 도면에 지시하며 공차 등급별 한계치와 실제 가공 적합성은 별도 확인하세요.</p>'+
     '<p>각도 홀, 나사 형상, 단차와 자유곡면은 자동 치수가 누락될 수 있습니다. 투상 곡선은 선분으로 근사하며 모든 가공 치수를 보증하지 않습니다. 표시 치수는 mm 소수 다섯째 자리까지 반올림합니다.</p>'+
     '<p>기본 형상은 브라우저 안에서 처리합니다. 웹 버전은 정밀 분석 시 jsDelivr 또는 UNPKG에서 엔진 파일만 내려받아 무결성을 확인합니다. STEP 원본은 브라우저 안에서 처리합니다. <a href="https://unpkg.com/replicad@1.2.2/LICENSE" target="_blank" rel="noreferrer">replicad</a> · <a href="https://unpkg.com/replicad-opencascadejs@1.2.1/LICENSE" target="_blank" rel="noreferrer">Open CASCADE 모듈</a>. 별도 설치형 서버 환경에서만 동의 후 부품을 서버로 전송합니다.</p>')
   function newSpec(m,f){
-    const s={angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
+    const s={copyId:ReductMark.id(),threads:{},shaftFits:{},tolerances:{},angle:'3',date:new Date(Date.now()+32400000).toISOString().slice(0,10),name:f.name.replace(/\.(step|stp)$/i,'').slice(0,36),number:'',rev:'',material:'',finish:'',general:'',datums:[],holes:{}}
     for(const h of m.holes)s.holes[h.id]={role:'일반',fit:'',shaft:'',position:'',part:''}
     return s
   }
   function wasmModel(f){
     return new Promise((resolve,reject)=>{
-      const worker=new Worker('/drawing/worker.mjs?v=3',{type:'module'})
+      const worker=new Worker('/drawing/worker.mjs?v=4',{type:'module'})
       const end=()=>{clearTimeout(timer);worker.terminate()}
       const timer=setTimeout(()=>{end();reject(Error('분석 시간 초과입니다. 형상을 단순화해 주세요.'))},90000)
       worker.onmessage=e=>{
@@ -519,7 +672,7 @@
   function displayEditor(open){
     dom('start').hidden=open
     for(const id of ['editor','open','basic','download'])dom(id).hidden=!open
-    dom('hint').textContent=open?'기본 도면은 제3각법으로 바로 추출합니다. 입력한 탭·공차·데이텀은 설정 도면에 반영됩니다.':'파일을 열고 기본 도면 추출을 누르면 제3각법 도면을 PDF 또는 DXF로 저장할 수 있습니다.'
+    dom('hint').textContent=open?'기본 도면은 제3각법으로 바로 추출합니다. 입력한 탭·수나사·공차·데이텀은 설정 도면에 반영됩니다.':'파일을 열고 기본 도면 추출을 누르면 제3각법 도면을 PDF 또는 DXF로 저장할 수 있습니다.'
   }
   function loading(text){
     dom('busy').textContent=text
@@ -527,9 +680,10 @@
   }
   function resetEditor(){
     model=spec=file=doc=active=selectedFace=null
+    shaftId=dimensionKey=null;panelDraft=false
     dirty=false;idx=0;tapUndo.clear();viewer.load(null)
     dom('workspace').classList.remove('full')
-    for(const id of ['fields','sheet','datums','holes','meta','engine','pages','paperInfo','count','filename','dialogContent'])
+    for(const id of ['fields','sheet','datums','holes','shafts','shaftCount','meta','engine','pages','paperInfo','count','filename','dialogContent'])
       dom(id).replaceChildren()
     dom('filename').title=''
     dom('file').value=''
@@ -580,7 +734,16 @@
          Math.abs(m.volume-model.volume)<1e-6*Math.max(1,model.volume)){
         m.round=model.round
       }
+      // Canvas text uses the site's Korean typeface on the very first frame.
+      if(document.fonts?.load){
+        try{await document.fonts.load('400 100px Pretendard','무단 사용 및 배포 금지 Ø H7')}catch{/* System font fallback. */}
+      }
+      if(!m.shafts?.length&&m.round)m.shafts=[{...m.round,id:'S1',depth:m.max[m.round.axis]-m.min[m.round.axis]}]
       const initial=newSpec(m,f)
+      shaftId=m.shafts?.[0]?.id
+      const shaft=ReductTolerance.envelope(m)
+      dimensionKey=m.round?'OD':shaft?shaft.id+'.diameter':'X'
+      panelDraft=false
       model=m;file=f;tapUndo.clear();spec=initial;dirty=false;selectedFace=null;idx=0
       active=m.holes[0]?.id
       displayEditor(true)
@@ -590,7 +753,7 @@
       dom('meta').innerHTML=m.max.map((v,i)=>mm(v-m.min[i])).join(' × ')+' mm<br>'+fmt(f.size/1024)+' KB · 단일 솔리드'
       dom('engine').textContent=engine
       dom('precise').hidden=engine==='Open CASCADE'
-      setMode('solid');magnify(0);show(active?'hole':'title');build()
+      setMode('solid');magnify(0);show(active?'hole':shaftId?'shaft':'title');build()
     }catch(e){
       status(f.name+' 열기 실패 · '+(e.message||'파일을 확인하세요.')+(model?' 현재 화면은 이전 파일 '+file.name+'입니다.':''),true)
     }finally{

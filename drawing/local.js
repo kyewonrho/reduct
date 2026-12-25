@@ -439,10 +439,11 @@
     const ortho=(u,v,k)=>orthographic(min,max,bores,u,v,k,round)
     const views={top:ortho(0,1,2),front:ortho(0,2,1),right:ortho(1,2,0),iso:iso(min,max,bores,round)}
     const mesh=[...outside.map(f=>round?endMesh(f):flatMesh(f,min,max)),...bores.map(wallMesh)]
-    const result={min,max,volume,area,faces,holes,views,mesh,warnings:[]}
+    const result={min,max,volume,area,faces,holes,views,mesh,shafts:[],warnings:[]}
     if (round) {
       mesh.push(wallMesh(round))
       result.round={axis:round.axis,diameter:2*round.r,center:round.center}
+      result.shafts.push({...result.round,id:'S1',depth:size[round.axis]})
     }
     return result
   }

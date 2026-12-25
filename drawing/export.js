@@ -231,7 +231,7 @@
     return out.join('\r\n')+'\r\n';
   }
 
-  const api = Object.freeze({pdf,dxf,svg,textWidth});
-  if (typeof module==='object' && module.exports) module.exports = api;
-  if (typeof window!=='undefined') window.ReductExport = api;
+  // The browser's PDF and SVG go through the composite renderer only.
+  if (typeof module==='object' && module.exports) module.exports = Object.freeze({pdf,dxf,svg,textWidth,validate});
+  if (typeof window!=='undefined') window.ReductExport = Object.freeze({dxf,textWidth,validate});
 })();

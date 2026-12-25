@@ -10,17 +10,24 @@
 <link rel="icon" href="/quotes/favicon.svg">
 <link rel="preload" as="font" type="font/woff2" href="/quotes/pretendard.woff2" crossorigin>
 <link rel="stylesheet" href="/quotes/service-nav.css?v=2">
-<link rel="stylesheet" href="/drawing/ui.css?v=3">
+<link rel="stylesheet" href="/drawing/ui.css?v=4">
+<link rel="stylesheet" href="/drawing/tol-ui.css?v=4">
 <script src="/quotes/display.js?v=1"></script>
 <script defer src="/quotes/shared-nav.js?v=3"></script>
 <script defer src="/quotes/touch-nav.js?v=2"></script>
 <script defer src="/quotes/service-nav.js?v=1"></script>
 <script defer src="/drawing/fits.js"></script>
-<script defer src="/drawing/export.js"></script>
-<script defer src="/drawing/local.js?v=3"></script>
-<script defer src="/drawing/sheet.js?v=3"></script>
+<script defer src="/drawing/export.js?v=4"></script>
+<script defer src="/drawing/flat-pdf.js?v=4"></script>
+<script defer src="/drawing/protect.js?v=4"></script>
+<script defer src="/drawing/local.js?v=4"></script>
+<script defer src="/drawing/tolerance.js?v=4"></script>
+<script defer src="/drawing/shaft.js?v=4"></script>
+<script defer src="/drawing/sheet.js?v=4"></script>
+<script defer src="/drawing/tol-ui.js?v=4"></script>
+<script defer src="/drawing/shaft-ui.js?v=4"></script>
 <script defer src="/drawing/viewer.js"></script>
-<script defer src="/drawing/app.js?v=3"></script>
+<script defer src="/drawing/app.js?v=4"></script>
 </head>
 <body>
 <div id="serviceNav" data-view="drawing"></div>
@@ -60,6 +67,7 @@
         <button class="link" id="precise" hidden>정밀 엔진으로 다시 분석</button>
       </section>
       <section class="features">
+        <div id="shaftGroup" hidden><h2>외부 원통 <small id="shaftCount"></small></h2><div id="shafts"></div></div>
         <h2>인식된 홀 <small id="count"></small></h2>
         <div id="holes"></div>
       </section>
@@ -90,8 +98,10 @@
     <aside id="options">
       <div class="tabs" role="group" aria-label="설계 설정">
         <button data-tab="hole" aria-pressed="true">홀 속성</button>
+        <button data-tab="shaft" aria-pressed="false">수나사</button>
+        <button data-tab="tol" aria-pressed="false">공차</button>
         <button data-tab="datum" aria-pressed="false">데이텀</button>
-        <button data-tab="title" aria-pressed="false">도면 설정</button>
+        <button data-tab="title" aria-pressed="false">설정</button>
       </div>
       <div id="fields"></div>
     </aside>

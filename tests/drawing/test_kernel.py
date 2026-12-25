@@ -36,6 +36,7 @@ class KernelTests(unittest.TestCase):
         data = analyze(ROOT / "drawing" / "example.step")
         self.assertEqual(data["min"], [0, 0, 0])
         self.assertEqual(data["max"], [80, 50, 12])
+        self.assertEqual(data["shafts"], [])
         self.assertAlmostEqual(data["area"], 2*(80*50-157*math.pi) + 260*12 + 46*math.pi*12, 5)
         self.assertAlmostEqual(data["volume"], (80*50-157*math.pi)*12, 5)
         self.assertEqual(data["warnings"], [])
@@ -109,6 +110,57 @@ class KernelTests(unittest.TestCase):
         self.assertEqual(data["holes"], [])
         self.assertEqual({f["axis"] for f in data["faces"]}, {2})
         self.assertEqual(data["warnings"], [])
+
+    def test_single_translated_shaft_each_axis(self):
+        for plane, axis in (("XY", 2), ("YZ", 0), ("ZX", 1)):
+            part = cq.Workplane(plane).circle(9).extrude(24).translate((-32, 22, 44))
+            data = model(part)
+            center = [-32, 22, 44]
+            center[axis] += 12
+            expected = dict(axis=axis, center=center, diameter=18)
+            self.assertEqual(data["round"], expected)
+            self.assertEqual(data["shafts"], [dict(**expected, depth=24, id="S1")])
+            self.assertEqual(data["holes"], [])
+            self.assertEqual([p["id"] for p in data["mesh"]].count("S1"), 1)
+            self.assertEqual(data["max"][axis]-data["min"][axis], 24)
+
+    def test_stepped_shaft_and_coaxial_bore(self):
+        part = (cq.Workplane("XY").circle(15).extrude(12)
+                .faces(">Z").workplane().circle(10).extrude(18)
+                .faces(">Z").workplane().circle(6).extrude(16)
+                .faces(">Z").workplane().hole(5))
+        data = model(part)
+        self.assertNotIn("round", data)
+        self.assertEqual(data["shafts"], [
+            dict(id="S1", axis=2, center=[0, 0, 6], diameter=30, depth=12),
+            dict(id="S2", axis=2, center=[0, 0, 21], diameter=20, depth=18),
+            dict(id="S3", axis=2, center=[0, 0, 38], diameter=12, depth=16),
+        ])
+        self.assertEqual(data["holes"], [dict(id="H1", axis=2, center=[0, 0, 23],
+                                             diameter=5, depth=46, through=True, entry=0)])
+        mesh = {p["id"]: p for p in data["mesh"]}
+        self.assertEqual(len(mesh), len(data["mesh"]))
+        for cylinder in data["shafts"]+data["holes"]:
+            v = mesh[cylinder["id"]]["vertices"]
+            self.assertEqual(min(v[2::3]), cylinder["center"][2]-cylinder["depth"]/2)
+            self.assertEqual(max(v[2::3]), cylinder["center"][2]+cylinder["depth"]/2)
+            for x, y in zip(v[::3], v[1::3]):
+                self.assertAlmostEqual(2*math.hypot(x,y), cylinder["diameter"], 5)
+        self.assertEqual(data["warnings"], [])
+
+    def test_partial_tilted_interrupted_and_fillet_are_not_shafts(self):
+        half = cq.Workplane("XY").circle(12).extrude(16)
+        cuts = [
+            half.cut(cq.Workplane("XY").box(40,40,40,centered=False).translate((0,-20,-2))),
+            half.rotate((0,0,0),(0,1,0),30),
+            half.faces(">Z").workplane().pushPoints([(12,0)]).hole(3),
+            cq.Workplane("XY").box(40, 30, 10).edges("|Z").fillet(3)
+        ]
+        for part in cuts:
+            data = model(part)
+            self.assertEqual(data["shafts"], [])
+            self.assertNotIn("round", data)
+            self.assertFalse(any(p["id"].startswith("S") for p in data["mesh"]))
 
     def test_no_datum_faces_still_produces_four_projections(self):
         shape = (cq.Workplane("XY").box(46, 23, 11)

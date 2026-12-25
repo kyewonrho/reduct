@@ -54,9 +54,9 @@ function cylinder(face,oc) {
       const cyl=surf.Cylinder()
       try {
         if(typeof cyl.Direct==='function' && typeof cyl.Axis==='function') {
-          if ((face.orientation==='backward') !== Boolean(cyl.Direct())) return null
+          const external=(face.orientation==='backward') !== Boolean(cyl.Direct())
           const line=cyl.Axis(), dir=line.Direction(), base=line.Location()
-          try { return {axis:axisOf(xyz(dir)),center:xyz(base),radius:num(cyl.Radius())} }
+          try { return {external,axis:axisOf(xyz(dir)),center:xyz(base),radius:num(cyl.Radius())} }
           finally { base.delete(); dir.delete(); line.delete() }
         }
       } finally { cyl.delete() }
@@ -68,8 +68,9 @@ function cylinder(face,oc) {
   if(axis<0||delta<1e-4)return {axis:-1}
   const a=p(.25,.5),b=p(.75,.5),m=p(.5,.5),ab=mid(a,b),n=tuple(face.normalAt())
   const radial=m.map((x,k)=>(x-ab[k])/(1-Math.cos(delta)))
-  if(radial.reduce((dot,x,k)=>dot+x*n[k],0)>=0)return null
-  return {axis,center:m.map((x,k)=>x-radial[k]),radius:num(Math.hypot(...radial))}
+  const sense=radial.reduce((dot,x,k)=>dot+x*n[k],0)
+  if(!sense)return {axis:-1}
+  return {external:sense>0,axis,center:m.map((x,k)=>x-radial[k]),radius:num(Math.hypot(...radial))}
 }
 
 function projected(cad,solid,direction,right,deflection,budget) {
@@ -137,12 +138,12 @@ export async function analyze(cad,oc,blob) {
   check(volume>0 && area>0)
   const tess=solid.mesh({tolerance:Math.max(span/1800,.0001),angularTolerance:.18})
   check(tess.vertices.length<=105000 && tess.triangles.length<=210000,large)
-  const raw=[],planes=[],caps=[],groups=new Map(),warnings=[],holes=[]
+  const raw=[],planes=[],caps=[],groups=new Map(),warnings=[],holes=[],shafts=[]
   let partial=false
   for(const [i,face] of all.entries()) {
     const poly=face.triangulation(0)
     check(poly && poly.trianglesIndexes.length)
-    const part={id:'S'+(i+1),vertices:poly.vertices.map(num),triangles:poly.trianglesIndexes}
+    const part={id:'P'+(i+1),vertices:poly.vertices.map(num),triangles:poly.trianglesIndexes}
     raw.push(part)
     const kind=face.geomType
     if(kind==='PLANE') {
@@ -158,12 +159,12 @@ export async function analyze(cad,oc,blob) {
     } else if(kind==='CYLINDRE' || kind==='CYLINDER') {
       const c=cylinder(face,oc)
       if(!c)continue
-      const {axis,radius:r}=c
+      const {external,axis,radius:r}=c
       if(axis<0) { partial=true; continue }
       const [lo,hi]=bounds(face),a=lo[axis],b=hi[axis]
       const center=c.center.map((x,k)=>num(k===axis?(a+b)/2:x))
-      const key=JSON.stringify([axis,center,r,a,b])
-      if(!groups.has(key))groups.set(key,{axis,center,r,a,b,area:0,indices:[]})
+      const key=JSON.stringify([external,axis,center,r,a,b])
+      if(!groups.has(key))groups.set(key,{external,axis,center,r,a,b,area:0,indices:[]})
       const group=groups.get(key)
       group.area+=cad.measureArea(face)
       group.indices.push(i)
@@ -171,10 +172,15 @@ export async function analyze(cad,oc,blob) {
   }
   const faces=planes.sort((a,b)=>a.axis-b.axis||a.side-b.side||b.area-a.area)
     .map(({i,...plane},n)=>({...plane,id:raw[i].id='F'+(n+1)}))
-  for(const {axis,center,r,a,b,area,indices} of groups.values()) {
+  for(const {external,axis,center,r,a,b,area,indices} of groups.values()) {
     const depth=num(b-a),full=2*Math.PI*r*depth
     if(Math.min(r,depth)<eps || Math.abs(area-full)>Math.max(1e-9,2e-6*full)) {
       partial=true
+      continue
+    }
+    // Full cylindrical segments only. A diameter never implies a thread.
+    if(external){
+      shafts.push({axis,center,diameter:num(2*r),depth,indices})
       continue
     }
     const cap=at=>caps.some(p=>p.axis===axis && near(p.at,at) &&
@@ -186,9 +192,11 @@ export async function analyze(cad,oc,blob) {
   }
   holes.sort((a,b)=>a.axis-b.axis||a.center[1]-b.center[1]||a.center[0]-b.center[0]||
       b.diameter-a.diameter||a.center[2]-b.center[2])
-  holes.forEach((h,i)=>{
-    h.id='H'+(i+1)
-    for(const index of h.indices) raw[index].id=h.id
+  shafts.sort((a,b)=>a.axis-b.axis||a.center[a.axis]-b.center[b.axis]||
+    a.center[0]-b.center[0]||a.center[1]-b.center[1]||a.center[2]-b.center[2]||b.diameter-a.diameter)
+  for(const [prefix,features] of [['H',holes],['S',shafts]])features.forEach((h,i)=>{
+    h.id=prefix+(i+1)
+    for(const index of h.indices)raw[index].id=h.id
     delete h.indices
   })
   const combined=new Map()
@@ -200,7 +208,7 @@ export async function analyze(cad,oc,blob) {
       target.triangles=target.triangles.concat(piece.triangles.map(t=>t+n))
     }
   }
-  if(partial)warnings.push('기울어진 축과 불완전한 원통은 홀 목록에서 제외했습니다.')
+  if(partial)warnings.push('기울어진 축과 불완전한 원통은 홀·외경 목록에서 제외했습니다.')
   if(holes.some(h=>h.through===null))warnings.push('단차와 바닥을 확인하세요. 깊이는 원통 구간만 측정했습니다.')
   const budget={n:180000},tol=Math.max(.00001,Math.min(.01,span/8000))
   const project=(dir,right)=>projected(cad,solid,dir,right,tol,budget)
@@ -211,5 +219,11 @@ export async function analyze(cad,oc,blob) {
   for(const face of all) face.delete()
   solid.delete()
   shape.delete()
-  return {min,max,volume,area,faces,holes,views,mesh:[...combined.values()],warnings}
+  const result={min,max,volume,area,faces,holes,shafts,views,mesh:[...combined.values()],warnings}
+  if(shafts.length===1){
+    const {axis,center,diameter,depth}=shafts[0]
+    if(spans.every((d,i)=>near(d,i===axis?depth:diameter)&&near((min[i]+max[i])/2,center[i])))
+      result.round={axis,center,diameter}
+  }
+  return result
 }

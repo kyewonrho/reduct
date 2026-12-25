@@ -1,6 +1,6 @@
 // Only fixed dependency URLs are requested. Never use model contents in URLs,
 // headers, logs or request bodies. Verify every response before importing it.
-import {analyze} from './occ.mjs?v=3'
+import {analyze} from './occ.mjs?v=4'
 const packages=[
   ['replicad@1.2.2/dist/casting-vXEZqO1R.js','+bmKi2xUoCYttnHahZSEPgT9pRLDnq4g/OchMxzwRE/lhQwBvwsVp4Gd7XfcP/IH'],
   ['replicad@1.2.2/dist/replicad.js','UjnGz4QBoApi+DY3etVWQ8CybwUGIILO8YGm8Pjff2VoGUmBGZ5bFM7kJViFaK6X'],

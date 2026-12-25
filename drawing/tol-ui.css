@@ -1,0 +1,26 @@
+.tolPanel{min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tolPanel .tolNominal{margin:7px 0 12px;color:#505967;font-size:12.5px}
+.tolPanel .tolModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:11px}
+.tolPanel .tolModes button{font-size:13px;padding:0 4px}
+.tolPanel .pair{gap:8px}
+.tolPanel .pair label{font-size:12.5px}
+.tolPanel input,.tolPanel select{max-width:100%;font-variant-numeric:tabular-nums}
+.tolPanel #tolPreview{margin:11px 0 6px;padding:10px}
+.tolPanel #tolPreview b{display:block;letter-spacing:0;line-height:1.4}
+.tolPanel #tolPreview dl{gap:3px 8px;margin-top:6px;font-size:12.5px}
+.tolPanel #tolMessage{margin:8px 0 10px;color:#535d6b;line-height:1.5}
+.tolPanel #tolMessage.tolError{border-radius:6px;padding:8px 10px;color:#a02716;background:#fff0ec}
+.tolPanel .tolActions{display:flex;align-items:center;gap:14px}
+.tolPanel #tolApply{flex:1;min-height:37px;padding:0 5px}
+.tolPanel #tolReset,.tolPanel #tolClear{min-height:34px}
+.tolPanel #tolClear{color:#a63627;margin-top:2px}
+.tolPanel .rule{margin:15px 0}
+.tolPanel #tolList{font-size:12.5px;margin-top:8px;color:#676e76}
+.tolPanel #tolList button{display:flex;width:100%;justify-content:space-between;gap:7px;padding:8px 6px;min-height:38px;border-radius:6px;line-height:1.45;color:#373f48}
+.tolPanel #tolList button:hover{background:#f4f5f7}
+.tolPanel #tolList button[aria-pressed=true]{background:var(--tint);color:var(--blue)}
+.tolPanel #tolList span{min-width:0;text-align:left}
+.tolPanel #tolList b{min-width:0;font-weight:600;letter-spacing:0;text-align:right}
+@media(max-width:730px){
+  .tolPanel .tolModes button,.tolPanel #tolReset,.tolPanel #tolClear,.tolPanel #tolList button{min-height:40px}
+}

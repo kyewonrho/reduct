@@ -1,6 +1,8 @@
 // REDUCT drawing layout. Physical sheet coordinates are millimetres, +Y down.
 ;(function (root) {
   'use strict'
+  const tolerance=root.ReductTolerance||require('./tolerance.js')
+  const shaftRules=root.ReductShaft||require('./shaft.js')
   const fits = root.ReductFits || require('./fits.js')
   const names = ['right', 'front', 'top'], uv = [[1,2],[0,2],[0,1]]
   const letters = 'ABC', xyz = 'XYZ'
@@ -114,8 +116,8 @@
   // A basic drawing deliberately reads no editor draft, tolerances, or datum
   // selections. The STEP projections stay intact even without a single plane.
   function basicDrawing(model,settings,logoPath){
-    const {name,number,date,rev,material,finish}=settings
-    const spec={name,number,date,rev,material,finish,angle:'3',datums:[],holes:{}}
+    const {name,number,date,rev,material,finish,copyId}=settings
+    const spec={name,number,date,rev,material,finish,copyId,angle:'3',datums:[],holes:{}}
     if(model.holes.length<=120){
       const standard=draw(model,spec,logoPath,{basic:true})
       if(!standard.issues.length)return standard
@@ -127,7 +129,27 @@
   function draw(model,spec,logoPath,{preview=false,basic=false,outlineOnly=false}={}) {
     const pending=[]
     const datums=datumSystem(model,spec)
+    const limits=tolerance.resolve(model,spec)
+    const threads=shaftRules.resolve(model,spec)
     const size=sub(model.max,model.min)
+    const shaftRows=basic||model.round?[]:(model.shafts||[]).filter(s=>
+      threads[s.id]||spec.shaftFits?.[s.id]||limits[s.id+'.diameter']||limits[s.id+'.depth'])
+    const envelope=tolerance.envelope(model)
+    const single=model.round?model.shafts?.[0]?.id||'S1':envelope?.id
+    for(const s of model.shafts||[]){
+      const thread=threads[s.id]
+      const length=limits[model.round?xyz[s.axis]:s.id+'.depth']
+      if(thread&&!thread.full&&length&&thread.length>=length.min)
+        throw Error(s.id+' 부분 수나사 길이는 원통 구간의 최소 길이보다 짧아야 합니다.')
+    }
+    const lengthLabel=s=>{
+      const t=threads[s.id]
+      return t.full?'전체 길이':'L '+mm(t.length)+'  /  '+xyz[s.axis]+t.side+' 끝에서'
+    }
+    const suffix=key=>limits[key]?' '+limits[key].text:''
+    const decimal=n=>(n>0?'+':'')+mm(n)
+    const individual=(o,key)=>{if(key)o.dimKey=key}
+
     const holes=outlineOnly?[]:model.holes.map(h=>({...h,...dimension(h,{...spec,min:model.min},datums,preview,pending)}))
     const first=spec.angle==='1'
     // Leave separate bands for the three overall dimensions, datum tags, rows and leader routes.
@@ -154,6 +176,10 @@
     const box=(x,y,w,h,l,t)=>line(bounds(x,y,w,h),l,t)
     const text=(x,y,str,size=2.6,maxWidth=45,align='middle',layer='TEXT',angle=0,color='#161616')=>
       page.push({type:'text',x,y,text:String(str),size,maxWidth,align,angle,layer,color})
+    const dimensionText=(key,...args)=>{
+      text(...args)
+      individual(page[page.length-1],key)
+    }
     function logo(x,y,width,angle=0,watermark=false){
       const a=angle*Math.PI/180
       if(!logoPath?.includes('M '))throw Error('공식 로고 파일을 불러오지 못했습니다.')
@@ -170,10 +196,24 @@
       }
     }
     const layer='REDUCT_WATERMARK'
+    const copyId=/^RD-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(spec.copyId)?spec.copyId:''
+    // Use the actual view centres even for a very thin part. Never add any
+    // watermark geometry to VISIBLE, HIDDEN, the datum or dimension layers.
+    function imprint({x,y,w,h},index){
+      const variation=copyId?parseInt(copyId.replace(/-/g,'')[2+index],16):8
+      const angle=-20-(variation%7), a=angle*Math.PI/180
+      const width=Math.max(24,Math.min(70,w*.78+14,(h+22)*1.26))
+      const cx=x+w/2+(variation-7.5)*Math.min(.32,w/80), cy=y+h/2-2
+      const label=(delta,caption,size,color,group)=>{
+        text(cx-Math.sin(a)*delta,cy+Math.cos(a)*delta,caption,size,width,'middle',group,angle,color)
+      }
+      logo(cx,cy,width,angle,true)
+      label(width*.067+2.3,'무단 사용 및 배포 금지',Math.min(3.5,width*.08),'#dbdbdb',layer)
+      label(width*.067+5.9,copyId||'REDUCT',Math.min(2.6,width*.071),'#cecece','SHEET_NOTE')
+    }
     const base=()=>{
-      logo(130,99,130,-30,true)
-      text(138,113,'무단 사용 및 배포 금지',4.7,82,'middle',layer,-30,'#dedede')
-      text(141,118.2,'UNAUTHORIZED USE PROHIBITED',3,78,'middle',layer,-30,'#dedede')
+      views.forEach(imprint)
+      imprint({x:213.5,y:26,w:54,h:36},3)
       box(6,6,285,198,'FRAME',.34)
       for(let i=0;i<6;i++) {
         const x=6+i*47.5
@@ -189,7 +229,7 @@
       for(const x of [204,228,279])seg(x,6,x,22)
       seg(190,12,291,12)
       ;['REV','DATE','REVISION','CK'].forEach((v,i)=>text([197,216,253.5,285][i],9,v,2.15))
-      ;[spec.rev||'-',spec.date||'-','DRAFT / DESIGN REVIEW','-'].forEach((v,i)=>text([197,216,253.5,285][i],17,v,2.5,[12,22,48,10][i]))
+      ;[spec.rev||'-',spec.date||'-','DRAFT / '+(copyId||'DESIGN REVIEW'),'-'].forEach((v,i)=>text([197,216,253.5,285][i],17,v,2.5,[12,22,48,10][i]))
       box(190,165,101,39)
       for(const y of [175,185,194])seg(190,y,291,y)
       seg(249,165,249,204)
@@ -209,19 +249,22 @@
       seg(219,194,219,204)
       cell(219,194,'STATUS',basic?'BASIC DRAFT':'DRAFT',30)
       logo(270,199,34)
-      text(9,199.3,'검토용 도면 · 제작 사용 금지    /    DRAFT - NOT FOR MANUFACTURING',2.7,123,'start',layer)
-      text(187,199.3,'REDUCT   /   무단 사용 및 배포 금지',2.25,52,'end',layer)
+      text(9,199.3,'검토용 도면 · 제작 사용 금지    /    DRAFT - NOT FOR MANUFACTURING',2.7,123,'start','SHEET_NOTE')
+      text(187,199.3,'REDUCT   /   무단 사용 및 배포 금지',2.25,52,'end','TEXT')
       seg(6,194,190,194)
       text(9,182,'NOTE',2.4,20,'start')
+      if(copyId)text(187,182,'REDUCT   /   '+copyId,2.15,54,'end','FRAME')
       text(9,186.5,'1. 치수는 mm 단위입니다. 축척으로 치수를 판독하지 마십시오. 미지시 형상은 원본 STEP과 대조하십시오.',2.22,177,'start')
-      text(9,191,'2. 공차 미지정 치수는 설계자 확인이 필요합니다.  SEG = 원통 구간 길이, T = 유효 나사 깊이.',2.22,177,'start')
+      text(9,191,spec.general?
+        '2. 일반공차는 개별 지시가 없는 해당 치수에만 적용합니다. 끼워맞춤·나사 규격·이론정확치수·참고치수는 제외합니다.':
+        '2. 공차 미지정 치수는 설계자 확인이 필요합니다.  SEG = 원통 구간 길이, T = 유효 나사 깊이.',2.22,177,'start')
       if(basic){
         text(191,155,'기본 도면   /   제3각법   /   CAD 형상 기준',2.6,98,'start')
-        text(191,160,'사용자 지정 탭, 공차, 데이텀은 포함하지 않습니다.',2.35,98,'start')
+        text(191,160,'사용자 지정 탭, 수나사, 공차, 데이텀은 제외합니다.',2.35,98,'start')
         return
       }
-      text(191,155,(spec.outerFit||holes.some(f=>spec.holes[f.id]?.fit))?'LIMITS   /   ISO 286-2:2010 + Cor 1:2013  (mm)':'LIMITS   /   INDIVIDUAL INDICATIONS ONLY',2.35,98,'start')
-      text(191,160,'GENERAL TOL.   /   '+(spec.general||'지정 없음'),2.45,98,'start')
+      text(191,155,(spec.outerFit||Object.values(spec.shaftFits||{}).some(Boolean)||holes.some(f=>spec.holes[f.id]?.fit))?'LIMITS   /   ISO 286-2:2010 + Cor 1:2013  (mm)':'개별공차 우선    /    편차 순서  상한 · 하한   (mm)',2.35,98,'start')
+      text(191,160,'미지시 일반공차   /   '+(spec.general?.trim()||'지정 없음'),2.45,98,'start')
     }
     function viewsAndDims(){
       for(let k=0;k<3;k++){
@@ -234,9 +277,9 @@
       const z=Math.min(78/(high[0]-low[0]),36/(high[1]-low[1]))
       for(const p of iso)line(p.map(([x,y])=>[240.5+(x-(high[0]+low[0])/2)*z,44-(y-(high[1]+low[1])/2)*z]),'ISO_VIEW',.26)
       text(240.5,66,'ISOMETRIC   /   NTS',2.2)
-      function dim(x,y,length,num,vertical=false,dir=1,od=false){
+      function dim(key,x,y,length,num,vertical=false,dir=1,od=false){
         const pt=(u,v)=>vertical?[x+dir*v,y+u]:[x+u,y+dir*v]
-        const l='DIMENSION',offset=vertical?0:od?5:9
+        const l='DIMENSION',offset=vertical?0:5
         for(const u of [0,length])line([pt(u,1),pt(u,11.4+offset)],l,.16)
         const outer=length<9, r=outer?4:0
         line([pt(-r,10+offset),pt(length+r,10+offset)],l)
@@ -244,23 +287,29 @@
           const end=u+(u===0?1:-1)*(outer?-1:1)*2.5
           line([pt(u,10+offset),pt(end,9.56+offset),pt(end,10.44+offset)],l,.1,{fill:true})
         }
-        const t=pt(length/2,13.2+offset)
-        const odCode=od&&spec.outerFit
-        text(...t,(od?'Ø':'')+mm(num)+(odCode?' '+odCode:''),3.2,Math.min(32,length+12),'middle',l,vertical?-90:0)
+        const target=od?(envelope?envelope.id+'.diameter':'OD'):key
+        const tol=limits[target], odCode=od&&(envelope?spec.shaftFits?.[single]:spec.outerFit), thread=od&&threads[single]
+        const t=pt(length/2,(vertical?12.8:13.2)+offset)
+        const label=thread?thread.callout:(od?'Ø':'')+mm(num)+(odCode?' '+odCode:'')
+        const cap=Math.min(33,Math.max(21,length+13))
+        dimensionText(target,...t,label,3.2,cap,'middle',l,vertical?-90:0)
+        let subline=tol?.text
         if(odCode){
           if(!fits.shafts.includes(odCode))throw Error('외경 축 등급을 확인하세요.')
           const limit=fits.limits(num,odCode)
-          text(...pt(length/2,17.05+offset),signed(limit.upper)+' / '+signed(limit.lower),2.35,Math.min(28,length+13),'middle',l,vertical?-90:0)
+          subline=signed(limit.upper)+' / '+signed(limit.lower)
         }
+        if(thread)subline=lengthLabel(envelope||model.shafts?.[0]||{axis:model.round.axis,id:single})
+        if(subline)dimensionText(target,...pt(length/2,(vertical?15.85:17.05)+offset),subline,2.35,cap,'middle',l,vertical?-90:0)
       }
       // One horizontal dimension per front/side view and one vertical dimension on the outside.
       const y=frontY+(first?0:h)
-      const ax=model.round?.axis
-      dim(frontX,y,w,size[0],false,first?-1:1,ax===1||ax===2)
-      if(ax!==2)dim(views[0].x,y,d,size[1],false,first?-1:1,ax===0)
+      const ax=model.round?.axis??envelope?.axis
+      dim('X',frontX,y,w,size[0],false,first?-1:1,ax===1||ax===2)
+      if(ax!==2)dim('Y',views[0].x,y,d,size[1],false,first?-1:1,ax===0)
       // Both elevations share the Z extent. Keep the height at the left of
       // the leftmost elevation so its text never reaches the hole schedule.
-      if(ax===undefined||ax===2)dim(left,frontY,h,size[2],true,-1)
+      if(ax===undefined||ax===2)dim('Z',left,frontY,h,size[2],true,-1)
       datums.forEach((f,i)=>{
         const k=f.axis===2?1:2, [x,y]=xy(k,uv[k].map(a=>f.center[a]))
         let dx=f.axis===0?f.side:0,dy=f.axis===0?0:-f.side
@@ -300,16 +349,26 @@
         const top=81+idx*11.6,cy=top+5.8
         if(idx)seg(190,top,291,top)
         text(194.5,cy,h.id,2.8,8)
-        text(212.5,cy-2.2,h.callout,2.8,25)
-        text(212.5,cy+2.1,h.note||'-',2.2,25)
+        const key=h.id+'.',t=limits[key+'threadDepth']
+        const tap=spec.holes[h.id]?.role==='탭'
+        dimensionText(tap?null:key+'diameter',212.5,cy-2.2,h.callout,2.8,25)
+        const note=t?'T '+mm(spec.holes[h.id].threadDepth)+' '+t.text:limits[key+'diameter']?.text||h.note||'-'
+        dimensionText(t?key+'threadDepth':tap?null:key+'diameter',212.5,cy+2.1,note,2.2,25)
         for(const [j,a] of uv[h.axis].entries()){
           const yy=cy+(j?2.55:-2.55)
           text(229.5,yy,xyz[a],2.35,4)
-          text(241,yy,mm(h.coord[j]),2.5,16)
+          const coordKey=key+xyz[a], deviation=limits[coordKey]
+          if(deviation&&deviation.upper!==-deviation.lower){
+            dimensionText(coordKey,236.9,yy,mm(h.coord[j]),2.4,9.8)
+            dimensionText(coordKey,246.4,yy-1.03,decimal(deviation.upper),1.92,8.7)
+            dimensionText(coordKey,246.4,yy+1.03,decimal(deviation.lower),1.92,8.7)
+          }else dimensionText(coordKey,241,yy,mm(h.coord[j])+suffix(coordKey),2.5,deviation?18.5:16)
           if(h.position)box(232.3,yy-2.08,17.4,4.16,'BASIC')
         }
         const role=h.part||h.role
-        text(271.5,cy-2.65,h.depth+'   '+role,2.3,37)
+        const blind=h.through===false
+        const depthText=h.depth+suffix(key+'depth')
+        dimensionText(blind?key+'depth':null,271.5,cy-2.65,depthText+'   '+role,2.3,37)
         if(h.position){
           const top=cy-.25,L='POSITION'
           box(253.5,top,36,5,L,.22)
@@ -325,6 +384,32 @@
         }
       }
     }
+    // Keep the shaft detail separate from the bore schedule and its leaders.
+    // Identifying coordinates refer to the original STEP minimum corner.
+    function shaftDetail(s){
+      const id=s.id,thread=threads[id],grade=spec.shaftFits?.[id],axis=xyz[s.axis]
+      const start=s.center[s.axis]-s.depth/2-model.min[s.axis]
+      const axes=uv[s.axis].map(i=>xyz[i]+' '+mm(s.center[i]-model.min[i])).join('    /    ')
+      const key=id+'.diameter', lenKey=id+'.depth'
+      const od='Ø'+mm(s.diameter)
+      let deviations=limits[key]?.text
+      if(grade){
+        if(!fits.shafts.includes(grade))throw Error(id+' 축 등급을 확인하세요.')
+        const fit=fits.limits(s.diameter,grade)
+        deviations=signed(fit.upper)+' / '+signed(fit.lower)
+      }
+      const col=240.5
+      text(191,72.5,'외부 원통   /   '+id+'    ·    '+axis+'축    /    mm',2.6,98,'start')
+      box(190,75,101,75)
+      for(const y of [86,98,110,122,138])seg(190,y,291,y)
+      text(col,80.5,thread?'수나사     '+thread.callout:'외경     '+od+(grade?' '+grade:''),3.6,97)
+      dimensionText(key,col,92,thread?'나사 길이     '+lengthLabel(s):'외경 편차     '+(deviations||'개별 지시 없음'),2.8,96)
+      dimensionText(lenKey,col,104,'원통 구간 길이     '+mm(s.depth)+suffix(lenKey),2.8,96)
+      text(col,116,'축 중심 (참고)     '+axes,2.65,96)
+      text(col,127,axis+' 구간 (참고)     '+mm(start)+'  ~  '+mm(start+s.depth),2.7,96)
+      text(col,133,'위치 기준  /  STEP 각 축 최솟값에서 양의 방향',2.35,96)
+      text(col,144,thread?'원본 CAD 외경 (참고)   '+od+'    /    나사 끝단·공구 여유 확인':'표시한 축 구간과 실제 조립 조건을 확인하세요.',2.35,96)
+    }
     const anchors = holes.map(h=>({id:h.id,xy:center(h),r:h.diameter*scale/2}))
     const routes = []
     function candidate(anchor,obs){
@@ -334,6 +419,7 @@
       const len=anchor.id.length*1.9+1
       for(const length of [5,8,12,17,24,33,44,58,72])for(const a of [-45,45,-135,135,-30,30,-150,150,-65,65,-115,115,-16,16,-164,164]){
         const u=Math.cos(a*Math.PI/180),v=Math.sin(a*Math.PI/180),side=Math.sign(u)
+        if(anchor.normal&&u*anchor.normal[0]+v*anchor.normal[1]<.43)continue
         const tip=[x+u*r,y+v*r],elbow=[x+u*(r+length),y+v*(r+length)]
         const end=[elbow[0]+side*(len+1.4),elbow[1]]
         const cx=end[0]-side*len/2,cy=end[1]-2.12
@@ -352,6 +438,40 @@
         if(anchors.some(z=>norm(sub(z.xy,[cx,cy]))<z.r+len/2))continue
         return {tip,elbow,end,cx,cy,u,v,occupied:[...parts,...rect]}
       }
+    }
+    // Attach a shaft label only on a matching visible silhouette. A fully
+    // occluded segment retains the unambiguous location in its detail table.
+    function shaftLeader(shaft){
+      const {id,axis,center,diameter,depth}=shaft
+      const t=threads[id]
+      for(const k of [1,2,0]){
+        if(axis===k)continue
+        const plane=uv[k],radial=plane.find(a=>a!==axis)
+        for(const side of [1,-1]){
+          const normal=plane.map((a,j)=>a===axis?0:side*(j?-1:1))
+          for(const fraction of [.5,.28,.72]){
+            const d=t&&!t.full?(t.side==='+'?1:-1)*(depth/2-t.length*fraction):depth*(fraction-.5)
+            const p=plane.map(a=>center[a]+(a===radial?side*diameter/2:d))
+            const tip=xy(k,p)
+            const visible=model.views[names[k]].visible.some(poly=>poly.some((a,i)=>{
+              if(!i)return false
+              const b=poly[i-1],j=plane.indexOf(radial)
+              return Math.abs(a[j]-p[j])<1e-5&&Math.abs(b[j]-p[j])<1e-5&&
+                Math.min(a[1-j],b[1-j])-1e-6<=p[1-j]&&Math.max(a[1-j],b[1-j])+1e-6>=p[1-j]
+            }))
+            if(!visible)continue
+            const route=candidate({id,xy:tip,r:0,normal},reserved)
+            if(!route)continue
+            const {elbow,end,u,v,cx,cy}=route
+            const wing=n=>[tip[0]+2*u-n*v,tip[1]+2*v+n*u]
+            line([tip,elbow,end],'LEADER',.2)
+            line([tip,wing(.38),wing(-.38)],'LEADER',.1,{fill:true})
+            text(cx,cy,id,2.9,11,'middle','LEADER')
+            return [{id,tip,elbow,end,cx,cy}]
+          }
+        }
+      }
+      return []
     }
     const geometry=[],reserved=[]
     function reserve(){
@@ -385,7 +505,7 @@
     reserve()
     const template=page
     let leftOver=holes.slice()
-    do{
+    if(holes.length||!shaftRows.length)do{
       const occupied=reserved.slice(), rows=[],leaders=[]
       page=[]
       const repeated=new Set()
@@ -422,8 +542,18 @@
       maps.push(rows.map((h,i)=>({...anchors.find(z=>z.id===h.id),row:81+i*11.6})))
       leftOver=leftOver.filter(h=>!rows.includes(h))
     }while(leftOver.length)
+    for(const shaft of shaftRows){
+      page=[]
+      base()
+      page.push(...template)
+      shaftDetail(shaft)
+      groups.push([shaft.id])
+      pages.push(page)
+      routes.push(shaftLeader(shaft))
+      maps.push([])
+    }
     pages.forEach((p,i)=>{p.find(o=>o.text==='@sheet'&&o.x===204.5&&o.y>200).text=(i+1)+' / '+pages.length})
-    return {pages,maps,groups,routes,issues,scale,datums,holes,pending,basic,outlineOnly,angle:first?'1':'3'}
+    return {pages,maps,groups,routes,issues,scale,datums,holes,pending,basic,outlineOnly,copyId,limits,threads,angle:first?'1':'3'}
   }
   const api={draw,basicDrawing,datumSystem,axes,mm,signed,distance,tapChoices,tapState}
   if(typeof module==='object'&&module.exports)module.exports=api

@@ -199,7 +199,7 @@ def _mesh(shape, faces, span):
 def _group_mesh(polys, ids):
     groups = {}
     for i, (points, indices) in enumerate(polys):
-        label = ids.get(i, f"S{i+1}")
+        label = ids.get(i, f"P{i+1}")
         group = groups.setdefault(label, dict(id=label, vertices=[], triangles=[]))
         base = len(group["vertices"]) // 3
         group["vertices"].extend(_number(p) for p in points)
@@ -275,8 +275,9 @@ def _features(shape, faces, polys, lo, hi):
                                        area=_number(area), center=anchor)))
         elif surf.GetType() == GeomAbs_Cylinder:
             cyl = surf.Cylinder()
-            if flip != cyl.Direct():
-                continue  # external cylinder, e.g. shaft
+            # Material outside the barrel identifies a bore. Material inside
+            # identifies an external seat. Never merge the two surface senses.
+            external = flip != cyl.Direct()
             axis = _axis(cyl.Axis().Direction())
             if axis is None:
                 partial = True
@@ -285,7 +286,7 @@ def _features(shape, faces, polys, lo, hi):
                                  for v in [surf.FirstVParameter(), surf.LastVParameter()])
             c = list(cyl.Location().Coord())
             c[axis] = (start + stop) * .5
-            key = (axis, tuple(_number(x) for x in c), _number(cyl.Radius()),
+            key = (external, axis, tuple(_number(x) for x in c), _number(cyl.Radius()),
                    _number(start), _number(stop))
             cylinders[key].append(i)
 
@@ -293,10 +294,10 @@ def _features(shape, faces, polys, lo, hi):
     ids = {}
     for n, (i, p) in enumerate(planes, 1):
         p["id"] = ids[i] = f"F{n}"
-    holes = []
+    holes, shafts = [], []
     rays = IntCurvesFace_ShapeIntersector()
     rays.Load(shape, EPS)
-    for (axis, c, r, a, b), group in cylinders.items():
+    for (external, axis, c, r, a, b), group in cylinders.items():
         # STEP often splits a bore into two semi-cylinders. Combine only
         # coaxial faces with identical radius and axial coverage. Open slots,
         # interrupted threads and fillets cannot pass the full-area test.
@@ -304,6 +305,10 @@ def _features(shape, faces, polys, lo, hi):
         area = sum(_mass(faces[i])[0] for i in group)
         if min(r, b-a) <= EPS or not math.isclose(area, full, rel_tol=2e-6, abs_tol=1e-9):
             partial = True
+            continue
+        if external:
+            shafts.append((group, dict(axis=axis, center=list(c), diameter=_number(2*r),
+                                       depth=_number(b-a))))
             continue
         thru, entry = _opening(rays, axis, c, r, a, b, lo, hi)
         holes.append((group, dict(axis=axis, center=list(c), diameter=_number(2*r),
@@ -314,11 +319,19 @@ def _features(shape, faces, polys, lo, hi):
         hole["id"] = f"H{n}"
         for i in group:
             ids[i] = hole["id"]
+    # Keep stepped seats in order along their axis, independently of STEP face order.
+    shafts.sort(key=lambda item: (item[1]["axis"], item[1]["center"][item[1]["axis"]],
+                                  *item[1]["center"], -item[1]["diameter"]))
+    for n, (group, shaft) in enumerate(shafts, 1):
+        shaft["id"] = f"S{n}"
+        for i in group:
+            ids[i] = shaft["id"]
     if partial:
-        warnings.append("기울어진 축이나 부분 원통면은 홀 목록에서 제외했습니다. 형상을 직접 확인하세요.")
+        warnings.append("기울어진 축이나 부분 원통면은 홀·외경 목록에서 제외했습니다. 형상을 직접 확인하세요.")
     if any(h["through"] is None for _, h in holes):
         warnings.append("단차·입구·바닥 형상을 확인하세요. 깊이는 원통 구간만 측정했습니다.")
-    return [p for _, p in planes], [h for _, h in holes], ids, warnings
+    return ([p for _, p in planes], [h for _, h in holes],
+            [s for _, s in shafts], ids, warnings)
 
 
 def _edge_paths(compounds, tolerance, seen, budget):
@@ -435,13 +448,21 @@ def analyze(path):
         if not (_number(volume) > 0 and _number(area) > 0):
             raise DrawingError(INVALID)
         polys = _mesh(shape, faces, max(spans))
-        planes, holes, ids, warnings = _features(shape, faces, polys, lo, hi)
+        planes, holes, shafts, ids, warnings = _features(shape, faces, polys, lo, hi)
         tolerance = max(.00001, min(.01, max(spans) / 8000))
         budget = [80000]
         views = {name: _view(shape, normal, right, tolerance, budget)
                  for name, (normal, right) in DIRECTIONS.items()}
-        return dict(min=list(map(_number, lo)), max=list(map(_number, hi)),
-                    area=_number(area), volume=_number(volume), faces=planes,
-                    holes=holes, warnings=warnings, views=views, mesh=_group_mesh(polys, ids))
+        result = dict(min=list(map(_number, lo)), max=list(map(_number, hi)),
+                      area=_number(area), volume=_number(volume), faces=planes,
+                      holes=holes, shafts=shafts, warnings=warnings, views=views,
+                      mesh=_group_mesh(polys, ids))
+        if len(shafts) == 1:
+            s = shafts[0]
+            envelope = [s["depth"] if i == s["axis"] else s["diameter"] for i in range(3)]
+            if all(abs(span-size) <= EPS and abs((a+b)/2-c) <= EPS
+                   for span, size, a, b, c in zip(spans, envelope, lo, hi, s["center"])):
+                result["round"] = {k: s[k] for k in ("axis", "center", "diameter")}
+        return result
     except (RuntimeError, OverflowError) as exc:
         raise DrawingError(INVALID) from exc

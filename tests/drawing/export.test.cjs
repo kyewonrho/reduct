@@ -29,7 +29,9 @@ test('works as a script and CommonJS', () => {
   const c = {window:{}, TextEncoder};
   vm.runInNewContext(source,c);
   assert.equal(c.window.ReductExport.textWidth('한글',3),6);
-  assert.equal(c.window.ReductExport.svg(page),E.svg(page));
+  assert.equal(c.window.ReductExport.dxf(pages),E.dxf(pages));
+  assert.equal(c.window.ReductExport.svg,undefined);
+  assert.equal(c.window.ReductExport.pdf,undefined);
   assert.ok(E.pdf(pages) instanceof Uint8Array);
 });
 test('SVG vector geometry, XML escaping, labels, color and layer',()=>{
