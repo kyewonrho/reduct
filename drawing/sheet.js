@@ -279,6 +279,11 @@
         text(240.5,96,'홀 및 가공 세부 형상은 원본 STEP을 확인하세요.',2.45,96)
         return
       }
+      if(!rows.length){
+        // Use a single unruled note so no empty schedule column crosses it.
+        text(240.5,88,'인식된 원형 홀 없음 · 원본 확인',2.5,95)
+        return
+      }
       const x=190,y=70
       const refs=[0,1,2].map(k=>{
         const f=datums.find(f=>f.axis===k)
@@ -291,7 +296,6 @@
       for(let i=1;i<4;i++)seg(cols[i],75,cols[i],end)
       ;['ID','DIAMETER','LOCATION','DEPTH  /  CONTROL'].forEach((v,i)=>text((cols[i]+cols[i+1])/2,78,v,2.05,cols[i+1]-cols[i]-1))
       seg(190,81,291,81)
-      if(!rows.length)text(240,86.8,'인식된 원형 홀 없음 · 원본 확인',2.5)
       for(const [idx,h] of rows.entries()){
         const top=81+idx*11.6,cy=top+5.8
         if(idx)seg(190,top,291,top)

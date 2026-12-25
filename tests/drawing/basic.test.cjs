@@ -113,3 +113,11 @@ test('unroutable leaders fall back even below the hole limit',()=>{
   assert(draw(model,{holes:{},datums:[],angle:'3'},logo).issues.some(s=>s.includes('지시선')))
   checkFallback(model)
 })
+test('no datum faces or bores are needed for the basic drawing',()=>{
+  const model={...part,faces:[],holes:[]}
+  const doc=basic(model)
+  checkThirdAngle(doc)
+  checkExports(doc)
+  assert(!labels(doc.pages[0]).includes('DIAMETER'))
+  assert(labels(doc.pages[0]).some(v=>v.includes('인식된 원형 홀 없음')))
+})
